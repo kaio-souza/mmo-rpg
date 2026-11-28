@@ -29,7 +29,7 @@ Distance: 🟢 close (mostly content), 🟡 one or two large mechanics, 🔴 far
 
 | Work | Missing |
 |---|---|
-| Overgeared | recipes designed by players, [crafting with skill](crafting-minigames.md), guilds and kingdoms |
+| Overgeared | recipes designed by players, [crafting with skill](crafting-minigames.md), a guild bank and kingdoms (guilds exist, first step: [social](social.md)) |
 | Log Horizon | [living NPCs](living-npcs.md), [town politics](towns-and-politics.md), large raids |
 | Ark | quests with several outcomes that change the world, territory |
 | Solo Leveling | gates that open in the world (dungeons as instances exist), a shadow army raised from the fallen ([planned](necromancy.md) on top of companions) |
