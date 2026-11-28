@@ -29,6 +29,12 @@ struct Pending {
     ticket: u64,
     player: PlayerId,
     from: CharacterId,
+    /// The binary's number; 0: a plain parcel.
+    #[serde(default)]
+    tag: u64,
+    /// Copper destroyed with the deposit, given back with a refusal.
+    #[serde(default)]
+    fee: u64,
     coins: u64,
     stacks: Vec<(ItemId, u32)>,
     items: Vec<ItemInstance>,
@@ -43,17 +49,21 @@ impl Escrows {
 
 impl Zone {
     /// Takes `items` (`(slot, qty)`) and `coins` out of the player into
-    /// custody. `Err` changes nothing.
+    /// custody, and `fee` more copper that is destroyed (postage). `Err`
+    /// changes nothing.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn escrow_deposit(
         &mut self,
         player: PlayerId,
         from: CharacterId,
         items: &[(u16, u32)],
         coins: u64,
-        to: &CharacterName,
+        to: Option<&CharacterName>,
+        fee: u64,
+        tag: u64,
         out: &mut TickOutput,
     ) -> Result<(), Refusal> {
-        if items.is_empty() && coins == 0 {
+        if items.is_empty() && coins == 0 && to.is_some() {
             return Err(Refusal::InvalidSlot);
         }
         let h = *self.by_player.get(&player).ok_or(Refusal::InvalidTarget)?;
@@ -67,10 +77,13 @@ impl Zone {
             (p.data.clone(), p.sheet.name.clone())
         };
         // Nobody sends to themselves: custody is not a second backpack.
-        if &sender == to {
+        if to == Some(&sender) {
             return Err(Refusal::InvalidTarget);
         }
-        data.coins = data.coins.checked_sub(coins).ok_or(Refusal::NotEnoughCoins)?;
+        data.coins = data
+            .coins
+            .checked_sub(coins.checked_add(fee).ok_or(Refusal::NotEnoughCoins)?)
+            .ok_or(Refusal::NotEnoughCoins)?;
         let mut stacks = Vec::new();
         let mut held = Vec::new();
         {
@@ -139,6 +152,8 @@ impl Zone {
             ticket,
             player,
             from,
+            tag,
+            fee,
             coins,
             stacks,
             items: pieces,
@@ -148,7 +163,9 @@ impl Zone {
             ticket,
             player,
             from,
-            to: to.clone(),
+            to: to.cloned(),
+            fee,
+            tag,
             parcel,
             sheet,
             pos,
@@ -165,7 +182,13 @@ impl Zone {
         let pending = self.escrows.pending.remove(i);
         let player = pending.player;
         if ok {
-            self.tell(out, player, "system.escrow_sent", smallvec::smallvec![]);
+            if pending.fee > 0 {
+                out.coins.push((crate::types::CoinFlow::Social, pending.fee));
+            }
+            // A tagged deposit is told by the binary, which knows what it was.
+            if pending.tag == 0 {
+                self.tell(out, player, "system.escrow_sent", smallvec::smallvec![]);
+            }
             return;
         }
         let content = self.content.clone();
@@ -174,7 +197,7 @@ impl Zone {
             Ok(()) => self.tell(out, player, "system.escrow_returned", smallvec::smallvec![]),
             Err(p) => {
                 let parcel = EscrowParcel {
-                    coins: p.coins,
+                    coins: p.coins.saturating_add(p.fee),
                     stacks: p
                         .stacks
                         .iter()
@@ -210,7 +233,8 @@ impl Zone {
             return Err(p);
         };
         let mut data = pc.data.clone();
-        let Some(slots) = fill(&mut data, cat, p.coins, &p.stacks, p.items.iter().map(|i| i.item)) else {
+        let coins = p.coins.saturating_add(p.fee);
+        let Some(slots) = fill(&mut data, cat, coins, &p.stacks, p.items.iter().map(|i| i.item)) else {
             return Err(p);
         };
         gear.bag.extend(slots.into_iter().zip(p.items));

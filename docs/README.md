@@ -25,7 +25,8 @@ Start here, then read only the page you need.
 | [Mounts and companions](mounts-and-companions.md) | Built: taming and tamed companions. Planned: growth, mounts, mercenaries, workers |
 | [Dungeons and raids](dungeons-and-raids.md) | Built: instances, dungeons with lockouts and fastest clears, boss phases. Planned: stages, raids, the finder |
 | [Player homes](player-homes.md) | Planned: homes as persistent instances, farming, breeding, carpentry, visits |
-| [Guilds](guilds.md) | Planned: members, ranks, bank, hall, guild wars, alliances |
+| [Social](social.md) | Built: chat channels, friends, group loot, mail, the market, guilds (first step), fame, bounties, mentoring, marriage |
+| [Guilds](guilds.md) | Built: founding, ranks, invites, a channel. Planned: bank, hall, guild wars, alliances |
 | [Kingdoms and nations](kingdoms-and-nations.md) | Planned: towns held by guilds, sieges, kingdoms, vassals, diplomacy |
 | [Genre references](genre-references.md) | Stories about game worlds, and what the engine lacks to make an example of each |
 | [Competitors](competitors.md) | Other MMO-making tools and the games a kit game competes with |

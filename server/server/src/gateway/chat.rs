@@ -84,6 +84,10 @@ impl History {
             .filter(|s| match &s.channel {
                 ChatChannel::Local => s.pos.distance(pos) <= radius,
                 ChatChannel::Whisper(to) => same(to, who) || same(&s.from, who),
+                // Everyone read these; a group's or guild's only its own,
+                // which the reporter may have been in.
+                ChatChannel::Global | ChatChannel::Trade => true,
+                ChatChannel::Party | ChatChannel::Guild => same(&s.from, who),
             })
             .take(REPORT_LINES)
             .map(|s| ChatLine {
@@ -91,6 +95,10 @@ impl History {
                 channel: match &s.channel {
                     ChatChannel::Local => "local".into(),
                     ChatChannel::Whisper(to) => format!("whisper:{to}"),
+                    ChatChannel::Party => "party".into(),
+                    ChatChannel::Global => "global".into(),
+                    ChatChannel::Trade => "trade".into(),
+                    ChatChannel::Guild => "guild".into(),
                 },
                 from: s.from.to_string(),
                 text: s.text.to_string(),
@@ -176,6 +184,14 @@ impl Gateway {
         if !conn.chat.allow(Instant::now()) {
             return self.reply_error(c, ErrorCode::TooFast, Vec::new());
         }
+        // Group, server-wide and guild lines: who hears them, or why not.
+        let wide = match &channel {
+            ChatChannel::Local | ChatChannel::Whisper(_) => None,
+            other => match self.social_chat_targets(c, other) {
+                Ok(to) => Some(to),
+                Err((code, args)) => return self.reply_error(c, code, args),
+            },
+        };
         let msg = ServerMsg::ChatMessage {
             channel: channel.clone(),
             from: from.clone(),
@@ -202,6 +218,11 @@ impl Gateway {
                 self.net.send(to, frame.clone());
                 if to != c {
                     self.net.send(c, frame);
+                }
+            }
+            _ => {
+                for to in wide.unwrap_or_default() {
+                    self.net.send(to, frame.clone());
                 }
             }
         }

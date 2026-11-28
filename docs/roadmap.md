@@ -81,6 +81,19 @@ Order by how many references each opens ([genre references](genre-references.md#
 | G14 | **Raising the dead** ([necromancy](necromancy.md)): corpses, `raise` on monsters, a `Raise` technique effect, many companions at once, temporary ones and a saved army called in groups | a player raises a wolf for two minutes, or keeps a boss in an army for good |
 | G10 | Then the rest of W10 companions (Taming Master, Solo Leveling), W6 crafting minigames and W8/W12 guilds and kingdoms (Overgeared, Moonlight Sculptor) | |
 
+### Social
+
+Players together beyond one screen, all from windows ([social](social.md)).
+
+| # | Deliverable | Done when |
+|---|---|---|
+| S1 | ✅ **Done: chat channels and friends** (Near, Group, World, Trade, Guild; friends with online notices) | a player talks to the server and sees which friends are online |
+| S2 | ✅ **Done: group loot rules and shared kills** ([D77](decisions.md)) | a group takes turns with the loot and every member's quest counts the kill |
+| S3 | ✅ **Done: mail** with items and copper ([D75](decisions.md)) | a player sends a sword to an offline friend |
+| S4 | ✅ **Done: the market** for the whole server ([D76](decisions.md)). *Next: regional markets, buy orders, an auction* | a player sells ore while offline and is paid by letter |
+| S5 | ✅ **Done: guilds, first step** ([D78](decisions.md)). *Next: bank, permissions, tags, wars ([guilds](guilds.md))* | a guild has ranks and its own channel |
+| S6 | ✅ **Done: fame, bounties, mentoring, marriage** ([D79](decisions.md), [D80](decisions.md)). *Next: a shared vault for spouses* | a bounty is paid in PvP ground and a mentor is paid per level |
+
 ### Ideas (not scheduled)
 
 Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a sound generator, one-click translation with review, wizards, balance and map helpers ([creator tools](creator-tools.md)). Each becomes a numbered item when picked.
@@ -90,4 +103,5 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 | Question | Blocks |
 |---|---|
 | ⚠ Open: army companions that grow; group commands in the first version ([necromancy](necromancy.md#open)) | G14 |
+| ⚠ Open: spam filters for the World and Trade channels beyond level and pace ([social](social.md#next)) | busy servers |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |

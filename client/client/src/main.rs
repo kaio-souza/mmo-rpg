@@ -62,12 +62,14 @@ const DEFAULT_SERVER: &str = "127.0.0.1:7000";
 
 const USAGE: &str = "usage: client [--server HOST:PORT] [--account NAME] [--register] [--character NAME]
                  [--trust-cert FILE] [--change-password] [--locale CODE] [--content DIR] [--assets DIR]
-                 [--theme ID] [--screenshot-after SECS]
+                 [--theme ID] [--screenshot-after SECS] [--open WINDOW,...]
        client --dev --server HOST:PORT [--name NAME] [--locale CODE] [--content DIR] [--assets DIR]
                  [--theme ID] [--screenshot-after SECS]
                  [--screenshot-after SECS]
 With --account and GAME_PASSWORD set, the login screen is filled and sent.
 --dev uses plain TCP (server in --dev); with --name it skips the screens (DevLogin).
+--open opens windows on entering (social, mail, market, inventory, sheet; a tab
+  after a dash: social-guild, social-relations, social-bounties, market-sell, mail-new).
 F12 (or --screenshot-after) saves a PNG in the user folder's screenshots/.
 CODE: en, pt-BR, zh, it, id, de, ru, es, ja, ko";
 
@@ -104,6 +106,9 @@ struct Args {
     /// Take one screenshot this many seconds after start (for docs and bug
     /// reports), as F12 would.
     screenshot_after: Option<f64>,
+    /// Windows to open on entering the game (for docs screenshots):
+    /// `social`, `mail`, `market`, `inventory`...
+    open: Vec<String>,
 }
 
 impl Args {
@@ -132,6 +137,7 @@ impl Args {
                 "--content" => args.content = value()?,
                 "--assets" => args.assets = value()?,
                 "--theme" => args.theme = Some(value()?),
+                "--open" => args.open.extend(value()?.split(',').map(str::to_owned)),
                 "--screenshot-after" => {
                     let v = value()?;
                     args.screenshot_after = Some(
@@ -241,6 +247,7 @@ fn start(args: Args) -> Result<(), String> {
     app.graphics = graphics;
     app.sound = sound::Sounds::open(std::path::Path::new(&args.assets));
     app.shot_at_ms = args.screenshot_after.map(|s| s * 1000.0);
+    app.open_on_entering = args.open.clone();
     if args.dev && !args.name.is_empty() {
         let name = CharacterName::try_from(args.name.as_str()).map_err(name_rule)?;
         app.flow.dev(name);
@@ -317,6 +324,8 @@ struct App {
     sound: sound::Sounds,
     /// `--screenshot-after`: when to take it (ms since `started`), once.
     shot_at_ms: Option<f64>,
+    /// `--open`: windows to open once in the game.
+    open_on_entering: Vec<String>,
     config: interface::LoginConfig,
     keys: client_ui::KeyMap,
     log: interface::Log,
@@ -385,6 +394,7 @@ impl App {
             graphics: graphics::Graphics::empty(),
             sound: sound::Sounds::silent(),
             shot_at_ms: None,
+            open_on_entering: Vec::new(),
             config,
             keys: interface::key_map(),
             log: interface::Log::default(),
@@ -524,6 +534,33 @@ impl App {
         if self.flow.in_game() && !was_in_game {
             self.destination = None;
             self.ui.clear_focus();
+            for w in std::mem::take(&mut self.open_on_entering) {
+                use client_ui::MenuWindow as W;
+                // A tab after a dash: `social-guild`, `market-sell`.
+                let (w, tab) = w.split_once('-').unwrap_or((w.as_str(), ""));
+                let c = &mut self.ui.hud.community;
+                match tab {
+                    "guild" => c.tab = 1,
+                    "relations" => c.tab = 2,
+                    "bounties" => c.tab = 3,
+                    "sell" => c.market_tab = 1,
+                    "mine" => c.market_tab = 2,
+                    "new" => c.compose = true,
+                    _ => {}
+                }
+                let window = match w {
+                    "social" => W::Social,
+                    "mail" => W::Mail,
+                    "market" => W::Market,
+                    "inventory" => W::Inventory,
+                    "sheet" => W::Sheet,
+                    other => {
+                        tracing::warn!(window = other, "--open: unknown window");
+                        continue;
+                    }
+                };
+                self.toggle_window(window);
+            }
         }
         if self.flow.created {
             self.flow.created = false;

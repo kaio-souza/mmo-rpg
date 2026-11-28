@@ -17,10 +17,11 @@ mod ui;
 
 pub use fonts::{ATLAS_SIZE, Fonts, Role};
 pub use hud::{
-    BagSlot, BestiaryModel, CompanionModel, Dot, EmoteEntry, EquippedModel, HelpModel, HotbarSlot, HudModel,
-    HudState, LineKind, LogLine, LogTab, MenuButton, MenuWindow, Minimap, PartyMember, PartyModel, Pending,
-    PlayerMenu, QuestModel, RecipeModel, SheetModel, ShopLineModel, ShopMode, ShopModel, SoundModel, Support,
-    TargetModel, TechniqueModel, TradeLine, TradeModel, VolumeSlot,
+    BagSlot, BestiaryModel, CommunityState, CompanionModel, Dot, EmoteEntry, EquippedModel, GoodsModel,
+    GuildModel, HelpModel, HotbarSlot, HudModel, HudState, LineKind, ListingModel, LogLine, LogTab,
+    MailModel, MarketModel, MenuButton, MenuWindow, Minimap, PartyMember, PartyModel, Pending, PersonModel,
+    PlayerMenu, QuestModel, RecipeModel, SheetModel, ShopLineModel, ShopMode, ShopModel, SocialModel,
+    SocialRulesModel, SoundModel, Support, TargetModel, TechniqueModel, TradeLine, TradeModel, VolumeSlot,
 };
 pub use keys::{Action, Chord, KeyMap};
 pub use overlay::{FloatKind, FloatText, MarkerKind, Overhead};
@@ -35,7 +36,7 @@ pub use theme::{
     SystemWindow, ThemeError, ThemeFile, UiTheme, WindowAnim, check_theme, load_theme, parse_color,
     read_game_theme,
 };
-pub use ui::{DragSource, Frame, Input, PlayerAct, UiAction};
+pub use ui::{DragSource, Frame, Input, PlayerAct, SocialAct, UiAction};
 
 /// Theme, fonts, texts and what persists between frames.
 pub struct Ui {

@@ -43,4 +43,10 @@
     "error.party_full": "파티가 가득 찼습니다.",
     "error.no_trade": "열린 거래가 없습니다.",
     "error.trade_changed": "거래를 완료하지 못했습니다. 아무것도 바뀌지 않았습니다.",
+    "error.list_full": "목록이 가득 찼습니다.",
+    "error.already_done": "이미 되어 있습니다.",
+    "error.gone": "더 이상 없습니다.",
+    "error.level_too_low": "레벨 {level}이(가) 필요합니다.",
+    "error.not_empty": "편지 내용물을 먼저 받으세요.",
+    "error.social_off": "이 게임에는 없습니다.",
 }

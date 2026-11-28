@@ -101,6 +101,7 @@ fn party() -> PartyModel {
             })
             .collect(),
         i_lead: true,
+        loot: 0,
     }
 }
 

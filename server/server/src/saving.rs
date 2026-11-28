@@ -30,8 +30,11 @@ pub enum EscrowJob {
     Deposit {
         reply: mpsc::UnboundedSender<ToZone>,
         ticket: u64,
-        to: CharacterName,
+        /// `None` with a `post`: the post says where it goes.
+        to: Option<CharacterName>,
         parcel: EscrowParcel,
+        /// A social deposit: who, what for, and what the database writes.
+        post: Option<(base::PlayerId, crate::gateway::Posting, persistence::Post)>,
     },
     /// A parcel back into custody (no room, or its sender left).
     Restore {
@@ -51,7 +54,7 @@ pub fn start(
         while let Some(job) = rx.recv().await {
             let now = crate::login::now_unix();
             match job.escrow {
-                Some(op) => escrow(&repo, job.saves, op, now).await,
+                Some(op) => escrow(&repo, &done, job.saves, op, now).await,
                 None => {
                     let count = job.saves.len();
                     match repo.save_zone_batch(job.saves, now).await {
@@ -73,18 +76,46 @@ pub fn start(
     (tx, task)
 }
 
-async fn escrow(repo: &Repository, saves: Vec<CharacterSave>, op: EscrowJob, now: u64) {
+async fn escrow(
+    repo: &Repository,
+    done: &mpsc::UnboundedSender<Done>,
+    saves: Vec<CharacterSave>,
+    op: EscrowJob,
+    now: u64,
+) {
     match op {
         EscrowJob::Deposit {
             reply,
             ticket,
             to,
             parcel,
+            post,
         } => {
             let Some(save) = saves.into_iter().next() else {
                 return;
             };
             let sender = save.id;
+            if let Some((player, what, post)) = post {
+                let result = repo.commit_post(save, post, parcel, now).await;
+                if let Err(e) = &result
+                    && !matches!(e, RepoError::NotFound | RepoError::Refused(_))
+                {
+                    error!(error = %e, sender = sender.get(), "social deposit refused");
+                }
+                let ok = result.is_ok();
+                let _ = reply.send(ToZone::Command(sim::Command::EscrowDone { ticket, ok }));
+                let result = result.map_err(|e| crate::gateway::social_code(&e));
+                let _ = done.send(Done::Social(Box::new(crate::gateway::SocialDone::Posted {
+                    player,
+                    what,
+                    result,
+                })));
+                return;
+            }
+            let Some(to) = to else {
+                let _ = reply.send(ToZone::Command(sim::Command::EscrowDone { ticket, ok: false }));
+                return;
+            };
             let ok = match repo.commit_escrow(save, to.clone(), parcel, now).await {
                 Ok(id) => {
                     info!(escrow = id, sender = sender.get(), to = %to, "parcel in custody");

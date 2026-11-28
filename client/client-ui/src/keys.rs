@@ -39,6 +39,10 @@ pub enum Action {
     OpenCompanions,
     /// The bestiary: monsters defeated and tamed.
     OpenBestiary,
+    /// The mailbox: letters, with items and coins.
+    OpenMail,
+    /// The players' market.
+    OpenMarket,
     /// Sit down to rest or stand up.
     Rest,
     /// All sound off or back on.
@@ -73,6 +77,8 @@ impl Action {
             Action::OpenCrafting,
             Action::OpenCompanions,
             Action::OpenBestiary,
+            Action::OpenMail,
+            Action::OpenMarket,
             Action::Rest,
             Action::OpenHelp,
             Action::OpenOptions,
@@ -108,6 +114,8 @@ impl Action {
             Action::OpenOptions => "open_options".into(),
             Action::OpenCompanions => "open_companions".into(),
             Action::OpenBestiary => "open_bestiary".into(),
+            Action::OpenMail => "open_mail".into(),
+            Action::OpenMarket => "open_market".into(),
             Action::Rest => "rest".into(),
             Action::ToggleMute => "toggle_mute".into(),
             Action::ShowNames => "show_names".into(),
@@ -139,6 +147,8 @@ impl Action {
             Action::OpenOptions => "F10".into(),
             Action::OpenCompanions => "KeyP".into(),
             Action::OpenBestiary => "KeyJ".into(),
+            Action::OpenMail => "KeyN".into(),
+            Action::OpenMarket => "KeyH".into(),
             Action::Rest => "KeyX".into(),
             Action::ToggleMute => "F9".into(),
             Action::ShowNames => "AltLeft".into(),

@@ -51,7 +51,8 @@ What the engine does today, configured by [content](content/README.md), and the 
 - Local chat and whispers, reports, mute; emotes with an image.
 - Taming: monsters with a `tame` block (requirements the game chooses, weakened, a chance) become companions that follow, fight beside their owner and rest when they fall; window P calls, sends back and releases them.
 - Companions get a name from their owner (window P). A bestiary (window J, scrolls) lists every monster defeated or tamed, with its HP, whether it attacks first, its drops and whether it can be tamed.
-- Groups of up to 6 sharing XP by contribution; direct trade with confirmations on both sides, saved atomically.
+- Groups of up to 6 sharing XP by contribution, with a loot rule the leader picks (free for all, in turns, leader) and kills that count for every member's quests; direct trade with confirmations on both sides, saved atomically.
+- Chat channels Near, Group, World, Trade and Guild; friends with online notices; letters with items and copper; one market for the server; guilds with ranks and a channel; fame; bounties paid in PvP ground; mentors paid for their apprentices' levels; marriage. All from windows, rules in `social/rules.ron` ([social](social.md)).
 - Ten languages; each player picks one.
 
 **Accounts and moderation**
@@ -68,8 +69,8 @@ Designed for the example game but not built. Each needs engine work before conte
 | Combat | damage types; a murderer mark for player killers |
 | Progression | class change after level 30 within the tree; titles that give a penalty instead of a bonus; attributes earned by deeds; collections |
 | Items | enhancement +1 to +15 with protection stones; dismantling equipment; carry weight limits; dimensional storage; exclusive items created by legendary classes |
-| Economy | regional markets plus a global auction; buy orders; mail |
+| Economy | regional markets and an auction beside the server market; buy orders |
 | World | ranked and hidden quests; karma moved by deeds outside dialogue (killing players, crimes); goals with rewards, timers and repeats; NPC routines; field bosses, invasions, rifts; travel and discovery; factions, server projects, story chapters |
-| Social | group loot rules and shared quests; clans with ranks, storage and alliances; territory war with scheduled sieges; marriage with a shared vault; fame, bounties, mentoring, housing ([homes](player-homes.md): farming, breeding, carpentry); a human check for players who repeat one action for hours |
+| Social | guild bank, permissions, tags over names, wars and alliances; territory war with scheduled sieges; a shared vault for spouses; housing ([homes](player-homes.md): farming, breeding, carpentry); a human check for players who repeat one action for hours |
 | Accounts | second factor (TOTP) at login |
 | Presentation | a look built from parts (clothes chosen apart from the body) with palettes ([character parts](character-parts.md)); ambient sound layers |

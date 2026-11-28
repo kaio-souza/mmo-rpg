@@ -20,6 +20,23 @@ impl Gateway {
         let Some(reply) = self.zones.get(&zone).map(|z| z.tx.clone()) else {
             return;
         };
+        // A tagged deposit is a letter, a listing, a guild... (`social`).
+        let post = match e.tag {
+            0 => None,
+            tag => match self.post_of(tag, &e.parcel) {
+                Some((w, Some(post))) => Some((w.player, w.what, post)),
+                other => {
+                    if let Some((w, None)) = other {
+                        self.reply_player_error(w.player, protocol::ErrorCode::InvalidSlot);
+                    }
+                    let _ = reply.send(crate::zone_link::ToZone::Command(sim::Command::EscrowDone {
+                        ticket: e.ticket,
+                        ok: false,
+                    }));
+                    return;
+                }
+            },
+        };
         let save = CharacterSave {
             id: e.from,
             zone: self.place(zone, e.pos).0,
@@ -34,6 +51,7 @@ impl Gateway {
                 ticket: e.ticket,
                 to: e.to,
                 parcel: translation::parcel_to_saved(&e.parcel),
+                post,
             }),
         });
     }
@@ -48,9 +66,15 @@ impl Gateway {
     }
 
     pub(super) fn on_delivered(&mut self, zone: ZoneId, d: sim::DeliveredOut) {
-        let Some(character) = self.delivering.remove(&d.escrow) else {
-            error!(escrow = d.escrow, "delivery nobody asked for");
-            return;
+        let (character, letter) = match self.delivering.remove(&d.escrow) {
+            Some(c) => (c, false),
+            None => match self.take_mail_delivery(d.escrow) {
+                Some(c) => (c, true),
+                None => {
+                    error!(escrow = d.escrow, "delivery nobody asked for");
+                    return;
+                }
+            },
         };
         match d.result {
             // Saved now, not at the next checkpoint: the row is already gone.
@@ -64,7 +88,15 @@ impl Gateway {
                 release: Vec::new(),
                 escrow: None,
             }),
+            // A letter's parcel goes back into a letter.
+            Err(parcel) if letter => self.mail_back_parcel(character, &parcel),
             Err(parcel) => self.restore(None, character, &parcel),
+        }
+    }
+
+    fn reply_player_error(&self, player: PlayerId, code: protocol::ErrorCode) {
+        if let Some(&c) = self.players.get(&player) {
+            self.reply_error(c, code, Vec::new());
         }
     }
 

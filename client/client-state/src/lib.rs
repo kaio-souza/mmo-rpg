@@ -250,6 +250,12 @@ pub struct WorldState {
     zones: Vec<protocol::ZoneInfo>,
     /// Protocol 23: support techniques used and not yet heard.
     supports: Vec<protocol::TechniqueUse>,
+    /// Protocol 33: the social window, the letters, the market page and the
+    /// questions not answered yet (oldest first).
+    social: Option<protocol::SocialView>,
+    mail: Vec<protocol::MailInfo>,
+    market: Option<protocol::MarketView>,
+    asks: Vec<(protocol::AskKind, base::CharacterName, String)>,
 }
 
 /// A change in the quest log worth a line in the chat. Quests are told
@@ -572,6 +578,15 @@ impl WorldState {
                 self.invites.drain(..excess);
             }
             ServerMsg::Party(view) => self.party = Some(*view),
+            ServerMsg::Social(view) => self.social = Some(*view),
+            ServerMsg::Mail(list) => self.mail = list,
+            ServerMsg::Market(view) => self.market = Some(*view),
+            ServerMsg::SocialAsk { kind, from, what } => {
+                self.asks.retain(|(k, f, _)| !(*k == kind && *f == from));
+                self.asks.push((kind, from, what));
+                let excess = self.asks.len().saturating_sub(4);
+                self.asks.drain(..excess);
+            }
             ServerMsg::PartyEnd => self.party = None,
             ServerMsg::Trade(view) => {
                 // The asked side also gets the trade, closed, beside the
@@ -823,6 +838,37 @@ impl WorldState {
     /// The player's group (phase 9).
     pub fn party(&self) -> Option<&protocol::PartyView> {
         self.party.as_ref()
+    }
+
+    /// Every item of `Definitions`, in `ItemId` order.
+    pub fn items(&self) -> impl Iterator<Item = &protocol::ItemInfo> {
+        self.items.iter()
+    }
+
+    /// The social window, once the server sent it (protocol 33).
+    pub fn social(&self) -> Option<&protocol::SocialView> {
+        self.social.as_ref()
+    }
+
+    /// The letters, newest first.
+    pub fn mail(&self) -> &[protocol::MailInfo] {
+        &self.mail
+    }
+
+    pub fn market(&self) -> Option<&protocol::MarketView> {
+        self.market.as_ref()
+    }
+
+    /// The oldest question not answered yet (guild, mentor, marriage).
+    pub fn ask(&self) -> Option<&(protocol::AskKind, base::CharacterName, String)> {
+        self.asks.first()
+    }
+
+    /// The oldest question was answered.
+    pub fn answered(&mut self) {
+        if !self.asks.is_empty() {
+            self.asks.remove(0);
+        }
     }
 
     /// The player's trade (phase 9).

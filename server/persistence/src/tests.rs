@@ -1123,3 +1123,371 @@ async fn server_goals_are_saved_and_updated() {
         vec![("cull".to_owned(), 100, Some(77)), ("feast".to_owned(), 3, None)]
     );
 }
+
+#[tokio::test]
+async fn friends_are_listed_counted_and_unique() {
+    let r = repo();
+    let acc = r.create_account(&account("Pals"), None, 1).await.unwrap();
+    let a = r
+        .create_character(acc, &name("Alfa"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    let b = r
+        .create_character(acc, &name("Bravo"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    let _c = r
+        .create_character(acc, &name("Carla"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    assert_eq!(r.add_friend(a, name("bravo"), 1, 2).await.unwrap().id, b);
+    assert_eq!(
+        r.add_friend(a, name("Bravo"), 5, 2).await,
+        Err(RepoError::Refused(SocialRefusal::Already))
+    );
+    assert_eq!(
+        r.add_friend(a, name("Carla"), 1, 2).await,
+        Err(RepoError::Refused(SocialRefusal::Full))
+    );
+    assert_eq!(
+        r.add_friend(a, name("Alfa"), 5, 2).await,
+        Err(RepoError::NotFound)
+    );
+    assert_eq!(
+        r.add_friend(a, name("Nobody"), 5, 2).await,
+        Err(RepoError::NotFound)
+    );
+    assert_eq!(r.fans(b).await.unwrap(), vec![a]);
+    r.remove_friend(a, b).await.unwrap();
+    assert!(r.friends(a).await.unwrap().is_empty());
+}
+
+/// A letter keeps its parcel until taken; the market sells a held piece
+/// to a buyer and pays the seller less the fee, both by letter.
+#[tokio::test]
+async fn letters_and_the_market_move_parcels_by_mail() {
+    let r = repo();
+    let acc = r.create_account(&account("Shop"), None, 1).await.unwrap();
+    let a = r
+        .create_character(acc, &name("Alfa"), 3, &sheet(100), 1)
+        .await
+        .unwrap();
+    let b = r
+        .create_character(acc, &name("Bravo"), 3, &sheet(500), 1)
+        .await
+        .unwrap();
+    let mut holding = with_item(7);
+    holding.coins = 100;
+    assert!(
+        r.save_zone_batch(vec![save(a, holding)], 2)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+
+    // A letter with coins, not delivered on entering: it waits in the mail.
+    let letter = Post::Letter {
+        to: name("bravo"),
+        subject: "hi".into(),
+        body: "for you".into(),
+    };
+    let mut after = with_item(7);
+    after.coins = 80;
+    let posted = r
+        .commit_post(
+            save(a, after),
+            letter,
+            EscrowParcel {
+                coins: 20,
+                ..EscrowParcel::default()
+            },
+            3,
+        )
+        .await
+        .unwrap();
+    assert_eq!(posted.new_mail, vec![b]);
+    assert!(r.escrows_for(b).await.unwrap().is_empty(), "held for the letter");
+    let mail = r.mail_for(b).await.unwrap();
+    assert_eq!(mail.len(), 1);
+    let m = mail.first().unwrap();
+    assert_eq!(
+        (m.sender.as_str(), m.kind.as_str(), m.subject.as_str()),
+        ("Alfa", "letter", "hi")
+    );
+    assert_eq!(m.parcel.as_ref().map(|p| p.coins), Some(20));
+    assert_eq!(r.unread_mail(b).await.unwrap(), 1);
+    assert_eq!(
+        r.delete_mail(b, m.id).await,
+        Err(RepoError::Refused(SocialRefusal::NotEmpty))
+    );
+    assert_eq!(r.take_mail(a, m.id).await.unwrap(), None, "only its recipient");
+    assert_eq!(r.take_mail(b, m.id).await.unwrap().map(|p| p.coins), Some(20));
+    assert_eq!(r.take_mail(b, m.id).await.unwrap(), None, "once");
+    r.delete_mail(b, m.id).await.unwrap();
+
+    // Alfa lists the piece for 200.
+    let list = Post::List {
+        price: 200,
+        expires_at: 1000,
+        item: "sword".into(),
+        qty: 1,
+        rarity: 0,
+        max: 1,
+    };
+    r.commit_post(save(a, sheet(80)), list.clone(), parcel_of(vec![signed(7)]), 4)
+        .await
+        .unwrap();
+    assert_eq!(r.item_owner(7).await.unwrap(), None, "the market holds it");
+    assert_eq!(
+        r.commit_post(save(a, sheet(80)), list, parcel_of(vec![]), 4)
+            .await,
+        Err(RepoError::Refused(SocialRefusal::Full))
+    );
+    let (rows, total) = r.listings(Some("sword".into()), None, 0, 10, 5).await.unwrap();
+    assert_eq!(total, 1);
+    let l = rows.first().unwrap().clone();
+    assert_eq!((l.seller, l.price), (a, 200));
+    // A wrong price or a seller buying their own listing changes nothing.
+    let buy = Post::Buy {
+        listing: l.id,
+        fee_permille: 50,
+    };
+    assert_eq!(
+        r.commit_post(
+            save(b, sheet(310)),
+            buy.clone(),
+            EscrowParcel {
+                coins: 190,
+                ..EscrowParcel::default()
+            },
+            6
+        )
+        .await,
+        Err(RepoError::Refused(SocialRefusal::Changed))
+    );
+    let posted = r
+        .commit_post(
+            save(b, sheet(300)),
+            buy.clone(),
+            EscrowParcel {
+                coins: 200,
+                ..EscrowParcel::default()
+            },
+            6,
+        )
+        .await
+        .unwrap();
+    assert_eq!(posted.new_mail, vec![b, a]);
+    assert_eq!(
+        r.commit_post(
+            save(b, sheet(100)),
+            buy,
+            EscrowParcel {
+                coins: 200,
+                ..EscrowParcel::default()
+            },
+            7
+        )
+        .await,
+        Err(RepoError::Refused(SocialRefusal::Changed)),
+        "sold once"
+    );
+    let bought = r.mail_for(b).await.unwrap();
+    let got = bought.iter().find(|m| m.kind == "bought").unwrap();
+    assert_eq!(got.parcel.as_ref().map(|p| p.items.len()), Some(1));
+    let sold = r.mail_for(a).await.unwrap();
+    let paid = sold.iter().find(|m| m.kind == "sold").unwrap();
+    assert_eq!(paid.parcel.as_ref().map(|p| p.coins), Some(190), "price less 5%");
+}
+
+fn parcel_of(items: Vec<SavedItem>) -> EscrowParcel {
+    EscrowParcel {
+        items,
+        ..EscrowParcel::default()
+    }
+}
+
+#[tokio::test]
+async fn listings_expire_back_to_their_seller() {
+    let r = repo();
+    let acc = r.create_account(&account("Late"), None, 1).await.unwrap();
+    let a = r
+        .create_character(acc, &name("Alfa"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    assert!(
+        r.save_zone_batch(vec![save(a, with_item(3))], 2)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    let list = Post::List {
+        price: 5,
+        expires_at: 10,
+        item: "sword".into(),
+        qty: 1,
+        rarity: 0,
+        max: 5,
+    };
+    r.commit_post(save(a, sheet(0)), list, parcel_of(vec![signed(3)]), 3)
+        .await
+        .unwrap();
+    assert!(r.expire_listings(9).await.unwrap().is_empty());
+    assert_eq!(r.expire_listings(10).await.unwrap(), vec![a]);
+    let back = r.mail_for(a).await.unwrap();
+    assert_eq!(back.first().map(|m| m.kind.as_str()), Some("expired"));
+    let p = r.take_mail(a, back.first().unwrap().id).await.unwrap().unwrap();
+    assert_eq!(p.items.len(), 1);
+}
+
+#[tokio::test]
+async fn guilds_found_join_rank_and_end() {
+    let r = repo();
+    let acc = r.create_account(&account("Clan"), None, 1).await.unwrap();
+    let a = r
+        .create_character(acc, &name("Alfa"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    let b = r
+        .create_character(acc, &name("Bravo"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    let c = r
+        .create_character(acc, &name("Carla"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    let found = |n: &str| Post::Found {
+        name: n.into(),
+        tag: "WOLF".into(),
+    };
+    r.commit_post(save(a, sheet(0)), found("Wolves"), EscrowParcel::default(), 2)
+        .await
+        .unwrap();
+    assert_eq!(
+        r.commit_post(save(b, sheet(0)), found("wolves"), EscrowParcel::default(), 2)
+            .await,
+        Err(RepoError::Refused(SocialRefusal::Taken))
+    );
+    let g = r.guild_of(a).await.unwrap().unwrap();
+    r.join_guild(g.id, b, 2, 3).await.unwrap();
+    assert_eq!(
+        r.join_guild(g.id, c, 2, 3).await,
+        Err(RepoError::Refused(SocialRefusal::Full))
+    );
+    // A member may not remove; the leader makes Bravo officer, then leader.
+    assert_eq!(
+        r.guild_act(b, a, None).await,
+        Err(RepoError::Refused(SocialRefusal::NotAllowed))
+    );
+    r.guild_act(a, b, Some(RANK_OFFICER)).await.unwrap();
+    r.guild_act(a, b, Some(RANK_LEADER)).await.unwrap();
+    let g = r.guild(g.id).await.unwrap().unwrap();
+    assert_eq!(g.members.first().map(|m| (m.id, m.rank)), Some((b, RANK_LEADER)));
+    assert_eq!(r.leave_guild(b).await.unwrap(), (g.id, true));
+    assert_eq!(
+        r.guild_of(a)
+            .await
+            .unwrap()
+            .unwrap()
+            .members
+            .first()
+            .map(|m| m.rank),
+        Some(RANK_LEADER),
+        "the lead passes on"
+    );
+    assert_eq!(r.leave_guild(a).await.unwrap(), (g.id, false));
+    assert_eq!(r.guild(g.id).await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn bounties_mentors_and_spouses() {
+    let r = repo();
+    let acc = r.create_account(&account("Life"), None, 1).await.unwrap();
+    let a = r
+        .create_character(acc, &name("Alfa"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    let b = r
+        .create_character(acc, &name("Bravo"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    let c = r
+        .create_character(acc, &name("Carla"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    let coins = |n| EscrowParcel {
+        coins: n,
+        ..EscrowParcel::default()
+    };
+    r.commit_post(
+        save(a, sheet(0)),
+        Post::Bounty {
+            target: name("Bravo"),
+        },
+        coins(90),
+        2,
+    )
+    .await
+    .unwrap();
+    r.commit_post(
+        save(c, sheet(0)),
+        Post::Bounty {
+            target: name("Bravo"),
+        },
+        coins(10),
+        2,
+    )
+    .await
+    .unwrap();
+    assert_eq!(r.bounties(5).await.unwrap(), vec![(name("Bravo"), 100)]);
+    assert_eq!(r.claim_bounty(b, b, 3).await.unwrap(), None);
+    assert_eq!(r.claim_bounty(b, c, 3).await.unwrap(), Some(100));
+    assert!(r.bounties(5).await.unwrap().is_empty());
+    assert_eq!(
+        r.mail_for(c).await.unwrap().first().map(|m| m.kind.as_str()),
+        Some("bounty")
+    );
+
+    r.add_apprentice(a, b, 3, 4).await.unwrap();
+    assert_eq!(
+        r.add_apprentice(c, b, 3, 4).await,
+        Err(RepoError::Refused(SocialRefusal::Already))
+    );
+    assert_eq!(
+        r.apprentice_level(b, 3, 6, 50, 5).await.unwrap(),
+        None,
+        "no new level"
+    );
+    assert_eq!(
+        r.apprentice_level(b, 5, 6, 50, 5).await.unwrap(),
+        Some((a, 100, false))
+    );
+    assert_eq!(
+        r.apprentice_level(b, 9, 6, 50, 5).await.unwrap(),
+        Some((a, 50, true)),
+        "paid up to graduation"
+    );
+    assert_eq!(r.apprentice_level(b, 10, 6, 50, 5).await.unwrap(), None);
+
+    r.commit_post(
+        save(a, sheet(0)),
+        Post::Marry { spouse: c },
+        EscrowParcel::default(),
+        6,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        r.commit_post(
+            save(b, sheet(0)),
+            Post::Marry { spouse: c },
+            EscrowParcel::default(),
+            6
+        )
+        .await,
+        Err(RepoError::Refused(SocialRefusal::Already))
+    );
+    assert_eq!(r.spouse_of(c).await.unwrap().map(|s| s.id), Some(a));
+    assert_eq!(r.divorce(c).await.unwrap(), Some(a));
+    assert_eq!(r.spouse_of(a).await.unwrap(), None);
+}

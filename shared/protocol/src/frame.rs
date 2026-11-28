@@ -250,6 +250,29 @@ mod tests {
                 name: Some(CharacterName::try_from("Fang").unwrap()),
             },
             ClientMsg::Rest { on: true },
+            ClientMsg::PartyLoot {
+                loot: crate::LootRule::RoundRobin,
+            },
+            ClientMsg::Social(crate::SocialMsg::SendMail {
+                to: CharacterName::try_from("Kai_99").unwrap(),
+                subject: crate::MailSubject::try_from("é".repeat(40)).unwrap(),
+                body: base::ChatText::try_from("ü".repeat(200)).unwrap(),
+                items: vec![(u16::MAX, u32::MAX); 12],
+                coins: u64::MAX,
+            }),
+            ClientMsg::Social(crate::SocialMsg::FoundGuild {
+                name: crate::GuildName::try_from("Wolves").unwrap(),
+                tag: crate::GuildTag::try_from("WLF").unwrap(),
+            }),
+            ClientMsg::Social(crate::SocialMsg::MarketSearch {
+                item: Some(base::ItemId::new(3)),
+                mine: false,
+                page: 2,
+            }),
+            ClientMsg::Chat {
+                channel: crate::ChatChannel::Guild,
+                text: base::ChatText::try_from("hi").unwrap(),
+            },
         ] {
             roundtrip(m, MAX_CLIENT_FRAME);
         }
@@ -300,6 +323,34 @@ mod tests {
                 bits: 18,
             },
             ServerMsg::Characters { characters: vec![] },
+            ServerMsg::Social(Box::new(crate::SocialView {
+                friends: vec![crate::Person {
+                    name: CharacterName::try_from("Mio").unwrap(),
+                    level: 3,
+                    online: true,
+                }],
+                bounties: vec![(CharacterName::try_from("Rex").unwrap(), 500)],
+                ..crate::SocialView::default()
+            })),
+            ServerMsg::Mail(vec![crate::MailInfo {
+                id: 1,
+                from: None,
+                kind: crate::MailKind::Sold,
+                item: Some(base::ItemId::new(4)),
+                subject: "sword".into(),
+                body: "1".into(),
+                coins: 190,
+                stacks: vec![(base::ItemId::new(2), 3)],
+                pieces: vec![(base::ItemId::new(4), base::Rarity::Epic)],
+                read: false,
+                age_secs: 60,
+            }]),
+            ServerMsg::Market(Box::default()),
+            ServerMsg::SocialAsk {
+                kind: crate::AskKind::Guild,
+                from: CharacterName::try_from("Mio").unwrap(),
+                what: "Wolves".into(),
+            },
             ServerMsg::ChatMessage {
                 channel: crate::ChatChannel::Local,
                 from: CharacterName::try_from("Kai_99").unwrap(),

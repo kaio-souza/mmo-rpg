@@ -24,6 +24,8 @@ pub struct PartyModel {
     pub members: Vec<PartyMember>,
     /// The player leads it: may invite, pass the lead and remove.
     pub i_lead: bool,
+    /// Who takes the loot: 0 free for all, 1 round robin, 2 leader.
+    pub loot: u8,
 }
 
 /// The menu of another player, open where it was asked for.
@@ -42,6 +44,10 @@ pub struct PlayerMenu {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Support {
     pub heal: bool,
+    /// Protocol 33: what the social rules and the player's guild allow.
+    pub guild_invite: bool,
+    pub mentor: bool,
+    pub marriage: bool,
 }
 
 /// What the menu offers for `target`, in order.
@@ -65,6 +71,16 @@ fn acts(party: Option<&PartyModel>, menu: &PlayerMenu, support: Support) -> Vec<
         out.push((PlayerAct::Invite, "ui.player.invite"));
     }
     out.push((PlayerAct::Whisper, "ui.player.whisper"));
+    out.push((PlayerAct::AddFriend, "ui.player.add_friend"));
+    if support.guild_invite {
+        out.push((PlayerAct::GuildInvite, "ui.player.guild_invite"));
+    }
+    if support.mentor {
+        out.push((PlayerAct::Mentor, "ui.player.mentor"));
+    }
+    if support.marriage {
+        out.push((PlayerAct::Propose, "ui.player.propose"));
+    }
     if member && lead {
         out.push((PlayerAct::Lead, "ui.player.lead"));
         out.push((PlayerAct::Kick, "ui.player.kick"));
@@ -129,7 +145,7 @@ pub(super) fn party(f: &mut Frame<'_>, p: &PartyModel) -> Option<PlayerMenu> {
     let bar = f.px(3.0);
     let row = lh + bar + pad / 2.0;
     let w = f.px(170.0);
-    let h = lh + pad / 2.0 + p.members.len() as f32 * row + pad;
+    let h = 2.0 * lh + pad / 2.0 + p.members.len() as f32 * row + pad;
     let r = Rect::new(pad, under_status(f), w, h);
     f.place("party", r);
     f.panel(r, false);
@@ -156,7 +172,32 @@ pub(super) fn party(f: &mut Frame<'_>, p: &PartyModel) -> Option<PlayerMenu> {
     if hover && f.input.clicked {
         f.actions.push(UiAction::LeaveParty);
     }
-    let mut y = r.y + lh + pad / 2.0;
+    // Who takes the loot; the leader changes it with a click.
+    let loot_key = match p.loot {
+        1 => "ui.social.loot_round_robin",
+        2 => "ui.social.loot_leader",
+        _ => "ui.social.loot_free",
+    };
+    let loot = f.tr_args("ui.social.loot", &[Arg::Str(f.tr(loot_key))]);
+    let lr = Rect::new(r.x + pad / 4.0, r.y + lh + pad / 4.0, r.w - pad / 2.0, lh);
+    let hover = p.i_lead && lr.contains(f.input.mouse);
+    if hover {
+        f.panel(lr, true);
+    }
+    f.label_fit(
+        Role::Text,
+        s.small,
+        (lr.x + pad / 4.0, lr.y),
+        lr.w - pad / 2.0,
+        if hover { c.highlight } else { c.dim_text },
+        &loot,
+    );
+    if hover && f.input.clicked {
+        f.actions.push(UiAction::Social(crate::ui::SocialAct::PartyLoot(
+            (p.loot + 1) % 3,
+        )));
+    }
+    let mut y = r.y + 2.0 * lh + pad / 2.0;
     let mut open = None;
     for m in &p.members {
         let rr = Rect::new(r.x + pad / 4.0, y, r.w - pad / 2.0, row);

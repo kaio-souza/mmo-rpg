@@ -43,4 +43,10 @@
     "error.party_full": "Kelompok sudah penuh.",
     "error.no_trade": "Tidak ada perdagangan yang terbuka.",
     "error.trade_changed": "Perdagangan tidak dapat diselesaikan; tidak ada yang berubah.",
+    "error.list_full": "Daftar itu penuh.",
+    "error.already_done": "Itu sudah dilakukan.",
+    "error.gone": "Itu sudah tidak ada.",
+    "error.level_too_low": "Butuh level {level}.",
+    "error.not_empty": "Ambil dulu isi surat itu.",
+    "error.social_off": "Gim ini tidak memilikinya.",
 }

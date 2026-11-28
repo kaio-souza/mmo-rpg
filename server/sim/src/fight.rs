@@ -720,9 +720,32 @@ pub(crate) fn on_kill(z: &mut Zone, att: EntityId, tgt: EntityId, out: &mut Tick
             // among those near the kill, with a bonus per extra member
             // The top
             // attacker gets the loot.
-            for (id, xp) in kill_xp(z, &m, th, def.xp) {
+            let at = z.world.get::<&Body>(th).ok().map(|b| b.pos);
+            let rewarded = kill_xp(z, &m, th, def.xp);
+            let mut counted: Vec<base::PlayerId> = Vec::new();
+            for &(id, xp) in &rewarded {
                 if let Some(&h) = z.by_id.get(&id) {
+                    if let Ok(p) = z.world.get::<&PlayerComp>(h) {
+                        counted.push(p.player);
+                    }
                     reward(z, h, xp, &def.id, out);
+                }
+            }
+            // A group's kill counts for the quests of every member near it.
+            if content.catalog.formulas().social.groups.share_kills
+                && let Some(at) = at
+            {
+                let mut near: Vec<base::PlayerId> = counted
+                    .iter()
+                    .flat_map(|p| z.party_near(*p, at))
+                    .filter(|p| !counted.contains(p))
+                    .collect();
+                near.sort();
+                near.dedup();
+                for p in near {
+                    if let Some(&h) = z.by_player.get(&p) {
+                        share_kill(z, h, &def.id);
+                    }
                 }
             }
             let owner_of = |z: &Zone, e: EntityId| -> Option<EntityId> {
@@ -734,7 +757,17 @@ pub(crate) fn on_kill(z: &mut Zone, att: EntityId, tgt: EntityId, out: &mut Tick
                 z.id_of(*z.by_player.get(&c.owner)?)
             };
             let looter = owner_of(z, att).or_else(|| m.threat.top().and_then(|t| owner_of(z, t)));
-            if let Some(l) = looter.and_then(|l| z.by_id.get(&l).copied()) {
+            // The group's rule may hand the drops to another member.
+            let looter = looter.and_then(|l| z.by_id.get(&l).copied()).map(|h| {
+                match z.world.get::<&PlayerComp>(h).ok().map(|p| p.player) {
+                    Some(struck) => {
+                        let taker = z.looter(struck, at);
+                        z.by_player.get(&taker).copied().unwrap_or(h)
+                    }
+                    None => h,
+                }
+            });
+            if let Some(l) = looter {
                 loot(z, l, m.monster, out);
             }
             let respawn_at = z.tick.0.saturating_add(u64::from(def.respawn_ticks));
@@ -750,7 +783,41 @@ pub(crate) fn on_kill(z: &mut Zone, att: EntityId, tgt: EntityId, out: &mut Tick
             }
         }
         None if z.world.get::<&crate::companion::CompanionComp>(th).is_ok() => z.companion_fell(th, out),
-        None => fall(z, th, out),
+        None => {
+            // A player defeated by a player (or their companion): bounties.
+            let owner = |z: &Zone, e: EntityId| -> Option<base::PlayerId> {
+                let h = *z.by_id.get(&e)?;
+                if let Ok(p) = z.world.get::<&PlayerComp>(h) {
+                    return Some(p.player);
+                }
+                z.world
+                    .get::<&crate::companion::CompanionComp>(h)
+                    .ok()
+                    .map(|c| c.owner)
+            };
+            let fallen = z.world.get::<&PlayerComp>(th).ok().map(|p| p.player);
+            if let (Some(winner), Some(fallen)) = (owner(z, att), fallen)
+                && winner != fallen
+            {
+                out.player_kills.push((winner, fallen));
+            }
+            fall(z, th, out)
+        }
+    }
+}
+
+/// A group member near a kill they did not earn XP for: it still counts
+/// for their quests.
+fn share_kill(z: &mut Zone, h: hecs::Entity, monster: &str) {
+    let content = z.content.clone();
+    let cat = &content.catalog;
+    let Ok(p) = z.world.query_one_mut::<&mut PlayerComp>(h) else {
+        return;
+    };
+    if let Some((mid, _)) = cat.monster_by_name(monster)
+        && p.data.deed(cat, crate::player::Deed::Killed(mid))
+    {
+        p.dirty_quests = true;
     }
 }
 

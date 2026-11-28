@@ -727,13 +727,27 @@ impl Zone {
             if !p.dirty_stats {
                 return None;
             }
+            let counters = &p.growth.counters;
+            let fame = defs::fame(
+                &cat.formulas().social.fame,
+                p.growth.sheet.titles.len(),
+                p.data.quests.iter().filter(|q| q.completed).count(),
+                |family, key| {
+                    counters
+                        .iter()
+                        .filter(|(f, k, _)| f == family && (key.is_empty() || k == key))
+                        .map(|(_, _, n)| *n)
+                        .fold(0u64, u64::saturating_add)
+                },
+            );
             (
                 self.companion_views(&p),
                 self.bestiary(&p),
                 p.data.adventurer_rank(cat).index(),
+                fame,
             )
         };
-        let (companions, bestiary, adventurer_rank) = companions;
+        let (companions, bestiary, adventurer_rank, fame) = companions;
         let (p, f, gear) = self
             .world
             .query_one_mut::<(&mut PlayerComp, &Fighter, &Gear)>(h)
@@ -800,6 +814,7 @@ impl Zone {
             adventurer_rank,
             resting: f.resting,
             bestiary,
+            fame,
         })
     }
 

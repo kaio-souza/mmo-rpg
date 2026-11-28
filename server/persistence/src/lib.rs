@@ -8,10 +8,15 @@
 
 mod password;
 mod sheet;
+mod social;
 mod sqlite;
 
 pub use password::{hash_password, verify_password};
 pub use sheet::{SHEET_VERSION, SavedItem, SavedPower, SavedProgress, SavedQuest, SavedSheet, SavedStack};
+pub use social::{
+    GuildRow, ListingRow, MailRow, MemberRow, Post, Posted, RANK_LEADER, RANK_MEMBER, RANK_OFFICER,
+    SocialRefusal, Someone,
+};
 pub use sqlite::SqliteRepo;
 
 use base::{AccountId, AccountName, CharacterId, CharacterName, Locale, TilePos};
@@ -403,6 +408,8 @@ pub enum RepoError {
     /// This piece belongs to another character or to custody;
     /// the whole transaction was refused.
     ItemOwned(u64),
+    /// A social rule refused it (a full list, a sold listing...).
+    Refused(SocialRefusal),
 }
 
 impl fmt::Display for RepoError {
@@ -418,6 +425,7 @@ impl fmt::Display for RepoError {
             Self::BadUrl(u) => write!(f, "unsupported database url `{u}` (use sqlite:PATH)"),
             Self::Password(e) => write!(f, "password hashing: {e}"),
             Self::ItemOwned(id) => write!(f, "item {id} already has an owner"),
+            Self::Refused(r) => write!(f, "refused: {r:?}"),
         }
     }
 }

@@ -1017,6 +1017,7 @@ pub fn model(
             defense: s.defense,
             specials: s.specials.iter().map(|(n, v)| (show(*n), *v)).collect(),
             rank: defs_rank_letter(s.adventurer_rank),
+            fame: s.fame,
         };
         m.equipped = s
             .equipment
@@ -1135,13 +1136,22 @@ pub fn model(
     m.shop = shop_model(state, texts, ui_text, input.gfx);
     m.party = crate::social::party(state, texts);
     m.emotes = crate::social::emotes(state, texts, input.gfx);
+    let (guild_invite, mentor, marriage) = crate::social::social_support(state);
     m.support = client_ui::Support {
         heal: state.stats().is_some_and(|s| {
             s.techniques
                 .iter()
                 .any(|(t, _)| state.technique_info(*t).is_some_and(|i| i.heal_permille > 0))
         }),
+        guild_invite,
+        mentor,
+        marriage,
     };
+    m.social = crate::social::social_model(state);
+    m.mail = crate::social::mail_models(state, texts, ui_text, input.gfx);
+    m.market = crate::social::market_model(state, texts, ui_text, input.gfx);
+    m.ask = crate::social::ask(state, ui_text);
+    m.chat_channels = crate::social::chat_channels(state, ui_text);
     m.invite = crate::social::invite(state, texts, ui_text);
     m.trade = crate::social::trade(state, texts, ui_text, input.gfx);
     m.recipes = recipe_models(state, texts, ui_text, input.gfx);
@@ -1179,6 +1189,9 @@ fn help(keys: &client_ui::KeyMap, ui: &UiText) -> client_ui::HelpModel {
         (A::OpenTechniques, "ui.help.open_techniques"),
         (A::OpenCompanions, "ui.help.open_companions"),
         (A::OpenBestiary, "ui.help.open_bestiary"),
+        (A::OpenSocial, "ui.help.open_social"),
+        (A::OpenMail, "ui.help.open_mail"),
+        (A::OpenMarket, "ui.help.open_market"),
         (A::Rest, "ui.help.rest"),
         (A::OpenQuests, "ui.help.open_quests"),
         (A::OpenCrafting, "ui.help.open_crafting"),
@@ -1220,6 +1233,14 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
         (MenuWindow::Crafting, A::OpenCrafting, "ui_crafting", false),
         (MenuWindow::Companions, A::OpenCompanions, "ui_companions", false),
         (MenuWindow::Bestiary, A::OpenBestiary, "ui_bestiary", false),
+        (MenuWindow::Social, A::OpenSocial, "ui_social", false),
+        (
+            MenuWindow::Mail,
+            A::OpenMail,
+            "ui_mail",
+            m.social.as_ref().is_some_and(|s| s.unread_mail > 0),
+        ),
+        (MenuWindow::Market, A::OpenMarket, "ui_market", false),
         (MenuWindow::Help, A::OpenHelp, "ui_help", false),
         (MenuWindow::Options, A::OpenOptions, "ui_options", false),
     ]
@@ -1228,6 +1249,9 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
     // The companions button shows up with the first tamed monster.
     .filter(|(w, ..)| *w != MenuWindow::Companions || !m.companions.is_empty())
     .filter(|(w, ..)| *w != MenuWindow::Bestiary || !m.bestiary.is_empty())
+    // Mail and market show up when the rules have them.
+    .filter(|(w, ..)| *w != MenuWindow::Mail || m.social.as_ref().is_some_and(|s| s.rules.mail))
+    .filter(|(w, ..)| *w != MenuWindow::Market || m.social.as_ref().is_some_and(|s| s.rules.market))
     .map(|(window, action, icon, alert)| MenuButton {
         window,
         icon: gfx.icon_uv(Some(icon), "generic_item"),

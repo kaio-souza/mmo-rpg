@@ -267,6 +267,18 @@ impl ZoneTask {
         if !self.out.clears.is_empty() {
             let _ = tx.send(FromZone::Clears(std::mem::take(&mut self.out.clears)));
         }
+        if !self.out.parties.is_empty() {
+            let groups = self
+                .out
+                .parties
+                .iter()
+                .map(|(p, g)| (*p, g.as_ref().map(|g| g.players.clone())))
+                .collect();
+            let _ = tx.send(FromZone::Parties(groups));
+        }
+        if !self.out.player_kills.is_empty() {
+            let _ = tx.send(FromZone::PlayerKills(std::mem::take(&mut self.out.player_kills)));
+        }
         if !self.out.claims.is_empty() {
             let _ = tx.send(FromZone::Claims(std::mem::take(&mut self.out.claims)));
         }

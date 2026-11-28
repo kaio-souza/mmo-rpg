@@ -990,6 +990,7 @@ fn social_without_chat() {
             },
         ],
         i_lead: true,
+        loot: 0,
     });
     m.emotes = vec![crate::EmoteEntry {
         id: base::EmoteId::new(4),

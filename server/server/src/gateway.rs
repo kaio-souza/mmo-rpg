@@ -22,12 +22,14 @@ mod instance;
 mod maintenance;
 mod play;
 mod session;
+mod social;
 mod unique;
 
 use chunks::{encode_chunks, world_words};
 pub use instance::InstanceSpawner;
 pub(crate) use instance::instance_rules;
 pub use maintenance::{BackupPlan, MAINTENANCE_ACTION};
+pub(crate) use social::{Posting, SocialDone, code_of as social_code};
 pub(crate) use unique::unique_keys;
 
 use crate::content::{ContentFrames, ContentSlot, Reloaded};
@@ -243,6 +245,8 @@ pub enum Done {
     DungeonFirst { party: String, name: base::TextId },
     /// Unique holders after the heir check.
     Holders(BTreeMap<String, CharacterId>),
+    /// A social task finished (friends, mail, market, guilds...).
+    Social(Box<social::SocialDone>),
     /// `/firsts`: the server firsts for one connection.
     Firsts {
         c: ConnectionId,
@@ -313,6 +317,8 @@ pub struct Gateway {
     /// Parcels handed to a zone (`Command::Deliver`), by escrow id: whose
     /// they are if the zone hands them back.
     delivering: BTreeMap<u64, CharacterId>,
+    /// Friends, groups, guilds and deposits on their way (`social`).
+    social: social::Social,
 }
 
 impl Gateway {
@@ -368,6 +374,7 @@ impl Gateway {
             maintenance: None,
             backup,
             delivering: BTreeMap::new(),
+            social: social::Social::default(),
         }
     }
 
@@ -630,6 +637,13 @@ impl Gateway {
             | ClientMsg::Admin(_)
             | ClientMsg::Ranking { .. }
             | ClientMsg::ServerFirsts => self.on_chat_msg(c, msg),
+            ClientMsg::Social(m) => {
+                if matches!(conn.phase, Phase::InZone(_)) {
+                    self.on_social_msg(c, m);
+                } else {
+                    self.fail(c, ErrorCode::InvalidMessage);
+                }
+            }
             ClientMsg::RequestTextPack { locale } => {
                 if matches!(conn.phase, Phase::Authenticated | Phase::InZone(_)) {
                     self.send_text_pack(c, locale);
@@ -671,6 +685,7 @@ impl Gateway {
         self.save_login_blocks();
         self.save_goals();
         self.registrations.forget_old(now);
+        self.social_second(unix);
         self.pump_queue();
         self.send_queue_positions();
         self.maintenance_second()

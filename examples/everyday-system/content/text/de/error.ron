@@ -43,4 +43,10 @@
     "error.party_full": "Die Gruppe ist voll.",
     "error.no_trade": "Es ist kein Handel geöffnet.",
     "error.trade_changed": "Der Handel konnte nicht abgeschlossen werden; nichts hat sich geändert.",
+    "error.list_full": "Diese Liste ist voll.",
+    "error.already_done": "Das ist schon so.",
+    "error.gone": "Das gibt es nicht mehr.",
+    "error.level_too_low": "Dafür brauchst du Stufe {level}.",
+    "error.not_empty": "Nimm zuerst den Inhalt des Briefs.",
+    "error.social_off": "Dieses Spiel hat das nicht.",
 }

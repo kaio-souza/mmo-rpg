@@ -63,8 +63,12 @@ impl Zone {
                 items,
                 coins,
                 to,
+                fee,
+                tag,
             } => {
-                if let Err(reason) = self.escrow_deposit(*player, *from, items, *coins, to, out) {
+                if let Err(reason) =
+                    self.escrow_deposit(*player, *from, items, *coins, to.as_ref(), *fee, *tag, out)
+                {
                     out.refused.push((*player, reason));
                 }
             }
@@ -305,6 +309,11 @@ impl Zone {
             }
             Command::PartyLead { player, target } => {
                 if let Err(reason) = self.party_lead(*player, *target) {
+                    out.refused.push((*player, reason));
+                }
+            }
+            Command::PartyLoot { player, loot } => {
+                if let Err(reason) = self.party_loot(*player, *loot) {
                     out.refused.push((*player, reason));
                 }
             }

@@ -290,6 +290,28 @@ pub(super) fn draw(
 /// An invite or trade request: the text and two buttons, centered a
 /// little above the middle (the group line keeps the top).
 pub(super) fn invite(f: &mut Frame<'_>, text: &str) {
+    question(
+        f,
+        "invite",
+        text,
+        UiAction::AnswerInvite(true),
+        UiAction::AnswerInvite(false),
+    );
+}
+
+/// A guild, mentor or marriage question (protocol 33).
+pub(super) fn ask(f: &mut Frame<'_>, text: &str) {
+    use crate::ui::SocialAct;
+    question(
+        f,
+        "ask",
+        text,
+        UiAction::Social(SocialAct::Answer(true)),
+        UiAction::Social(SocialAct::Answer(false)),
+    );
+}
+
+fn question(f: &mut Frame<'_>, name: &'static str, text: &str, yes: UiAction, no: UiAction) {
     let s = f.theme.sizes.clone();
     let pad = f.px(s.padding);
     let lh = f.line_height(Role::Text, s.small);
@@ -301,7 +323,7 @@ pub(super) fn invite(f: &mut Frame<'_>, text: &str) {
         w,
         lh + bh + 3.0 * pad,
     );
-    f.place("invite", r);
+    f.place(name, r);
     f.panel(r, true);
     let c = f.theme.colors.clone();
     f.label_fit(
@@ -315,12 +337,12 @@ pub(super) fn invite(f: &mut Frame<'_>, text: &str) {
     let bw = (r.w - 3.0 * pad) / 2.0;
     let y = r.y + 2.0 * pad + lh;
     if f.button(Rect::new(r.x + pad, y, bw, bh), &f.tr("ui.trade.accept")) {
-        f.actions.push(UiAction::AnswerInvite(true));
+        f.actions.push(yes);
     }
     if f.button(
         Rect::new(r.x + 2.0 * pad + bw, y, bw, bh),
         &f.tr("ui.trade.decline"),
     ) {
-        f.actions.push(UiAction::AnswerInvite(false));
+        f.actions.push(no);
     }
 }

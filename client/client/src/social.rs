@@ -85,6 +85,11 @@ pub fn party(state: &WorldState, texts: &Texts) -> Option<PartyModel> {
             })
             .collect(),
         i_lead: me == Some(g.leader),
+        loot: match g.loot {
+            protocol::LootRule::FreeForAll => 0,
+            protocol::LootRule::RoundRobin => 1,
+            protocol::LootRule::Leader => 2,
+        },
     })
 }
 
@@ -181,4 +186,234 @@ pub fn trade(state: &WorldState, texts: &Texts, ui: &UiText, gfx: &Graphics) -> 
         mine_confirmed: t.mine_confirmed,
         theirs_confirmed: t.theirs_confirmed,
     })
+}
+
+/// Seconds as a short age or time left ("5 min", "3 h", "2 d").
+fn span(ui: &UiText, secs: u64) -> String {
+    let (key, n) = if secs < 3600 {
+        ("ui.social.minutes", (secs / 60).max(1))
+    } else if secs < 86_400 {
+        ("ui.social.hours", secs / 3600)
+    } else {
+        ("ui.social.days", secs / 86_400)
+    };
+    ui.t_args(key, &[Arg::Int(i64::try_from(n).unwrap_or(i64::MAX))])
+}
+
+fn person(p: &protocol::Person) -> client_ui::PersonModel {
+    client_ui::PersonModel {
+        name: p.name.to_string(),
+        level: p.level,
+        online: p.online,
+    }
+}
+
+/// The social window, once the server sent it.
+pub fn social_model(state: &WorldState) -> Option<client_ui::SocialModel> {
+    let v = state.social()?;
+    let r = &v.rules;
+    Some(client_ui::SocialModel {
+        friends: v.friends.iter().map(person).collect(),
+        max_friends: v.max_friends,
+        guild: v.guild.as_ref().map(|g| client_ui::GuildModel {
+            name: g.name.to_string(),
+            tag: g.tag.to_string(),
+            rank: g.rank,
+            members: g.members.iter().map(|(p, r)| (person(p), *r)).collect(),
+            max_members: g.max_members,
+        }),
+        mentor: v.mentor.as_ref().map(person),
+        apprentices: v.apprentices.iter().map(person).collect(),
+        spouse: v.spouse.as_ref().map(person),
+        unread_mail: v.unread_mail,
+        bounties: v.bounties.iter().map(|(n, c)| (n.to_string(), *c)).collect(),
+        rules: client_ui::SocialRulesModel {
+            mail: r.mail,
+            postage: r.postage,
+            per_attachment: r.per_attachment,
+            max_attachments: r.max_attachments,
+            market: r.market,
+            listing_cost: r.listing_cost,
+            fee_permille: r.market_fee_permille,
+            guilds: r.guilds,
+            found_cost: r.found_cost,
+            found_level: r.found_level,
+            bounties: r.bounties,
+            bounty_min: r.bounty_min,
+            mentoring: r.mentoring,
+            marriage: r.marriage,
+            marriage_cost: r.marriage_cost,
+        },
+    })
+}
+
+fn goods(
+    state: &WorldState,
+    texts: &Texts,
+    gfx: &Graphics,
+    item: base::ItemId,
+    qty: u32,
+    rarity: Option<base::Rarity>,
+) -> client_ui::GoodsModel {
+    let def = state.item(item);
+    client_ui::GoodsModel {
+        name: def.map_or_else(
+            || format!("#{}", item.get()),
+            |d| texts.show(&TextRef::new(d.name)),
+        ),
+        icon: gfx.icon_uv(def.and_then(|d| state.icon_name(d.icon)), "generic_item"),
+        qty,
+        rarity: rarity.unwrap_or_else(|| def.map_or(base::Rarity::Common, |d| d.rarity)),
+    }
+}
+
+/// The name of the item a market letter is about.
+fn item_named(state: &WorldState, texts: &Texts, id: Option<base::ItemId>) -> String {
+    id.and_then(|i| state.item(i))
+        .map_or_else(String::new, |d| texts.show(&TextRef::new(d.name)))
+}
+
+/// The letters, written out in the player's language.
+pub fn mail_models(
+    state: &WorldState,
+    texts: &Texts,
+    ui: &UiText,
+    gfx: &Graphics,
+) -> Vec<client_ui::MailModel> {
+    use protocol::MailKind as K;
+    state
+        .mail()
+        .iter()
+        .map(|l| {
+            let qty = l.body.parse::<i64>().unwrap_or(0);
+            let (title, body) = match l.kind {
+                K::Letter => (
+                    if l.subject.is_empty() {
+                        ui.t("ui.mail.no_subject")
+                    } else {
+                        l.subject.clone()
+                    },
+                    l.body.clone(),
+                ),
+                kind => {
+                    let key = match kind {
+                        K::Sold => "ui.mail.sold",
+                        K::Bought => "ui.mail.bought",
+                        K::Returned => "ui.mail.returned",
+                        K::Expired => "ui.mail.expired",
+                        K::Bounty => "ui.mail.bounty",
+                        _ => "ui.mail.mentor",
+                    };
+                    // The market names an item; bounties and mentors a character.
+                    let subject = match kind {
+                        K::Bounty | K::Mentor => l.subject.clone(),
+                        _ => item_named(state, texts, l.item),
+                    };
+                    (
+                        ui.t_args(
+                            &format!("{key}_title"),
+                            &[Arg::Str(subject.clone()), Arg::Int(qty)],
+                        ),
+                        ui.t_args(key, &[Arg::Str(subject), Arg::Int(qty)]),
+                    )
+                }
+            };
+            let mut goods_list: Vec<client_ui::GoodsModel> = l
+                .stacks
+                .iter()
+                .map(|(i, q)| goods(state, texts, gfx, *i, *q, None))
+                .collect();
+            goods_list.extend(
+                l.pieces
+                    .iter()
+                    .map(|(i, r)| goods(state, texts, gfx, *i, 1, Some(*r))),
+            );
+            client_ui::MailModel {
+                id: l.id,
+                from: l
+                    .from
+                    .as_ref()
+                    .map_or_else(|| ui.t("ui.mail.server"), |n| n.to_string()),
+                title,
+                body,
+                coins: l.coins,
+                goods: goods_list,
+                read: l.read,
+                age: span(ui, l.age_secs),
+            }
+        })
+        .collect()
+}
+
+pub fn market_model(
+    state: &WorldState,
+    texts: &Texts,
+    ui: &UiText,
+    gfx: &Graphics,
+) -> Option<client_ui::MarketModel> {
+    let v = state.market()?;
+    Some(client_ui::MarketModel {
+        rows: v
+            .listings
+            .iter()
+            .map(|l| client_ui::ListingModel {
+                id: l.id,
+                seller: l.seller.to_string(),
+                goods: goods(state, texts, gfx, l.item, l.qty, Some(l.rarity)),
+                price: l.price,
+                mine: l.mine,
+                expires: span(ui, l.expires_in_secs),
+            })
+            .collect(),
+        page: v.page,
+        pages: v.total.div_ceil(v.per_page.max(1)),
+        total: v.total,
+    })
+}
+
+/// The oldest guild, mentor or marriage question, written out.
+pub fn ask(state: &WorldState, ui: &UiText) -> Option<String> {
+    let (kind, from, what) = state.ask()?;
+    let key = match kind {
+        protocol::AskKind::Guild => "ui.social.ask_guild",
+        protocol::AskKind::Mentor => "ui.social.ask_mentor",
+        protocol::AskKind::Marriage => "ui.social.ask_marriage",
+    };
+    let mut args = vec![Arg::Str(from.to_string())];
+    if *kind == protocol::AskKind::Guild {
+        args.push(Arg::Str(what.clone()));
+    }
+    Some(ui.t_args(key, &args))
+}
+
+/// The chat channels the player may speak in now.
+pub fn chat_channels(state: &WorldState, ui: &UiText) -> Vec<(u8, String)> {
+    let mut out = vec![(0, ui.t("ui.chat.channel_local"))];
+    if state.party().is_some() {
+        out.push((1, ui.t("ui.chat.channel_party")));
+    }
+    let rules = state.social().map(|v| &v.rules);
+    if rules.is_some_and(|r| r.global_chat) {
+        out.push((2, ui.t("ui.chat.channel_global")));
+    }
+    if rules.is_some_and(|r| r.trade_chat) {
+        out.push((3, ui.t("ui.chat.channel_trade")));
+    }
+    if state.social().is_some_and(|v| v.guild.is_some()) {
+        out.push((4, ui.t("ui.chat.channel_guild")));
+    }
+    out
+}
+
+/// What the player menu offers beyond the zone.
+pub fn social_support(state: &WorldState) -> (bool, bool, bool) {
+    let Some(v) = state.social() else {
+        return (false, false, false);
+    };
+    let level = state.stats().map_or(0, |s| s.level);
+    (
+        v.guild.as_ref().is_some_and(|g| g.rank <= 1),
+        v.rules.mentoring && level >= v.rules.mentor_level,
+        v.rules.marriage && v.spouse.is_none(),
+    )
 }

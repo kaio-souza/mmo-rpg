@@ -39,6 +39,12 @@ pub(crate) struct Party {
     pub leader: PlayerId,
     /// Leader first, then by join order.
     pub members: Vec<PlayerId>,
+    /// Who takes the group's loot.
+    #[serde(default)]
+    pub loot: defs::PartyLoot,
+    /// Round robin: kills looted so far, the next taker's turn.
+    #[serde(default)]
+    pub turn: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -242,10 +248,13 @@ impl Zone {
             None => {
                 self.social.next_party = self.social.next_party.saturating_add(1);
                 let id = self.social.next_party;
+                let loot = self.content.catalog.formulas().social.groups.loot;
                 self.social.parties.push(Party {
                     id,
                     leader: invite.from,
                     members: vec![invite.from],
+                    loot,
+                    turn: 0,
                 });
                 id
             }
@@ -318,6 +327,74 @@ impl Zone {
         g.members.insert(0, who);
         self.social.dirty.extend(g.members.iter().copied());
         Ok(())
+    }
+
+    pub(crate) fn party_loot(&mut self, player: PlayerId, loot: defs::PartyLoot) -> Result<(), Refusal> {
+        let Some(g) = self.social.parties.iter_mut().find(|g| g.leader == player) else {
+            return Err(Refusal::NoParty);
+        };
+        g.loot = loot;
+        g.turn = 0;
+        self.social.dirty.extend(g.members.iter().copied());
+        Ok(())
+    }
+
+    /// Who takes the drops of a kill `struck` made: by the group's rule,
+    /// among its members within `SHARE_RADIUS` of `at`. Not in a group, or
+    /// no one near: the one who struck.
+    pub(crate) fn looter(&mut self, struck: PlayerId, at: Option<base::TilePos>) -> PlayerId {
+        let Some(i) = self
+            .social
+            .parties
+            .iter()
+            .position(|g| g.members.contains(&struck))
+        else {
+            return struck;
+        };
+        let near = |z: &Zone, p: PlayerId| {
+            z.by_player
+                .get(&p)
+                .and_then(|h| z.pos_of_handle(*h))
+                .zip(at)
+                .is_some_and(|(pos, at)| pos.distance(at) <= SHARE_RADIUS)
+        };
+        let Some(g) = self.social.parties.get(i) else {
+            return struck;
+        };
+        let near_ones: Vec<PlayerId> = g.members.iter().copied().filter(|m| near(self, *m)).collect();
+        match g.loot {
+            defs::PartyLoot::FreeForAll => struck,
+            defs::PartyLoot::Leader if near_ones.contains(&g.leader) => g.leader,
+            defs::PartyLoot::Leader => struck,
+            defs::PartyLoot::RoundRobin => {
+                let n = u32::try_from(near_ones.len()).unwrap_or(u32::MAX);
+                let pick = near_ones
+                    .get(usize::try_from(g.turn.checked_rem(n).unwrap_or(0)).unwrap_or(0))
+                    .copied()
+                    .unwrap_or(struck);
+                if let Some(g) = self.social.parties.get_mut(i) {
+                    g.turn = g.turn.wrapping_add(1);
+                }
+                pick
+            }
+        }
+    }
+
+    /// Members of `player`'s group near `at` (quests share their kills).
+    pub(crate) fn party_near(&self, player: PlayerId, at: base::TilePos) -> Vec<PlayerId> {
+        let Some(g) = self.social.party_of(player) else {
+            return Vec::new();
+        };
+        g.members
+            .iter()
+            .copied()
+            .filter(|m| {
+                self.by_player
+                    .get(m)
+                    .and_then(|h| self.pos_of_handle(*h))
+                    .is_some_and(|p| p.distance(at) <= SHARE_RADIUS)
+            })
+            .collect()
     }
 
     pub(crate) fn name_of(&self, player: PlayerId) -> String {
@@ -713,6 +790,8 @@ impl Zone {
                         .iter()
                         .filter_map(|m| self.entity_of_player(*m))
                         .collect(),
+                    loot: g.loot,
+                    players: g.members.clone(),
                 })
             });
             out.parties.push((player, party));

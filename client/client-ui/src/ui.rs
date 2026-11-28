@@ -162,6 +162,62 @@ pub enum UiAction {
     SoundMute,
     /// Plays a sample at the volume set.
     SoundTest,
+    /// Friends, mail, market, guild and relations (protocol 33).
+    Social(SocialAct),
+}
+
+/// What the social, mail and market windows ask for. The server checks
+/// every one of them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SocialAct {
+    /// Asks for the social window again.
+    Refresh,
+    AddFriend(String),
+    RemoveFriend(String),
+    /// Opens the chat with a whisper to them started.
+    Whisper(String),
+    MailList,
+    MailRead(u64),
+    MailTake(u64),
+    MailDelete(u64),
+    SendMail {
+        to: String,
+        subject: String,
+        body: String,
+        items: Vec<(u16, u32)>,
+        coins: u64,
+    },
+    /// `query`: words of an item name (empty: everything).
+    MarketSearch {
+        query: String,
+        mine: bool,
+        page: u32,
+    },
+    MarketList {
+        slot: u16,
+        qty: u32,
+        price: u64,
+    },
+    MarketBuy(u64, u64),
+    MarketCancel(u64),
+    FoundGuild {
+        name: String,
+        tag: String,
+    },
+    GuildInvite(String),
+    GuildLeave,
+    /// A rank for a member (0 leader, 1 officer, 2 member); `None` removes.
+    GuildRank(String, Option<u8>),
+    PlaceBounty(String, u64),
+    OfferMentor(String),
+    EndMentoring(String),
+    Propose(String),
+    Divorce,
+    /// Answers the guild, mentor or marriage question shown.
+    Answer(bool),
+    /// The group leader sets who takes the loot: 0 free for all, 1 round
+    /// robin, 2 leader.
+    PartyLoot(u8),
 }
 
 /// What the player menu offers. The server checks every one of them.
@@ -184,6 +240,14 @@ pub enum PlayerAct {
     Attack,
     /// A monster: try to tame it.
     Tame,
+    /// Protocol 33: add to the friends list.
+    AddFriend,
+    /// Into the player's guild.
+    GuildInvite,
+    /// Take them as apprentice.
+    Mentor,
+    /// Ask them in marriage.
+    Propose,
 }
 
 /// Where a dragged thing came from.

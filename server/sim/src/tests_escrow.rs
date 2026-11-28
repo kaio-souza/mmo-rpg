@@ -99,7 +99,9 @@ impl Run {
             from: HERO,
             items,
             coins,
-            to: name(to),
+            to: Some(name(to)),
+            fee: 0,
+            tag: 0,
         }]);
     }
 
@@ -121,7 +123,7 @@ fn deposit_takes_out_and_keeps_the_crafter() {
     r.deposit(vec![(0, 3), (1, 1)], 200, "friend");
     assert!(r.out.refused.is_empty(), "{:?}", r.out.refused);
     let e = r.out.escrows.first().expect("one deposit to write");
-    assert_eq!(e.to, name("friend"));
+    assert_eq!(e.to, Some(name("friend")));
     assert_eq!(e.parcel.coins, 200);
     assert_eq!(
         e.parcel.stacks,

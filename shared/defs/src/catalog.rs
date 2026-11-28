@@ -68,6 +68,8 @@ pub struct Catalog {
     pub(crate) progression_formulas: Option<String>,
     pub(crate) combat_formulas: Option<String>,
     pub(crate) economy_formulas: Option<String>,
+    /// `social/rules.ron`.
+    pub(crate) social_rules: Option<String>,
     /// Every file, sorted by path: the content hash.
     pub(crate) files: Vec<(String, String)>,
 }
@@ -1991,6 +1993,7 @@ impl Catalog {
             self.progression_formulas.as_deref(),
             self.combat_formulas.as_deref(),
             self.economy_formulas.as_deref(),
+            self.social_rules.as_deref(),
         ) {
             Ok(f) => out.formulas = f,
             Err(msgs) => msgs.into_iter().for_each(|m| err("formulas".into(), m)),
@@ -2206,6 +2209,17 @@ impl Catalog {
             match progress::parse_counters(text) {
                 Ok(c) => out.counters = c,
                 Err(m) => err("counters.ron".into(), m),
+            }
+        }
+        for c in &out.formulas.social.fame.counters {
+            if !out.counters.contains(&c.family) {
+                err(
+                    "social/rules.ron".into(),
+                    format!(
+                        "fame: counter family `{}` is not declared in counters.ron",
+                        c.family
+                    ),
+                );
             }
         }
         for (id, text) in &self.special_attributes {

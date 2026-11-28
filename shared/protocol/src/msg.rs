@@ -257,6 +257,13 @@ pub enum ClientMsg {
     Rest {
         on: bool,
     },
+    /// Protocol 33: friends, mail, market, guild, bounties, mentoring and
+    /// marriage, from the windows.
+    Social(crate::social::SocialMsg),
+    /// Protocol 33: the leader sets who takes the group's loot.
+    PartyLoot {
+        loot: crate::social::LootRule,
+    },
 }
 
 /// Id of a ranking of `content/rankings/` (`hunters`).
@@ -270,6 +277,14 @@ pub enum ChatChannel {
     Local,
     /// One player, by character name (`/w NAME`).
     Whisper(CharacterName),
+    /// Protocol 33: the player's group, wherever its members are.
+    Party,
+    /// Every player online (a level and a pace from `social/rules.ron`).
+    Global,
+    /// Every player online, for buying and selling.
+    Trade,
+    /// The player's guild.
+    Guild,
 }
 
 /// Short reason id of `content/moderation/reasons.ron` (`harassment` for
@@ -521,6 +536,21 @@ pub enum ServerMsg {
         seed: [u8; 16],
         bits: u8,
     },
+    /// Protocol 33: the social window (friends, guild, relations). Sent on
+    /// entering, after each social change and on `Refresh`.
+    Social(Box<crate::social::SocialView>),
+    /// The player's letters, newest first.
+    Mail(Vec<crate::social::MailInfo>),
+    /// A page of the market.
+    Market(Box<crate::social::MarketView>),
+    /// Someone asks the player to join a guild, be an apprentice or marry;
+    /// answered with `Social(Answer)`.
+    SocialAsk {
+        kind: crate::social::AskKind,
+        from: CharacterName,
+        /// The guild's name for `Guild`; empty otherwise.
+        what: String,
+    },
 }
 
 /// One support technique used (protocol 23).
@@ -543,6 +573,8 @@ pub struct PartyView {
     pub leader: EntityId,
     /// Leader first, then by join order.
     pub members: Vec<EntityId>,
+    /// Protocol 33: who takes the group's loot.
+    pub loot: crate::social::LootRule,
 }
 
 /// A trade as one side sees it.
@@ -698,6 +730,8 @@ pub struct StatsInfo {
     pub resting: bool,
     /// Protocol 32: monsters defeated or tamed at least once.
     pub bestiary: Vec<BestiaryInfo>,
+    /// Protocol 33: fame (titles, quests and counters, by the rules).
+    pub fame: u64,
 }
 
 /// A monster of the bestiary window (protocol 32).
@@ -1056,10 +1090,22 @@ pub enum ErrorCode {
     NothingToUse,
     /// Protocol 24: the new password contains the account name.
     PasswordHasName,
+    /// Protocol 33: a list is full (friends, listings, guild members).
+    ListFull,
+    /// Already done (a friend already, in a guild already, married).
+    AlreadyDone,
+    /// It changed or is gone (a listing sold, a price changed).
+    Gone,
+    /// The character's level is too low for this.
+    LevelTooLow,
+    /// The letter still carries something: take it first.
+    NotEmpty,
+    /// This part of the game is turned off in `social/rules.ron`.
+    SocialOff,
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 44] = [
+    pub const ALL: [ErrorCode; 50] = [
         ErrorCode::IncompatibleVersion,
         ErrorCode::NotAllowed,
         ErrorCode::InvalidName,
@@ -1104,6 +1150,12 @@ impl ErrorCode {
         ErrorCode::TradeChanged,
         ErrorCode::NothingToUse,
         ErrorCode::PasswordHasName,
+        ErrorCode::ListFull,
+        ErrorCode::AlreadyDone,
+        ErrorCode::Gone,
+        ErrorCode::LevelTooLow,
+        ErrorCode::NotEmpty,
+        ErrorCode::SocialOff,
     ];
 
     /// Text key the client translates: `error.<code>`.
@@ -1153,6 +1205,12 @@ impl ErrorCode {
             ErrorCode::TradeChanged => "error.trade_changed",
             ErrorCode::NothingToUse => "error.nothing_to_use",
             ErrorCode::PasswordHasName => "error.password_has_name",
+            ErrorCode::ListFull => "error.list_full",
+            ErrorCode::AlreadyDone => "error.already_done",
+            ErrorCode::Gone => "error.gone",
+            ErrorCode::LevelTooLow => "error.level_too_low",
+            ErrorCode::NotEmpty => "error.not_empty",
+            ErrorCode::SocialOff => "error.social_off",
         }
     }
 }

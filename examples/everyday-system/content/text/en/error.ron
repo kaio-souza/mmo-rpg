@@ -43,4 +43,10 @@
     "error.party_full": (text: "The group is full.", note: "The group already has six members.", max_chars: 40),
     "error.no_trade": (text: "There is no open trade.", note: "An offer or confirmation with no trade open.", max_chars: 40),
     "error.trade_changed": (text: "The trade could not be completed; nothing changed.", note: "The offers no longer hold or do not fit in the backpack.", max_chars: 80),
+    "error.list_full": (text: "That list is full.", note: "A list is full: friends, listings or guild members.", max_chars: 80),
+    "error.already_done": (text: "That is already done.", note: "Already a friend, already in a guild, already married…", max_chars: 80),
+    "error.gone": (text: "That is no longer there.", note: "A listing sold, a price changed, a letter already taken.", max_chars: 80),
+    "error.level_too_low": (text: "You need level {level} for that.", note: "An action needs a level; {level}: the level needed.", max_chars: 80),
+    "error.not_empty": (text: "Take what the letter carries first.", note: "A letter still carries something.", max_chars: 80),
+    "error.social_off": (text: "This game does not have that.", note: "A social part this game turned off.", max_chars: 80),
 }

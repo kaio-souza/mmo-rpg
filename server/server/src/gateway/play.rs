@@ -85,6 +85,8 @@ impl Gateway {
                 // Rule 4: what custody keeps for it arrives now.
                 if let Some(who) = self.in_game.get(&player) {
                     self.deliver_waiting(player, who.character);
+                    let (character, name) = (who.character, who.name.clone());
+                    self.social_enter(player, character, name);
                 }
                 self.net.send_msg(
                     c,
@@ -216,6 +218,8 @@ impl Gateway {
             FromZone::Clears(clears) => self.on_clears(clears),
             FromZone::Released(keys) => self.on_released(keys),
             FromZone::Goals(counts) => self.on_goal_counts(counts),
+            FromZone::Parties(groups) => self.on_parties(groups),
+            FromZone::PlayerKills(kills) => self.on_player_kills(kills),
             FromZone::Failure { players } => {
                 for player in players {
                     // The zone already forgot this player: no Leave, no save.
@@ -332,6 +336,7 @@ impl Gateway {
                 | ClientMsg::ReleaseCompanion { .. }
                 | ClientMsg::NameCompanion { .. }
                 | ClientMsg::Rest { .. }
+                | ClientMsg::PartyLoot { .. }
                 | ClientMsg::GiveUp),
             ) => {
                 let player = *player;

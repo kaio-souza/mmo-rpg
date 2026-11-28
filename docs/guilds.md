@@ -1,10 +1,12 @@
-# Guilds (planned)
+# Guilds
+
+**Built, first step** ([D78](decisions.md), [social](social.md)): founding with a cost and a level, invites, three ranks (leader, officer, member), promote, remove, hand the lead over, leave, and a guild chat channel, all in the social window (**O**, tab Guild). The rules are the `guilds` part of `social/rules.ron` (`on`, `found_cost`, `found_level`, `max_members`). Names are unique per world ignoring case; look-alike letters are not yet folded. Everything below the first step is still planned.
 
 A guild is a player organisation with **members, ranks, a bank, a hall and a standing in the world**. It can fund [projects](server-projects.md) and [world quests](world-quests.md), hold a town in a [kingdom](kingdoms-and-nations.md), and fight other guilds.
 
 ## Data
 
-Guilds are made by players, so they are **state in the gateway's database**, not content. What the designer edits is the **rules**: `guilds/rules.ron`.
+Guilds are made by players, so they are **state in the gateway's database**, not content. What the designer edits is the **rules**: today the `guilds` part of `social/rules.ron`; the planned fields below join it.
 
 ```ron
 (

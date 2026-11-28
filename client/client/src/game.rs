@@ -5,7 +5,7 @@ use crate::{App, MAX_ZOOM, ZOOM_EASE_MS, chat, flow, hotbar, interface, scene};
 use base::SoundEvent;
 use base::{Arg, EntityId, TextRef, TilePos};
 use client_state::{ChatLine, QuestNews};
-use protocol::{ChatChannel, ClientMsg, EntityKind, TILE_SWITCH};
+use protocol::{ChatChannel, ClientMsg, EntityKind, SocialMsg, TILE_SWITCH};
 use std::time::Duration;
 use tracing::error;
 use web_time::Instant;
@@ -365,6 +365,10 @@ impl App {
                     ("ui.chat.whisper_to", to.to_string())
                 }
                 ChatChannel::Whisper(_) => ("ui.chat.whisper_from", from.to_string()),
+                ChatChannel::Party => ("ui.chat.party", from.to_string()),
+                ChatChannel::Global => ("ui.chat.global", from.to_string()),
+                ChatChannel::Trade => ("ui.chat.trade", from.to_string()),
+                ChatChannel::Guild => ("ui.chat.guild", from.to_string()),
             };
             let line = self
                 .ui
@@ -613,6 +617,7 @@ impl App {
             A::AnswerInvite(true) => self.social(chat::Social::Accept),
             A::AnswerInvite(false) => self.social(chat::Social::Decline),
             A::SendChat(text) => self.chat(&text),
+            A::Social(act) => self.social_act(act),
             A::Quit => event_loop.exit(),
             _ => {}
         }
@@ -731,6 +736,10 @@ impl App {
                 self.send(&ClientMsg::Tame { target });
             }
             P::Invite => self.send(&ClientMsg::PartyInvite { target }),
+            P::AddFriend => self.social_act(client_ui::SocialAct::AddFriend(name.to_owned())),
+            P::GuildInvite => self.social_act(client_ui::SocialAct::GuildInvite(name.to_owned())),
+            P::Mentor => self.social_act(client_ui::SocialAct::OfferMentor(name.to_owned())),
+            P::Propose => self.social_act(client_ui::SocialAct::Propose(name.to_owned())),
             P::Lead => self.send(&ClientMsg::PartyLead { target }),
             P::Kick => self.send(&ClientMsg::PartyKick { target }),
             P::Whisper => {
@@ -782,10 +791,140 @@ impl App {
         }
     }
 
+    /// Opens or closes a social window; one that opens asks the server for
+    /// what it shows.
+    pub fn toggle_window(&mut self, w: client_ui::MenuWindow) {
+        use client_ui::MenuWindow as W;
+        self.ui.hud.toggle(w);
+        let c = &self.ui.hud.community;
+        match w {
+            W::Social if c.social => self.send(&ClientMsg::Social(SocialMsg::Refresh)),
+            W::Mail if c.mail => self.send(&ClientMsg::Social(SocialMsg::MailList)),
+            W::Market if c.market => self.social_act(client_ui::SocialAct::MarketSearch {
+                query: String::new(),
+                mine: false,
+                page: 0,
+            }),
+            _ => {}
+        }
+    }
+
+    /// An action of the social, mail or market windows: one message to
+    /// the server, which checks it.
+    fn social_act(&mut self, act: client_ui::SocialAct) {
+        use client_ui::SocialAct as S;
+        let name = |s: &str| base::CharacterName::try_from(s.trim());
+        let msg = match act {
+            S::AddFriend(n) => name(&n).ok().map(|name| SocialMsg::AddFriend { name }),
+            S::RemoveFriend(n) => name(&n).ok().map(|name| SocialMsg::RemoveFriend { name }),
+            S::Whisper(n) => {
+                self.ui.hud.chat_open = true;
+                self.ui.hud.chat_draft = format!("/w {n} ");
+                None
+            }
+            S::Refresh => Some(SocialMsg::Refresh),
+            S::MailList => Some(SocialMsg::MailList),
+            S::MailRead(id) => Some(SocialMsg::MailRead { id }),
+            S::MailTake(id) => Some(SocialMsg::MailTake { id }),
+            S::MailDelete(id) => Some(SocialMsg::MailDelete { id }),
+            S::SendMail {
+                to,
+                subject,
+                body,
+                items,
+                coins,
+            } => match (
+                name(&to),
+                protocol::MailSubject::try_from(subject.trim()),
+                base::ChatText::try_from(body.trim()),
+            ) {
+                (Ok(to), Ok(subject), Ok(body)) => Some(SocialMsg::SendMail {
+                    to,
+                    subject,
+                    body,
+                    items,
+                    coins,
+                }),
+                _ => None,
+            },
+            S::MarketSearch { query, mine, page } => {
+                // Words of a name: the first item whose name holds them.
+                let q = query.trim().to_lowercase();
+                let item = if q.is_empty() {
+                    None
+                } else {
+                    let found = self.state.items().position(|i| {
+                        self.texts
+                            .show(&base::TextRef::new(i.name))
+                            .to_lowercase()
+                            .contains(&q)
+                    });
+                    match found.and_then(|i| u32::try_from(i).ok()) {
+                        Some(i) => Some(base::ItemId::new(i)),
+                        None => {
+                            let text = self.ui.text.t("ui.market.not_found");
+                            self.log.push(client_ui::LineKind::Error, text);
+                            return;
+                        }
+                    }
+                };
+                Some(SocialMsg::MarketSearch { item, mine, page })
+            }
+            S::MarketList { slot, qty, price } => Some(SocialMsg::MarketList { slot, qty, price }),
+            S::MarketBuy(listing, price) => Some(SocialMsg::MarketBuy { listing, price }),
+            S::MarketCancel(listing) => Some(SocialMsg::MarketCancel { listing }),
+            S::FoundGuild { name, tag } => match (
+                protocol::GuildName::try_from(name.as_str()),
+                protocol::GuildTag::try_from(tag.as_str()),
+            ) {
+                (Ok(name), Ok(tag)) => Some(SocialMsg::FoundGuild { name, tag }),
+                _ => None,
+            },
+            S::GuildInvite(n) => name(&n).ok().map(|name| SocialMsg::GuildInvite { name }),
+            S::GuildLeave => Some(SocialMsg::GuildLeave),
+            S::GuildRank(n, rank) => name(&n).ok().map(|name| SocialMsg::GuildRank { name, rank }),
+            S::PlaceBounty(n, coins) => name(&n).ok().map(|name| SocialMsg::PlaceBounty { name, coins }),
+            S::OfferMentor(n) => name(&n).ok().map(|name| SocialMsg::OfferMentor { name }),
+            S::EndMentoring(n) => name(&n).ok().map(|name| SocialMsg::EndMentoring { name }),
+            S::Propose(n) => name(&n).ok().map(|name| SocialMsg::Propose { name }),
+            S::Divorce => Some(SocialMsg::Divorce),
+            S::Answer(accept) => {
+                self.state.answered();
+                Some(SocialMsg::Answer { accept })
+            }
+            S::PartyLoot(n) => {
+                let loot = match n {
+                    1 => protocol::LootRule::RoundRobin,
+                    2 => protocol::LootRule::Leader,
+                    _ => protocol::LootRule::FreeForAll,
+                };
+                self.send(&ClientMsg::PartyLoot { loot });
+                None
+            }
+        };
+        if let Some(m) = msg {
+            self.send(&ClientMsg::Social(m));
+        }
+    }
+
     /// A line typed in the chat: a message, or a command (`/w`, `/mute`...).
     /// What the server answers comes back as `ChatMessage` or `System`.
     fn chat(&mut self, line: &str) {
         if line.trim().is_empty() {
+            return;
+        }
+        // A plain line goes to the channel chosen beside the field.
+        let channel = match self.ui.hud.chat_channel {
+            1 => Some(ChatChannel::Party),
+            2 => Some(ChatChannel::Global),
+            3 => Some(ChatChannel::Trade),
+            4 => Some(ChatChannel::Guild),
+            _ => None,
+        };
+        if let Some(channel) = channel.filter(|_| !line.trim_start().starts_with('/')) {
+            if let Ok(text) = base::ChatText::try_from(line.trim()) {
+                self.send(&ClientMsg::Chat { channel, text });
+            }
             return;
         }
         match chat::parse(line) {
@@ -989,6 +1128,9 @@ impl App {
             K::OpenTechniques => self.ui.hud.toggle_techniques(),
             K::OpenCompanions => self.ui.hud.toggle_companions(),
             K::OpenBestiary => self.ui.hud.toggle_bestiary(),
+            K::OpenSocial => self.toggle_window(client_ui::MenuWindow::Social),
+            K::OpenMail => self.toggle_window(client_ui::MenuWindow::Mail),
+            K::OpenMarket => self.toggle_window(client_ui::MenuWindow::Market),
             K::Rest => {
                 let on = !self.state.stats().is_some_and(|s| s.resting);
                 self.send(&ClientMsg::Rest { on });

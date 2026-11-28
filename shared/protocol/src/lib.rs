@@ -12,6 +12,7 @@ mod account;
 mod chunk;
 mod frame;
 mod msg;
+mod social;
 mod wire_locale;
 
 pub use account::{
@@ -32,9 +33,13 @@ pub use msg::{
     QuestState, RankingId, ReasonId, RecipeInfo, ServerMsg, ShopLine, ShopView, StatsInfo, TechniqueInfo,
     TechniqueUse, TitleBonusInfo, TradeView, UseInfo, ZoneInfo,
 };
+pub use social::{
+    AskKind, GuildInfo, GuildName, GuildTag, ListingInfo, LootRule, MailInfo, MailKind, MailSubject,
+    MarketView, Person, SocialMsg, SocialRulesInfo, SocialView,
+};
 
 /// Incompatible changes bump this; the server refuses other versions.
-pub const PROTOCOL_VERSION: u16 = 32;
+pub const PROTOCOL_VERSION: u16 = 33;
 
 /// Client messages per second per connection (`server-net` enforces it).
 pub const MAX_CLIENT_MSGS_PER_SEC: u32 = 30;

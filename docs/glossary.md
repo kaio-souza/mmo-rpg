@@ -63,3 +63,6 @@
 | **Ranking** | A public list of the best characters by level, counter, proficiency or titles (`rankings/`, `/ranking`) |
 | **Status** | A timed effect a blow leaves: poison, stun or slow |
 | **Phase** | A stage of a monster's fight from a share of HP down, with its own blows |
+| **Letter** | Mail between characters, maybe carrying copper and items held in custody until taken ([social](social.md)) |
+| **Listing** | A stack or piece on the server market at a price; its goods wait in custody ([social](social.md)) |
+| **Fame** | A public number worked out from titles, quests and counters by `social/rules.ron` ([D79](decisions.md)) |

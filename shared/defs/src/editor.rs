@@ -217,6 +217,11 @@ pub const KINDS: &[Kind] = &[
         path: "economy/formulas.ron",
         texts: &[],
     },
+    Kind {
+        name: "social_rules",
+        path: "social/rules.ron",
+        texts: &[],
+    },
 ];
 
 /// Files the editor shows as raw text (no form): the text tables, which
@@ -292,6 +297,7 @@ macro_rules! by_kind {
             "combat_formulas" => Some($f::<CombatFormulas>($($arg),*)),
             "economy_formulas" => Some($f::<EconomyFormulas>($($arg),*)),
             "counters" => Some($f::<CounterList>($($arg),*)),
+            "social_rules" => Some($f::<crate::social::SocialRules>($($arg),*)),
             "moderation_reasons" => Some($f::<ReasonList>($($arg),*)),
             _ => None,
         }

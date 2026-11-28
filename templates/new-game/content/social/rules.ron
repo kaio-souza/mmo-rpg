@@ -1,0 +1,28 @@
+// What players do together: chat channels, friends, group loot, mail,
+// the market, guilds, fame, bounties, mentoring and marriage. Every field
+// has a default; a game may leave this file out. Edited in the editor
+// (Game rules > Social rules).
+(
+    chat: (
+        global: true,
+        global_level: 3,
+        global_cooldown_secs: 10,
+        trade: true,
+        trade_level: 3,
+        trade_cooldown_secs: 20,
+    ),
+    friends: (max: 50, online_notice: true),
+    groups: (loot: FreeForAll, share_kills: true),
+    mail: (on: true, postage: 10, per_attachment: 5, max_attachments: 6),
+    market: (on: true, listing_cost: 10, fee_permille: 50, listing_hours: 48, max_listings: 20),
+    guilds: (on: true, found_cost: 5000, found_level: 5, max_members: 30),
+    // Fame: 10 per title, 5 per quest done, 1 per 50 monsters defeated.
+    fame: (
+        per_title: 10,
+        per_quest: 5,
+        counters: [(family: "kills", per: 50, points: 1)],
+    ),
+    bounties: (on: true, min: 100, fee_permille: 100),
+    mentoring: (on: true, mentor_level: 10, level_gap: 5, graduate_level: 8, reward_per_level: 30),
+    marriage: (on: true, min_level: 3, cost: 500, tell_server: true),
+)

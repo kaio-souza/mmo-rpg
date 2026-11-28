@@ -185,6 +185,7 @@ impl Gateway {
                 }
             }
             Done::Error { c, code } => self.reply_error(c, code, Vec::new()),
+            Done::Social(d) => self.on_social_done(*d),
             Done::EscrowTaken {
                 player,
                 character,
@@ -306,6 +307,7 @@ impl Gateway {
                 crossing: None,
             },
         );
+        self.social_level_known(player, p.sheet.progress.level);
         // What others hold goes first: the zone checks titles on entering.
         let keys = unique::keys_of(&p.sheet, &self.cfg.content.unique);
         self.send_taken(player, p.character);
@@ -355,6 +357,7 @@ impl Gateway {
         let Some(who) = self.in_game.remove(&player) else {
             return;
         };
+        self.social_left(player, who.character, &who.name);
         let mut saves = vec![CharacterSave {
             id: who.character,
             zone: self.place(who.zone, pos).0,
@@ -385,6 +388,9 @@ impl Gateway {
     }
 
     pub(super) fn save_checkpoint(&mut self, list: Vec<(PlayerId, CharacterSheet, TilePos)>) {
+        for (player, sheet, _) in &list {
+            self.social_level(*player, sheet.progress.level);
+        }
         let saves = self.saves_of(list);
         if !saves.is_empty() {
             self.save(SaveJob {

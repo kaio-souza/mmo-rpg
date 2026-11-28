@@ -376,6 +376,8 @@ pub struct Formulas {
     pub progression: ProgressionFormulas,
     pub combat: CombatFormulas,
     pub economy: EconomyFormulas,
+    /// `social/rules.ron`: chat, friends, mail, market, guilds and more.
+    pub social: crate::social::SocialRules,
     /// `level_xp[n - 1]`: XP from level `n` to `n + 1`.
     level_xp: Vec<u64>,
     /// `prof_xp[p]`: XP for proficiency point `p + 1`.
@@ -454,6 +456,7 @@ pub(crate) fn parse_formulas(
     progression: Option<&str>,
     combat: Option<&str>,
     economy: Option<&str>,
+    social: Option<&str>,
 ) -> Result<Formulas, Vec<String>> {
     let mut errors = Vec::new();
     let progression: ProgressionFormulas = match progression.map(ron::from_str) {
@@ -471,6 +474,12 @@ pub(crate) fn parse_formulas(
         Some(Ok(c)) => c,
         Some(Err(e)) => return Err(vec![format!("economy/formulas.ron: {e}")]),
     };
+    let social: crate::social::SocialRules = match social.map(ron::from_str) {
+        None => crate::social::SocialRules::default(),
+        Some(Ok(c)) => c,
+        Some(Err(e)) => return Err(vec![format!("social/rules.ron: {e}")]),
+    };
+    errors.extend(social.problems());
     let (num, den) = progression.level_xp_exponent;
     if progression.max_level < 2 || den == 0 || num == 0 || num > 4 * den || den > 8 {
         errors.push(
@@ -552,6 +561,7 @@ pub(crate) fn parse_formulas(
         progression,
         combat,
         economy,
+        social,
         level_xp,
         prof_xp,
     })
@@ -563,7 +573,7 @@ mod tests {
 
     #[test]
     fn defaults_follow_the_design() {
-        let f = parse_formulas(None, None, None).unwrap();
+        let f = parse_formulas(None, None, None, None).unwrap();
         // 100 × n^2.2: level 1 → 100, level 10 ≈ 15 849.
         assert_eq!(f.level_xp(1), 100);
         assert!((15_800..15_900).contains(&f.level_xp(10)), "{}", f.level_xp(10));
@@ -578,12 +588,12 @@ mod tests {
 
     #[test]
     fn bad_files() {
-        assert!(parse_formulas(Some("(max_level: 1)"), None, None).is_err());
-        assert!(parse_formulas(None, Some("(hit_max_permille: 2000)"), None).is_err());
-        assert!(parse_formulas(Some("(nope: 1)"), None, None).is_err());
+        assert!(parse_formulas(Some("(max_level: 1)"), None, None, None).is_err());
+        assert!(parse_formulas(None, Some("(hit_max_permille: 2000)"), None, None).is_err());
+        assert!(parse_formulas(Some("(nope: 1)"), None, None, None).is_err());
         // An NPC that pays more than it charges would print money.
-        assert!(parse_formulas(None, None, Some("(buy_permille: 2000)")).is_err());
-        let f = parse_formulas(None, None, Some("(buy_permille: 400)")).unwrap();
+        assert!(parse_formulas(None, None, Some("(buy_permille: 2000)"), None).is_err());
+        let f = parse_formulas(None, None, Some("(buy_permille: 400)"), None).unwrap();
         assert_eq!(f.economy.buy_permille, 400);
     }
 }

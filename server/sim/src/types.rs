@@ -363,6 +363,11 @@ pub enum Command {
         player: PlayerId,
         target: EntityId,
     },
+    /// The leader sets who takes the group's loot.
+    PartyLoot {
+        player: PlayerId,
+        loot: defs::PartyLoot,
+    },
     /// Asks a nearby player to trade; when both have asked each other the
     /// trade opens.
     TradeRequest {
@@ -421,7 +426,14 @@ pub enum Command {
         from: base::CharacterId,
         items: Vec<(u16, u32)>,
         coins: u64,
-        to: CharacterName,
+        /// The character the parcel is for; `None`: the binary decides
+        /// (the market, a guild, a bounty), and an empty parcel is fine.
+        to: Option<CharacterName>,
+        /// Copper destroyed on top of the parcel (postage, a listing).
+        fee: u64,
+        /// The binary's own number for this deposit, given back in
+        /// `EscrowOut` (0: a plain parcel, with its System line).
+        tag: u64,
     },
     /// The database answer to `TickOutput::escrows`: `ok: false` gives the
     /// parcel back to the player.
@@ -488,7 +500,9 @@ pub struct EscrowOut {
     pub ticket: u64,
     pub player: PlayerId,
     pub from: base::CharacterId,
-    pub to: CharacterName,
+    pub to: Option<CharacterName>,
+    pub fee: u64,
+    pub tag: u64,
     pub parcel: EscrowParcel,
     pub sheet: CharacterSheet,
     pub pos: TilePos,
@@ -524,10 +538,13 @@ pub enum CoinFlow {
     Fee,
     /// Sink: an NPC appraisal (alpha).
     Appraise,
+    /// Sink: postage, market listings, founding a guild, a bounty's
+    /// share, a wedding (`social/rules.ron`).
+    Social,
 }
 
 impl CoinFlow {
-    pub const ALL: [CoinFlow; 8] = [
+    pub const ALL: [CoinFlow; 9] = [
         CoinFlow::MonsterLoot,
         CoinFlow::QuestReward,
         CoinFlow::Gift,
@@ -536,6 +553,7 @@ impl CoinFlow {
         CoinFlow::Repair,
         CoinFlow::Fee,
         CoinFlow::Appraise,
+        CoinFlow::Social,
     ];
 
     /// Sources create coins; sinks destroy them.
@@ -557,6 +575,7 @@ impl CoinFlow {
             CoinFlow::Repair => "repair",
             CoinFlow::Fee => "fee",
             CoinFlow::Appraise => "appraise",
+            CoinFlow::Social => "social",
         }
     }
 }
@@ -684,6 +703,9 @@ pub struct TickOutput {
     pub released: Vec<String>,
     /// Dungeon runs cleared this tick (its boss died), in order.
     pub clears: Vec<ClearOut>,
+    /// Players defeated by players this tick: `(winner, fallen)`, in order
+    /// (bounties).
+    pub player_kills: Vec<(PlayerId, PlayerId)>,
     /// What this tick added to each server goal not reached yet:
     /// `(goal id, count)`, in the order first counted.
     pub goals: Vec<(String, u64)>,
@@ -720,6 +742,10 @@ pub struct PartyView {
     pub leader: EntityId,
     /// Leader first, then by join order.
     pub members: Vec<EntityId>,
+    /// Who takes what the group's kills drop.
+    pub loot: defs::PartyLoot,
+    /// The same members as players, for the binary (group chat).
+    pub players: Vec<PlayerId>,
 }
 
 /// A trade as one side sees it (phase 9).
@@ -805,6 +831,7 @@ impl TickOutput {
         self.clears.clear();
         self.released.clear();
         self.goals.clear();
+        self.player_kills.clear();
     }
 }
 
@@ -925,6 +952,8 @@ pub struct StatsView {
     pub resting: bool,
     /// What the character defeated and tamed, by monster.
     pub bestiary: Vec<BestiaryView>,
+    /// Fame by `social/rules.ron`: titles, quests and counters.
+    pub fame: u64,
 }
 
 /// Backpack as the client sees it.

@@ -43,4 +43,10 @@
     "error.party_full": "O grupo está cheio.",
     "error.no_trade": "Não há troca aberta.",
     "error.trade_changed": "A troca não pôde ser concluída; nada mudou.",
+    "error.list_full": "Essa lista está cheia.",
+    "error.already_done": "Isso já foi feito.",
+    "error.gone": "Isso não está mais lá.",
+    "error.level_too_low": "Você precisa do nível {level} para isso.",
+    "error.not_empty": "Pegue primeiro o que a carta traz.",
+    "error.social_off": "Este jogo não tem isso.",
 }

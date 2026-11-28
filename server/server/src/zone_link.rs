@@ -120,6 +120,11 @@ pub enum FromZone {
     Released(Vec<String>),
     /// What the zone's players added to server goals: `(goal id, count)`.
     Goals(Vec<(String, u64)>),
+    /// Groups that changed: each player's group, as players (`None`: no
+    /// group), for the group chat.
+    Parties(Vec<(PlayerId, Option<Vec<PlayerId>>)>),
+    /// Players defeated by players: `(winner, fallen)` (bounties).
+    PlayerKills(Vec<(PlayerId, PlayerId)>),
 }
 
 pub struct GatewayEnd {

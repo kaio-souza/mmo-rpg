@@ -28,6 +28,7 @@ mod progress;
 mod quest;
 mod rank;
 mod rules;
+mod social;
 mod sound;
 mod tame;
 mod zone;
@@ -62,6 +63,11 @@ pub use progress::{
 pub use quest::{MAX_OBJECTIVES, Objective, QuestDef, Rank, Reward, quest_desc_key, quest_name_key};
 pub use rank::{MAX_RANKING_SIZE, RankBy, RankingDef, ranking_name_key};
 pub use rules::{AFFINITY_MAX, Condition, Effect, KARMA_MAX, MAX_EFFECTS, QuestStatus};
+pub use social::{
+    BountyRules, ChatRules, FameCounter, FameRules, FriendRules, GuildRules, MAX_ATTACHMENTS, MAX_FRIENDS,
+    MAX_GUILD_NAME, MAX_GUILD_TAG, MailRules, MarketRules, MarriageRules, MentorRules, PartyLoot, PartyRules,
+    SocialRules, fame,
+};
 pub use sound::{
     DEFAULT_MUSIC_FADE, EventSounds, FULL_VOLUME, MAX_SOUND_VARIANTS, MUSIC_SCREENS, SOUND_LICENSES,
     SOUND_SAMPLE_RATE, ScreenMusic, SoundConfig, SoundEvent, SoundFile, ZoneMusic,

@@ -192,6 +192,75 @@ const MIGRATIONS: &[&str] = &[
         progress INTEGER NOT NULL,
         done_at INTEGER
     );",
+    // Social: friends, letters (custody rows they carry are `held`, never
+    // delivered on entering), the market, guilds, bounties, mentors and
+    // spouses. Ranks: 0 leader, 1 officer, 2 member.
+    "CREATE TABLE friends (
+        character_id INTEGER NOT NULL REFERENCES characters(id),
+        friend_id INTEGER NOT NULL REFERENCES characters(id),
+        since INTEGER NOT NULL,
+        PRIMARY KEY (character_id, friend_id)
+    );
+    CREATE INDEX friends_friend ON friends(friend_id);
+    ALTER TABLE escrow ADD COLUMN held INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE mail (
+        id INTEGER PRIMARY KEY,
+        recipient INTEGER NOT NULL REFERENCES characters(id),
+        sender TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        body TEXT NOT NULL,
+        escrow_id INTEGER,
+        read INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX mail_recipient ON mail(recipient);
+    CREATE TABLE market (
+        id INTEGER PRIMARY KEY,
+        seller INTEGER NOT NULL REFERENCES characters(id),
+        seller_name TEXT NOT NULL,
+        item TEXT NOT NULL,
+        qty INTEGER NOT NULL,
+        rarity INTEGER NOT NULL,
+        price INTEGER NOT NULL,
+        escrow_id INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX market_item ON market(item, price);
+    CREATE INDEX market_seller ON market(seller);
+    CREATE INDEX market_expiry ON market(expires_at);
+    CREATE TABLE guilds (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        name_key TEXT NOT NULL UNIQUE,
+        tag TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE guild_members (
+        character_id INTEGER PRIMARY KEY REFERENCES characters(id),
+        guild_id INTEGER NOT NULL REFERENCES guilds(id),
+        rank INTEGER NOT NULL,
+        joined_at INTEGER NOT NULL
+    );
+    CREATE INDEX guild_members_guild ON guild_members(guild_id);
+    CREATE TABLE bounties (
+        target INTEGER PRIMARY KEY REFERENCES characters(id),
+        coins INTEGER NOT NULL,
+        placed_at INTEGER NOT NULL
+    );
+    CREATE TABLE mentors (
+        apprentice INTEGER PRIMARY KEY REFERENCES characters(id),
+        mentor INTEGER NOT NULL REFERENCES characters(id),
+        since INTEGER NOT NULL,
+        level INTEGER NOT NULL
+    );
+    CREATE INDEX mentors_mentor ON mentors(mentor);
+    CREATE TABLE spouses (
+        character_id INTEGER PRIMARY KEY REFERENCES characters(id),
+        spouse_id INTEGER NOT NULL REFERENCES characters(id),
+        since INTEGER NOT NULL
+    );",
 ];
 
 /// `name_key` of a deleted character: no valid name starts with `#`.
@@ -206,7 +275,7 @@ pub struct SqliteRepo {
     path: Option<std::path::PathBuf>,
 }
 
-fn db(e: rusqlite::Error) -> RepoError {
+pub(crate) fn db(e: rusqlite::Error) -> RepoError {
     RepoError::Db(e.to_string())
 }
 
@@ -214,11 +283,11 @@ fn is_unique_violation(e: &rusqlite::Error) -> bool {
     matches!(e, rusqlite::Error::SqliteFailure(f, _) if f.code == ErrorCode::ConstraintViolation)
 }
 
-fn id_u32(v: i64) -> Result<u32, RepoError> {
+pub(crate) fn id_u32(v: i64) -> Result<u32, RepoError> {
     u32::try_from(v).map_err(|_| RepoError::Corrupt(format!("id {v} out of range")))
 }
 
-fn name_key(name: &CharacterName) -> String {
+pub(crate) fn name_key(name: &CharacterName) -> String {
     name.as_str().to_ascii_lowercase()
 }
 
@@ -437,7 +506,7 @@ impl SqliteRepo {
         .await
     }
 
-    async fn run<T, F>(&self, f: F) -> Result<T, RepoError>
+    pub(crate) async fn run<T, F>(&self, f: F) -> Result<T, RepoError>
     where
         T: Send + 'static,
         F: FnOnce(&mut Connection) -> Result<T, RepoError> + Send + 'static,
@@ -784,7 +853,7 @@ impl SqliteRepo {
         self.run(move |c| {
             let mut st = c
                 .prepare_cached(
-                    "SELECT id, sender, version, parcel, created_at FROM escrow WHERE recipient = ?1 ORDER BY id",
+                    "SELECT id, sender, version, parcel, created_at FROM escrow WHERE recipient = ?1 AND held = 0 ORDER BY id",
                 )
                 .map_err(db)?;
             let rows = st
@@ -824,7 +893,7 @@ impl SqliteRepo {
             let tx = c.transaction().map_err(db)?;
             let row: Option<(u16, Vec<u8>)> = tx
                 .query_row(
-                    "SELECT version, parcel FROM escrow WHERE id = ?1 AND recipient = ?2",
+                    "SELECT version, parcel FROM escrow WHERE id = ?1 AND recipient = ?2 AND held = 0",
                     params![id as i64, recipient.get()],
                     |r| Ok((r.get(0)?, r.get(1)?)),
                 )
@@ -2169,7 +2238,11 @@ fn list_characters(c: &Connection, account: AccountId) -> Result<Vec<CharacterRo
 
 /// Writes one sheet and claims its pieces in `item_owners`. `Some(id)`: a
 /// piece another owner (character or custody) holds; the caller rolls back.
-fn save_one(tx: &rusqlite::Transaction<'_>, s: &CharacterSave, now: u64) -> Result<Option<u64>, RepoError> {
+pub(crate) fn save_one(
+    tx: &rusqlite::Transaction<'_>,
+    s: &CharacterSave,
+    now: u64,
+) -> Result<Option<u64>, RepoError> {
     for i in &s.sheet.items {
         let owner: Option<Option<i64>> = tx
             .query_row(
@@ -2205,7 +2278,7 @@ fn save_one(tx: &rusqlite::Transaction<'_>, s: &CharacterSave, now: u64) -> Resu
 /// A parcel into custody for `recipient`: one `escrow` row and its pieces
 /// as `item_owners` rows of kind `escrow`. A piece held by anyone but
 /// `allowed` (or by no one) is refused: `ItemOwned`.
-fn insert_escrow(
+pub(crate) fn insert_escrow(
     tx: &rusqlite::Transaction<'_>,
     sender: Option<CharacterId>,
     recipient: CharacterId,
@@ -2253,7 +2326,7 @@ fn insert_escrow(
 
 /// A parcel is stored as a sheet with only coins, backpack and items, so
 /// it migrates with the sheet's versions.
-fn parcel_sheet(p: &EscrowParcel) -> SavedSheet {
+pub(crate) fn parcel_sheet(p: &EscrowParcel) -> SavedSheet {
     SavedSheet {
         coins: p.coins,
         backpack: p.stacks.iter().cloned().map(Some).collect(),
@@ -2262,7 +2335,7 @@ fn parcel_sheet(p: &EscrowParcel) -> SavedSheet {
     }
 }
 
-fn sheet_parcel(s: SavedSheet) -> EscrowParcel {
+pub(crate) fn sheet_parcel(s: SavedSheet) -> EscrowParcel {
     EscrowParcel {
         coins: s.coins,
         stacks: s.backpack.into_iter().flatten().collect(),

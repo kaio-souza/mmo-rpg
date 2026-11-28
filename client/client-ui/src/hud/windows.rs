@@ -1143,6 +1143,14 @@ pub(super) fn sheet(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> bool 
             s.text,
         ),
         Row::Text(
+            f.text.t_args(
+                "ui.sheet.fame",
+                &[Arg::Int(i64::try_from(sm.fame).unwrap_or(i64::MAX))],
+            ),
+            c.text,
+            s.text,
+        ),
+        Row::Text(
             f.text
                 .t_args("ui.sheet.defense", &[Arg::Int(i64::from(sm.defense))]),
             c.text,

@@ -722,3 +722,93 @@ fn light_heals_and_raises_without_a_weapon() {
     assert_eq!(fallen, 0);
     assert_eq!(hp, (u64::from(max) * 500 / 1000) as u32);
 }
+
+#[test]
+fn the_leader_sets_the_loot_rule_and_round_robin_takes_turns() {
+    let mut r = Run::new();
+    r.enter(P1, "ann", (1, 1), 0, 0, None);
+    r.enter(P2, "bob", (2, 2), 0, 0, None);
+    r.party(P1, P2);
+    // Only the leader sets it.
+    r.tick(&[Command::PartyLoot {
+        player: P2,
+        loot: defs::PartyLoot::Leader,
+    }]);
+    assert_eq!(r.refusals(), vec![Refusal::NoParty]);
+    r.tick(&[Command::PartyLoot {
+        player: P1,
+        loot: defs::PartyLoot::RoundRobin,
+    }]);
+    let view = r
+        .out
+        .parties
+        .iter()
+        .find(|(p, _)| *p == P2)
+        .and_then(|(_, v)| v.clone())
+        .expect("the group view is sent again");
+    assert_eq!(view.loot, defs::PartyLoot::RoundRobin);
+    assert_eq!(view.players, vec![P1, P2]);
+    let at = Some(TilePos::new(1, 1));
+    let takers: Vec<PlayerId> = (0..4).map(|_| r.zone.looter(P1, at)).collect();
+    assert_eq!(takers, vec![P1, P2, P1, P2], "members near the kill take turns");
+    r.tick(&[Command::PartyLoot {
+        player: P1,
+        loot: defs::PartyLoot::Leader,
+    }]);
+    assert_eq!(r.zone.looter(P2, at), P1, "the leader takes it");
+    // Far from the kill, a member takes no turn.
+    let far = Some(TilePos::new(1, 200));
+    assert_eq!(r.zone.looter(P2, far), P2, "nobody near: whoever struck");
+}
+
+#[test]
+fn a_deposit_with_a_fee_destroys_it_once_and_gives_it_back_on_refusal() {
+    let mut r = Run::new();
+    r.enter(P1, "ann", (1, 1), 500, 0, None);
+    let deposit = |tag| Command::EscrowDeposit {
+        player: P1,
+        from: base::CharacterId::new(1),
+        items: Vec::new(),
+        coins: 100,
+        to: None,
+        fee: 30,
+        tag,
+    };
+    r.tick(&[deposit(7)]);
+    assert_eq!(r.refusals(), vec![]);
+    let e = r.out.escrows.first().cloned().expect("a deposit to write");
+    assert_eq!((e.tag, e.fee, e.parcel.coins, e.to), (7, 30, 100, None));
+    assert_eq!(r.sheet(P1).coins, 370);
+    // Refused: the coins and the fee come back, nothing was destroyed.
+    r.tick(&[Command::EscrowDone {
+        ticket: e.ticket,
+        ok: false,
+    }]);
+    assert_eq!(r.sheet(P1).coins, 500);
+    assert!(
+        r.out
+            .coins
+            .iter()
+            .all(|(f, _)| *f != crate::types::CoinFlow::Social)
+    );
+    // Written: the fee is a sink, told once.
+    r.tick(&[deposit(8)]);
+    let e = r.out.escrows.first().cloned().unwrap();
+    r.tick(&[Command::EscrowDone {
+        ticket: e.ticket,
+        ok: true,
+    }]);
+    assert_eq!(r.out.coins, vec![(crate::types::CoinFlow::Social, 30)]);
+    assert_eq!(r.sheet(P1).coins, 370);
+    // More than the purse holds: refused whole.
+    r.tick(&[Command::EscrowDeposit {
+        player: P1,
+        from: base::CharacterId::new(1),
+        items: Vec::new(),
+        coins: 360,
+        to: None,
+        fee: 30,
+        tag: 9,
+    }]);
+    assert_eq!(r.refusals(), vec![Refusal::NotEnoughCoins]);
+}

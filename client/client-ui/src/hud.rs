@@ -11,8 +11,13 @@ use base::Arg;
 mod anim;
 #[cfg(test)]
 pub(crate) use anim::covers;
+mod community;
 mod crafting;
 mod social;
+pub use community::{
+    CommunityState, GoodsModel, GuildModel, ListingModel, MailModel, MarketModel, PersonModel, SocialModel,
+    SocialRulesModel,
+};
 mod trade;
 pub use social::{PartyMember, PartyModel, PlayerMenu, Support};
 mod windows;
@@ -355,6 +360,8 @@ pub struct SheetModel {
     pub specials: Vec<(String, u8)>,
     /// Adventurer rank as a letter (F to SSS).
     pub rank: String,
+    /// Fame (protocol 33).
+    pub fame: u64,
 }
 
 /// One quest of the log, already written out.
@@ -405,10 +412,19 @@ pub enum MenuWindow {
     Companions,
     /// Monsters defeated and tamed.
     Bestiary,
+    /// Friends, guild, relations and bounties.
+    Social,
+    /// Letters, with what they carry.
+    Mail,
+    /// The players' market.
+    Market,
 }
 
 impl MenuWindow {
-    pub const ALL: [MenuWindow; 9] = [
+    pub const ALL: [MenuWindow; 12] = [
+        MenuWindow::Social,
+        MenuWindow::Mail,
+        MenuWindow::Market,
         MenuWindow::Bestiary,
         MenuWindow::Inventory,
         MenuWindow::Sheet,
@@ -431,6 +447,9 @@ impl MenuWindow {
             MenuWindow::Options => "ui.options.title",
             MenuWindow::Companions => "ui.companions.title",
             MenuWindow::Bestiary => "ui.bestiary.title",
+            MenuWindow::Social => "ui.social.window",
+            MenuWindow::Mail => "ui.mail.title",
+            MenuWindow::Market => "ui.market.title",
         }
     }
 
@@ -445,6 +464,9 @@ impl MenuWindow {
             MenuWindow::Options => "ui.menu.options",
             MenuWindow::Companions => "ui.menu.companions",
             MenuWindow::Bestiary => "ui.menu.bestiary",
+            MenuWindow::Social => "ui.menu.social",
+            MenuWindow::Mail => "ui.menu.mail",
+            MenuWindow::Market => "ui.menu.market",
         }
     }
 }
@@ -562,6 +584,15 @@ pub struct HudModel {
     pub resting: bool,
     /// Weather where the player stands: 0 rain, 1 snow, 2 fog.
     pub weather: Option<u8>,
+    /// Protocol 33: the social window, the letters and the market page.
+    pub social: Option<SocialModel>,
+    pub mail: Vec<MailModel>,
+    pub market: Option<MarketModel>,
+    /// A guild, mentor or marriage question, written out (accept/decline).
+    pub ask: Option<String>,
+    /// Chat channels the player may speak in now: `(id, label)`; id 0
+    /// local, 1 group, 2 everyone, 3 trade, 4 guild.
+    pub chat_channels: Vec<(u8, String)>,
     /// Actions waiting for the server's answer.
     pub pending: Pending,
 }
@@ -587,6 +618,10 @@ pub struct HudState {
     pub naming: Option<(u8, String)>,
     /// The bestiary window (B).
     pub bestiary: bool,
+    /// Social, mail and market windows and what they keep.
+    pub community: CommunityState,
+    /// The chat channel the field speaks in (`HudModel::chat_channels`).
+    pub chat_channel: u8,
     /// The help window (F1); `help_seen`: opened once, its button stops pulsing.
     pub help: bool,
     help_seen: bool,
@@ -735,6 +770,10 @@ impl HudState {
             self.emotes_open = false;
         } else if self.chat_open {
             self.chat_open = false;
+        } else if self.community.social || self.community.mail || self.community.market {
+            self.community.social = false;
+            self.community.mail = false;
+            self.community.market = false;
         } else if self.inventory
             || self.sheet
             || self.quests
@@ -938,6 +977,26 @@ impl HudState {
             Some(text) => self.appear(f, "invite", |_, f| trade::invite(f, text)),
             None => self.gone("invite"),
         }
+        let open = self.community.social;
+        if self.animated(f, "social", open, |s, f| {
+            community::social(f, m, &mut s.community)
+        }) {
+            self.community.social = false;
+        }
+        let open = self.community.mail;
+        if self.animated(f, "mail", open, |s, f| community::mail(f, m, &mut s.community)) {
+            self.community.mail = false;
+        }
+        let open = self.community.market;
+        if self.animated(f, "market", open, |s, f| {
+            community::market(f, m, &mut s.community)
+        }) {
+            self.community.market = false;
+        }
+        match m.ask.as_ref().filter(|_| m.invite.is_none()) {
+            Some(text) => self.appear(f, "ask", |_, f| trade::ask(f, text)),
+            None => self.gone("ask"),
+        }
         asked
     }
 
@@ -989,6 +1048,9 @@ impl HudState {
             MenuWindow::Options => self.options,
             MenuWindow::Companions => self.companions,
             MenuWindow::Bestiary => self.bestiary,
+            MenuWindow::Social => self.community.social,
+            MenuWindow::Mail => self.community.mail,
+            MenuWindow::Market => self.community.market,
         }
     }
 
@@ -1003,6 +1065,9 @@ impl HudState {
             MenuWindow::Options => self.toggle_options(),
             MenuWindow::Companions => self.toggle_companions(),
             MenuWindow::Bestiary => self.bestiary = !self.bestiary,
+            MenuWindow::Social => self.community.social = !self.community.social,
+            MenuWindow::Mail => self.community.mail = !self.community.mail,
+            MenuWindow::Market => self.community.market = !self.community.market,
         }
     }
 
@@ -1066,6 +1131,20 @@ impl HudState {
             }
             if f.tapped(r) {
                 self.toggle(b.window);
+                // A social window that opens asks the server for its rows.
+                let ask = match b.window {
+                    MenuWindow::Social if self.community.social => Some(crate::ui::SocialAct::Refresh),
+                    MenuWindow::Mail if self.community.mail => Some(crate::ui::SocialAct::MailList),
+                    MenuWindow::Market if self.community.market => Some(crate::ui::SocialAct::MarketSearch {
+                        query: String::new(),
+                        mine: false,
+                        page: 0,
+                    }),
+                    _ => None,
+                };
+                if let Some(a) = ask {
+                    f.actions.push(UiAction::Social(a));
+                }
             }
         }
         if let Some(lines) = tip {
@@ -1197,6 +1276,29 @@ impl HudState {
         if self.chat_open {
             *f.focus = Some(CHAT_FIELD);
             let fr = Rect::new(r.x, r.y + r.h + pad / 2.0, r.w, field_h - pad / 2.0);
+            // The channel, left of the field: a click moves to the next.
+            let fr = match m
+                .chat_channels
+                .iter()
+                .position(|(id, _)| *id == self.chat_channel)
+            {
+                _ if m.chat_channels.len() < 2 => fr,
+                found => {
+                    let i = found.unwrap_or(0);
+                    if found.is_none() {
+                        self.chat_channel = 0;
+                    }
+                    let label = m.chat_channels.get(i).map(|(_, l)| l.clone()).unwrap_or_default();
+                    let cw = f.fonts.measure(Role::Text, f.px(size), &label) + pad * 1.5;
+                    let cr = Rect::new(fr.x, fr.y, cw, fr.h);
+                    if f.button(cr, &label) {
+                        let next = (i + 1) % m.chat_channels.len();
+                        self.chat_channel = m.chat_channels.get(next).map_or(0, |(id, _)| *id);
+                        *f.focus = Some(CHAT_FIELD);
+                    }
+                    Rect::new(fr.x + cw + pad / 4.0, fr.y, fr.w - cw - pad / 4.0, fr.h)
+                }
+            };
             let mut draft = std::mem::take(&mut self.chat_draft);
             if f.field(CHAT_FIELD, fr, &mut draft, false, 200) {
                 let text = draft.trim().to_owned();

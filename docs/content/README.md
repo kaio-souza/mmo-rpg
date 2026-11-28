@@ -26,6 +26,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `loot/<id>.ron` | a loot table shared by monsters or nodes | [items and economy](items-and-economy.md#loot) |
 | `shops/<id>.ron`, `recipes/<id>.ron`, `nodes/<id>.ron` | a shop, a recipe, a resource node | [items and economy](items-and-economy.md) |
 | `economy/formulas.ron` | prices, repair, durability, crafting and rarity numbers | [items and economy](items-and-economy.md#economy-numbers) |
+| `social/rules.ron` | chat channels, friends, group loot, mail, market, guilds, fame, bounties, mentoring, marriage | [social](../social.md#rules) |
 | `npcs/<id>.ron`, `npcs/dialogues/<id>.ron` | an NPC and its dialogue | [NPCs and quests](npcs-and-quests.md) |
 | `quests/<id>.ron` | a quest | [NPCs and quests](npcs-and-quests.md#quests) |
 | `emotes/<id>.ron` | an emote | [NPCs and quests](npcs-and-quests.md#emotes) |

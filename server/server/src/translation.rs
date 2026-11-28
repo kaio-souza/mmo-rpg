@@ -299,6 +299,7 @@ pub fn player_frames(out: &TickOutput) -> Vec<(PlayerId, Bytes)> {
                 })
                 .collect(),
             adventurer_rank: st.adventurer_rank,
+            fame: st.fame,
             resting: st.resting,
             bestiary: st
                 .bestiary
@@ -380,6 +381,7 @@ pub fn player_frames(out: &TickOutput) -> Vec<(PlayerId, Bytes)> {
             Some(g) => ServerMsg::Party(Box::new(protocol::PartyView {
                 leader: g.leader,
                 members: g.members.clone(),
+                loot: loot_rule(g.loot),
             })),
         };
         push(&mut frames, *player, &msg);
@@ -479,12 +481,32 @@ pub fn combat_frames(
 }
 
 /// A phase 4 client message as a zone command.
+pub fn loot_rule(l: defs::PartyLoot) -> protocol::LootRule {
+    match l {
+        defs::PartyLoot::FreeForAll => protocol::LootRule::FreeForAll,
+        defs::PartyLoot::RoundRobin => protocol::LootRule::RoundRobin,
+        defs::PartyLoot::Leader => protocol::LootRule::Leader,
+    }
+}
+
+pub fn party_loot(l: protocol::LootRule) -> defs::PartyLoot {
+    match l {
+        protocol::LootRule::FreeForAll => defs::PartyLoot::FreeForAll,
+        protocol::LootRule::RoundRobin => defs::PartyLoot::RoundRobin,
+        protocol::LootRule::Leader => defs::PartyLoot::Leader,
+    }
+}
+
 pub fn fight_command(player: PlayerId, msg: protocol::ClientMsg) -> Option<sim::Command> {
     use protocol::ClientMsg as M;
     use sim::Command as C;
     Some(match msg {
         M::Attack { target } => C::Attack { player, target },
         M::Tame { target } => C::Tame { player, target },
+        M::PartyLoot { loot } => C::PartyLoot {
+            player,
+            loot: party_loot(loot),
+        },
         M::Summon { index } => C::Summon { player, index },
         M::Dismiss => C::Dismiss { player },
         M::ReleaseCompanion { index } => C::ReleaseCompanion { player, index },

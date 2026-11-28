@@ -43,4 +43,10 @@
     "error.party_full": "グループが満員です。",
     "error.no_trade": "開いている取引がありません。",
     "error.trade_changed": "取引を完了できませんでした。何も変わっていません。",
+    "error.list_full": "リストがいっぱいです。",
+    "error.already_done": "すでに済んでいます。",
+    "error.gone": "もうありません。",
+    "error.level_too_low": "レベル{level}が必要です。",
+    "error.not_empty": "先に手紙の中身を受け取ってください。",
+    "error.social_off": "このゲームにはありません。",
 }
