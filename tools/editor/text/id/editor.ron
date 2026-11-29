@@ -318,6 +318,7 @@
     "editor.kind.shop": "Toko",
     "editor.kind.recipe": "Resep",
     "editor.kind.emote": "Emote",
+    "editor.kind.lore": "Kisah",
     "editor.kind.gather_node": "Titik kumpul",
     "editor.kind.zone_nodes": "Titik kumpul di zona",
     "editor.kind.economy_formulas": "Rumus ekonomi",

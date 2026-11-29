@@ -23,6 +23,7 @@ mod goal;
 mod item;
 mod load;
 mod locales;
+mod lore;
 mod npc;
 mod problem;
 mod progress;
@@ -54,6 +55,7 @@ pub use item::{
 };
 pub use load::{ContentErrors, from_text, load, read_sounds};
 pub use locales::{LocaleDef, parse_locales};
+pub use lore::{LoreDef, MAX_LORE_PAGES, lore_page_key, lore_title_key};
 pub use npc::{DialogueDef, DialogueNode, DialogueOption, MAX_OPTIONS, NpcDef, NpcSpawn, name_key};
 pub use problem::{ProblemPart, TEMPLATES as PROBLEM_TEMPLATES, problem_parts};
 pub use progress::{

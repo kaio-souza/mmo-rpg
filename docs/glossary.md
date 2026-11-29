@@ -9,6 +9,8 @@
 | **Content** | The rules as RON files in `content/` ([content](content/README.md)) |
 | **Asset** | An image, font, theme, sound or interface text in `assets/` ([assets](assets.md)) |
 | **Id** | A content name in `[a-z0-9_]`, the file name; stable forever |
+| **Lore** | A written piece of the world in pages, `lore/<id>.ron` ([lore](content/lore.md)) |
+| **Game feel** | Short visual answers to a blow: shake, flash, gliding bars ([game feel](game-feel.md)) |
 | **Text key** | The name of a text (`item.wolf_pelt.name`); each language gives its text |
 | **Text pack** | All content texts of one language, sent by the server and cached by the client |
 | **Tick** | One step of the simulation; 20 per second |

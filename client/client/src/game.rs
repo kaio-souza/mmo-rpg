@@ -71,6 +71,8 @@ impl App {
             self.target = None;
         }
         let cam = self.camera();
+        let beings: Vec<(EntityId, u8)> = self.state.entities().map(|e| (e.id, e.health)).collect();
+        self.juice.glide(&beings, now_ms);
         self.floats.retain(|f| now_ms - f.born_ms < f.lasts_ms());
         let Some(render) = self.render.as_mut() else {
             return;
@@ -87,6 +89,7 @@ impl App {
                 &self.graphics,
                 self.graphics.is_night(self.state.day_fraction(now_ms)),
                 self.state.weather(now_ms),
+                &self.juice,
             ),
             (&mut self.items, &mut self.lights, &mut self.fog),
         );
@@ -122,7 +125,13 @@ impl App {
             },
         );
         model.sound = self.sound.model();
-        model.overhead = interface::overhead(&self.state, &self.texts, self.target, (&cfg, &cam), now_ms);
+        model.overhead = interface::overhead(
+            &self.state,
+            &self.texts,
+            self.target,
+            (&cfg, &cam, &self.juice),
+            now_ms,
+        );
         model.floats = interface::floats(&self.state, &self.floats, (&cfg, &cam), now_ms);
         let right = input.right_clicked;
         let out = self.ui.frame(&input, |f, hud| hud.draw(f, &model));
@@ -247,6 +256,9 @@ impl App {
                     _ => None,
                 };
                 self.sound.technique(&id, from, radius);
+            }
+            if c.damage.is_some() {
+                self.juice.hit(c.target, now_ms, Some(c.target) == me, c.crit);
             }
             if mine {
                 let kind = match c.damage {

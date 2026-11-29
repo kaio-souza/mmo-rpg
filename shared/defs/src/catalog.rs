@@ -5,6 +5,7 @@ use crate::emote::EmoteDef;
 use crate::formulas::{Formulas, parse_formulas};
 use crate::item::{self, Equip, EquipFile, ItemDef};
 use crate::locales::LocaleDef;
+use crate::lore::LoreDef;
 use crate::npc::{self, DialogueDef, NpcDef};
 use crate::progress::{
     self, ClassDef, MonsterDef, ProficiencyDef, SpecialAttributeDef, TechniqueDef, TitleBonus, TitleDef,
@@ -57,6 +58,8 @@ pub struct Catalog {
     pub(crate) nodes: BTreeMap<String, String>,
     /// Phase 9: `emotes/`.
     pub(crate) emotes: BTreeMap<String, String>,
+    /// `lore/`: written pieces of the world.
+    pub(crate) lore: BTreeMap<String, String>,
     /// `rankings/`.
     pub(crate) rankings: BTreeMap<String, String>,
     /// `dungeons/`.
@@ -124,6 +127,8 @@ pub struct ValidatedCatalog {
     nodes: Vec<NodeDef>,
     /// Phase 9, sorted by id.
     emotes: Vec<EmoteDef>,
+    /// Sorted by id.
+    lore: Vec<LoreDef>,
     /// Sorted by id.
     rankings: Vec<crate::RankingDef>,
     /// Sorted by id.
@@ -774,6 +779,12 @@ impl Catalog {
                 p.push(ContentProblem::File { path, message });
             })
         };
+        let lore = {
+            let p = &mut problems;
+            crate::lore::validate_lore(&self.lore, &keys, |path, message| {
+                p.push(ContentProblem::File { path, message });
+            })
+        };
         let dungeons = {
             let mut out: Vec<crate::DungeonDef> = Vec::new();
             for (id, text) in &self.dungeons {
@@ -1056,6 +1067,7 @@ impl Catalog {
             recipes,
             nodes,
             emotes,
+            lore,
             rankings,
             dungeons,
             goals,
@@ -2006,6 +2018,11 @@ impl ValidatedCatalog {
             base::DamageTypeId::new(u32::try_from(i).ok()?),
             self.damage_types.get(i)?,
         ))
+    }
+
+    /// Lore (`lore/`), sorted by id.
+    pub fn lore(&self) -> &[LoreDef] {
+        &self.lore
     }
 
     pub fn emotes(&self) -> impl Iterator<Item = (EmoteId, &EmoteDef)> {

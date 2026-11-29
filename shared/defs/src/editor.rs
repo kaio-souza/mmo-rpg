@@ -18,6 +18,7 @@ use crate::economy::{LootTableFile, ShopFile};
 use crate::emote::EmoteFile;
 use crate::formulas::{CombatFormulas, EconomyFormulas, ProgressionFormulas};
 use crate::item::ItemFile;
+use crate::lore::LoreFile;
 use crate::npc::{DialogueFile, NpcFile, NpcSpawnFile};
 use crate::progress::{
     ClassFile, MonsterFile, ProficiencyFile, SpecialAttributeFile, TechniqueFile, TitleFile,
@@ -146,6 +147,11 @@ pub const KINDS: &[Kind] = &[
         name: "emote",
         path: "emotes/{id}.ron",
         texts: &["emote.{id}.name"],
+    },
+    Kind {
+        name: "lore",
+        path: "lore/{id}.ron",
+        texts: &["lore.{id}.title"],
     },
     Kind {
         name: "dungeon",
@@ -294,6 +300,7 @@ macro_rules! by_kind {
             "recipe" => Some($f::<RecipeFile>($($arg),*)),
             "gather_node" => Some($f::<NodeFile>($($arg),*)),
             "emote" => Some($f::<EmoteFile>($($arg),*)),
+            "lore" => Some($f::<LoreFile>($($arg),*)),
             "ranking" => Some($f::<crate::rank::RankingFile>($($arg),*)),
             "goal" => Some($f::<crate::goal::GoalFile>($($arg),*)),
             "damage_type" => Some($f::<crate::damage::DamageTypeFile>($($arg),*)),

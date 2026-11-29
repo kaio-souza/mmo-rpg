@@ -31,6 +31,8 @@ const NPC: Rgba = Rgba::new(0.90, 0.45, 0.35, 1.0);
 const MONSTER: Rgba = Rgba::new(0.75, 0.20, 0.65, 1.0);
 const DESTINATION: Rgba = Rgba::new(1.0, 0.9, 0.3, 0.8);
 const TARGET: Rgba = Rgba::new(0.95, 0.25, 0.2, 0.9);
+/// Multiplies a being's colours for a moment after a hit.
+const HIT_FLASH: Rgba = Rgba::new(1.0, 0.35, 0.35, 1.0);
 /// `0xRRGGBB` as a tint.
 fn rgba(c: u32) -> Rgba {
     let ch = |s: u32| ((c >> s) & 0xff) as f32 / 255.0;
@@ -215,7 +217,7 @@ pub fn build(
     now_ms: f64,
     destination: Option<TilePos>,
     target: Option<base::EntityId>,
-    (gfx, night, weather): (&Graphics, bool, Option<u8>),
+    (gfx, night, weather, juice): (&Graphics, bool, Option<u8>, &crate::juice::Juice),
     (items, lights, fog): (&mut Vec<ItemDesign>, &mut Vec<PointLight>, &mut Fog),
 ) {
     items.clear();
@@ -306,7 +308,18 @@ pub fn build(
             ),
             _ => (state.sprite_name(e.appearance), Rgba::WHITE),
         };
-        let tint = Rgba::new(tint.r * shade, tint.g * shade, tint.b * shade, tint.a);
+        // A hit tints the being red for a moment (game feel, see juice).
+        let flash = if juice.flashing(e.id, now_ms) {
+            HIT_FLASH
+        } else {
+            Rgba::WHITE
+        };
+        let tint = Rgba::new(
+            tint.r * shade * flash.r,
+            tint.g * shade * flash.g,
+            tint.b * shade * flash.b,
+            tint.a,
+        );
         let shine = name.and_then(|n| gfx.sprite_light(n));
         if let Some(l) = shine {
             lights.push(PointLight {
@@ -346,7 +359,12 @@ pub fn build(
         let shape = match name.and_then(|n| gfx.sprite_at(n, tint, pose)) {
             Some(s) if shine.is_some() => Shape::Glow(s),
             Some(s) => Shape::Sprite(s),
-            None => Shape::Figure(Rgba::new(color.r * shade, color.g * shade, color.b * shade, 1.0)),
+            None => Shape::Figure(Rgba::new(
+                color.r * shade * flash.r,
+                color.g * shade * flash.g,
+                color.b * shade * flash.b,
+                1.0,
+            )),
         };
         items.push(ItemDesign {
             shape,

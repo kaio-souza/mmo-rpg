@@ -17,6 +17,7 @@ mod game;
 mod graphics;
 mod hotbar;
 mod interface;
+mod juice;
 mod scene;
 mod screenshot;
 mod social;
@@ -316,6 +317,8 @@ struct App {
     target: Option<EntityId>,
     /// Damage numbers rising over the beings (phase 5).
     floats: Vec<interface::Float>,
+    /// Game feel: camera shake, hit flashes and gliding health bars.
+    juice: juice::Juice,
     ui: client_ui::Ui,
     assets: interface::Assets,
     /// Sprites, icons and floor looks (phase 6b).
@@ -388,6 +391,7 @@ impl App {
             use_at: None,
             shop_at: None,
             floats: Vec::new(),
+            juice: juice::Juice::new(),
             target: None,
             ui,
             assets,
@@ -448,12 +452,14 @@ impl App {
     }
 
     fn camera(&self) -> Camera {
+        let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+        let (dx, dy) = self.juice.shake_offset(now_ms);
         let (size, scale) = self
             .window
             .as_ref()
             .map_or(((1, 1).into(), 1.0), |w| (w.inner_size(), w.scale_factor()));
         Camera {
-            center: self.center,
+            center: (self.center.0 + dx, self.center.1 + dy),
             // Same look on high-DPI screens: zoom 1 means 64 logical pixels
             // per tile. A window made larger may push the limit closer.
             zoom: self.zoom.max(self.min_zoom()) * scale as f32,

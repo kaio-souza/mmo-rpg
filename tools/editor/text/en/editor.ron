@@ -318,6 +318,7 @@
     "editor.kind.shop": (text: "Shops", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.kind.recipe": (text: "Recipes", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.kind.emote": (text: "Emotes", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.kind.lore": (text: "Lore", note: "Label of the content editor (a tool for game designers): written pieces of the game world, told in pages.", max_chars: 80),
     "editor.kind.gather_node": (text: "Resource nodes", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.kind.zone_nodes": (text: "Nodes in zones", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.kind.economy_formulas": (text: "Economy formulas", note: "Label of the content editor (a tool for game designers).", max_chars: 80),

@@ -103,6 +103,8 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 
 | Question | Blocks |
 |---|---|
+| ⚠ Open: how players find and read lore (book item, sign, dialogue effect), the reading window and a journal ([lore](content/lore.md)) | lore seen in game |
+| ⚠ Open: an options switch for camera shake and hit flashes ([game feel](game-feel.md)) | players sensitive to motion |
 | ⚠ Open: army companions that grow; group commands in the first version ([necromancy](necromancy.md#open)) | G14 |
 | ⚠ Open: spam filters for the World and Trade channels beyond level and pace ([social](social.md#next)) | busy servers |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |

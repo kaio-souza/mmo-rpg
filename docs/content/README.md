@@ -30,6 +30,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `social/rules.ron` | chat channels, friends, group loot, mail, market, guilds, fame, bounties, mentoring, marriage | [social](../social.md#rules) |
 | `npcs/<id>.ron`, `npcs/dialogues/<id>.ron` | an NPC and its dialogue | [NPCs and quests](npcs-and-quests.md) |
 | `quests/<id>.ron` | a quest | [NPCs and quests](npcs-and-quests.md#quests) |
+| `lore/<id>.ron` | a written piece of the world, in pages | [lore](lore.md) |
 | `emotes/<id>.ron` | an emote | [NPCs and quests](npcs-and-quests.md#emotes) |
 | `moderation/reasons.ron` | reasons a moderator can pick | [NPCs and quests](npcs-and-quests.md#moderation-reasons) |
 | `text/locales.ron`, `text/<language>/<file>.ron` | languages and every text | [text](text.md) |

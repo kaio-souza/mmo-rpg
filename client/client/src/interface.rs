@@ -796,7 +796,7 @@ pub fn overhead(
     state: &WorldState,
     texts: &Texts,
     target: Option<EntityId>,
-    (cfg, cam): (&RenderConfig, &Camera),
+    (cfg, cam, juice): (&RenderConfig, &Camera, &crate::juice::Juice),
     now_ms: f64,
 ) -> Vec<Overhead> {
     let me = state.my_id();
@@ -810,7 +810,9 @@ pub fn overhead(
                 return None;
             }
             let is_target = Some(e.id) == target;
-            let hurt = e.health < 100;
+            // The bar shows the glided value, so it stays up while it moves.
+            let drawn = juice.shown_health(e.id, e.health);
+            let hurt = drawn < 100;
             // A quest comes first; a shop shows when there is no quest.
             let marker = state
                 .marker(e.id)
@@ -823,10 +825,10 @@ pub fn overhead(
             let (name, health) = match e.kind {
                 // A node wears its name so the player knows what it is.
                 EntityKind::Npc | EntityKind::Node => (true, None),
-                EntityKind::Player => (true, (hurt || is_target).then_some(e.health)),
+                EntityKind::Player => (true, (hurt || is_target).then_some(drawn)),
                 // A companion wears its name and shows its health when hurt.
-                EntityKind::Companion => (true, (hurt || is_target).then_some(e.health)),
-                EntityKind::Monster => (is_target || hurt, (hurt || is_target).then_some(e.health)),
+                EntityKind::Companion => (true, (hurt || is_target).then_some(drawn)),
+                EntityKind::Monster => (is_target || hurt, (hurt || is_target).then_some(drawn)),
             };
             // Over the head of the figure (about two tile heights up).
             Some(Overhead {

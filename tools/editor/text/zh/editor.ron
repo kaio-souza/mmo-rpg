@@ -318,6 +318,7 @@
     "editor.kind.shop": "商店",
     "editor.kind.recipe": "配方",
     "editor.kind.emote": "表情",
+    "editor.kind.lore": "传说",
     "editor.kind.gather_node": "采集点",
     "editor.kind.zone_nodes": "区域中的采集点",
     "editor.kind.economy_formulas": "经济公式",

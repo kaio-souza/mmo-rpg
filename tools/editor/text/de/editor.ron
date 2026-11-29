@@ -318,6 +318,7 @@
     "editor.kind.shop": "Läden",
     "editor.kind.recipe": "Rezepte",
     "editor.kind.emote": "Gesten",
+    "editor.kind.lore": "Überlieferung",
     "editor.kind.gather_node": "Sammelpunkte",
     "editor.kind.zone_nodes": "Sammelpunkte in Zonen",
     "editor.kind.economy_formulas": "Wirtschaftsformeln",

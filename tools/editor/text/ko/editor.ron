@@ -318,6 +318,7 @@
     "editor.kind.shop": "상점",
     "editor.kind.recipe": "제법",
     "editor.kind.emote": "감정 표현",
+    "editor.kind.lore": "설화",
     "editor.kind.gather_node": "채집 지점",
     "editor.kind.zone_nodes": "구역의 채집 지점",
     "editor.kind.economy_formulas": "경제 공식",

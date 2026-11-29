@@ -318,6 +318,7 @@
     "editor.kind.shop": "店",
     "editor.kind.recipe": "製法",
     "editor.kind.emote": "エモート",
+    "editor.kind.lore": "伝承",
     "editor.kind.gather_node": "採取地点",
     "editor.kind.zone_nodes": "ゾーンの採取地点",
     "editor.kind.economy_formulas": "経済の計算式",

@@ -318,6 +318,7 @@
     "editor.kind.shop": "Магазины",
     "editor.kind.recipe": "Рецепты",
     "editor.kind.emote": "Эмоции",
+    "editor.kind.lore": "Предания",
     "editor.kind.gather_node": "Точки сбора",
     "editor.kind.zone_nodes": "Точки сбора в зонах",
     "editor.kind.economy_formulas": "Формулы экономики",

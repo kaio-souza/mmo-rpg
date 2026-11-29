@@ -318,6 +318,7 @@
     "editor.kind.shop": "Tiendas",
     "editor.kind.recipe": "Recetas",
     "editor.kind.emote": "Gestos",
+    "editor.kind.lore": "Saber",
     "editor.kind.gather_node": "Puntos de recolección",
     "editor.kind.zone_nodes": "Puntos de recolección en zonas",
     "editor.kind.economy_formulas": "Fórmulas de economía",
