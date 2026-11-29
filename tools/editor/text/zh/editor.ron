@@ -1163,4 +1163,5 @@
     "editor.field.resist": "抗性（千分比；1000为免疫，负数为弱点）",
     "editor.value.resist": "对某伤害类型的抗性",
     "editor.field.resist_cap_permille": "角色对单一类型的抗性上限（千分比）",
+    "editor.field.bestiary_resist_kills": "图鉴显示抗性所需击败次数",
 }

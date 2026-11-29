@@ -53,8 +53,25 @@ fn told(kind: StatusKind) -> &'static str {
 }
 
 /// Leaves `status` on `tgt` (the same kind is replaced, never stacked).
-pub(crate) fn apply(z: &mut Zone, by: EntityId, tgt: EntityId, status: &Status, out: &mut TickOutput) {
+/// A typed blow's status lasts as the blow hurts: resistance shortens it,
+/// a weakness lengthens it, immunity stops it.
+pub(crate) fn apply(
+    z: &mut Zone,
+    by: EntityId,
+    tgt: EntityId,
+    status: &Status,
+    resist: Option<i32>,
+    out: &mut TickOutput,
+) {
     let now = z.tick.0;
+    let mut status = *status;
+    if let Some(r) = resist {
+        status.duration_ticks = combat::resisted(status.duration_ticks, r);
+        if status.duration_ticks == 0 {
+            return;
+        }
+    }
+    let status = &status;
     let Some(&h) = z.by_id.get(&tgt) else { return };
     let Ok(f) = z.world.query_one_mut::<&mut Fighter>(h) else {
         return;
@@ -205,13 +222,15 @@ pub(crate) fn blow(z: &mut Zone, att: EntityId, tgt: EntityId, hit: &Hit<'_>, ou
     }
     let landed = strike(z, att, tgt, mult, technique, out);
     if landed && let Some(s) = status {
-        apply(z, att, tgt, s, out);
+        let r = crate::fight::typed_resist(z, att, tgt, technique);
+        apply(z, att, tgt, s, r, out);
     }
     for o in others {
         if strike(z, att, o, mult, technique, out)
             && let Some(s) = status
         {
-            apply(z, att, o, s, out);
+            let r = crate::fight::typed_resist(z, att, o, technique);
+            apply(z, att, o, s, r, out);
         }
     }
     landed

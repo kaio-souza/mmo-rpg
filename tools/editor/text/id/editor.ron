@@ -1163,4 +1163,5 @@
     "editor.field.resist": "Ketahanan (perseribu; 1000 kebal, negatif kelemahan)",
     "editor.value.resist": "Ketahanan terhadap jenis kerusakan",
     "editor.field.resist_cap_permille": "Ketahanan maksimum karakter terhadap satu jenis (perseribu)",
+    "editor.field.bestiary_resist_kills": "Kalahkan sebelum bestiari menampilkan ketahanan",
 }

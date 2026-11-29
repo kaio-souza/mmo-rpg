@@ -1163,4 +1163,5 @@
     "editor.field.resist": "Resistenze (millesimi; 1000 immune, negativo è debolezza)",
     "editor.value.resist": "Resistenza a un tipo di danno",
     "editor.field.resist_cap_permille": "Resistenza massima di un personaggio a un tipo (millesimi)",
+    "editor.field.bestiary_resist_kills": "Uccisioni prima che il bestiario mostri le resistenze",
 }

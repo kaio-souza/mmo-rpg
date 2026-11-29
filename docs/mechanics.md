@@ -14,7 +14,7 @@ What the engine does today, configured by [content](content/README.md), and the 
 - PvP only inside `Pvp` regions; no combat in `Safe` regions.
 - Statuses left by blows: poison, stun, slow; techniques that hit an area around the target.
 - Bosses with phases: below a share of HP a monster hits harder, faster, in an area or with a status.
-- [Damage types](damage-types.md) named by content: techniques, weapons and monsters carry one; monsters, equipment and titles resist or are weak to them (immunity for monsters only).
+- [Damage types](damage-types.md) named by content: techniques, weapons and monsters carry one; monsters, equipment and titles resist or are weak to them (immunity for monsters only); a typed blow's status lasts as the blow hurts; the bestiary shows resistances after enough kills.
 
 **Progression**
 - Levels, XP and attribute points; six attributes; HP, vigor and MP.
@@ -67,7 +67,7 @@ Designed for the example game but not built. Each needs engine work before conte
 
 | Area | Mechanic |
 |---|---|
-| Combat | a murderer mark for player killers; statuses with a damage type |
+| Combat | a murderer mark for player killers; a status with a type apart from its blow |
 | Progression | class change after level 30 within the tree; titles that give a penalty instead of a bonus; attributes earned by deeds; collections |
 | Items | enhancement +1 to +15 with protection stones; dismantling equipment; carry weight limits; dimensional storage; exclusive items created by legendary classes |
 | Economy | regional markets and an auction beside the server market; buy orders |

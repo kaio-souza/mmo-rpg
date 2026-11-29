@@ -1096,6 +1096,12 @@ pub struct BestiaryView {
     pub drops: Vec<ItemId>,
     /// Its content allows taming.
     pub tameable: bool,
+    /// Protocol 34: the damage type of its blows, by name, once the
+    /// character has defeated or tamed it `bestiary_resist_kills` times.
+    pub damage_type: Option<TextId>,
+    /// Protocol 34: its resistances by damage type name (negative: a
+    /// weakness), known from the same count.
+    pub resist: Vec<(TextId, i16)>,
 }
 
 /// A companion as the companions window shows it.

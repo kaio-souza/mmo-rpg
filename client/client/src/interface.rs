@@ -1627,6 +1627,12 @@ fn bestiary_details(
     } else {
         "ui.bestiary.not_tameable"
     }));
+    if let Some(t) = b.damage_type {
+        out.push(ui.t_args("ui.item.damage_type", &[Arg::Str(texts.show(&TextRef::new(t)))]));
+    }
+    for (name, v) in &b.resist {
+        out.push(resist_line(texts, ui, *name, *v));
+    }
     out
 }
 

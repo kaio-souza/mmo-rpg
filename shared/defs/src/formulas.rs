@@ -240,6 +240,9 @@ pub struct CombatFormulas {
     /// equipment and titles together, in thousandths (monsters use their own
     /// numbers, up to immunity).
     pub resist_cap_permille: u32,
+    /// Defeats or tamings of a monster after which the bestiary shows its
+    /// damage type and resistances (0: from the first).
+    pub bestiary_resist_kills: u64,
 }
 
 impl Default for CombatFormulas {
@@ -264,6 +267,7 @@ impl Default for CombatFormulas {
             global_cooldown_ticks: 10,
             support_per_point_permille: 2,
             resist_cap_permille: 750,
+            bestiary_resist_kills: 10,
         }
     }
 }

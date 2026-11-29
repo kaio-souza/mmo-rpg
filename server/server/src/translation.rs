@@ -314,6 +314,8 @@ pub fn player_frames(out: &TickOutput) -> Vec<(PlayerId, Bytes)> {
                     aggressive: b.aggressive,
                     drops: b.drops.clone(),
                     tameable: b.tameable,
+                    damage_type: b.damage_type,
+                    resist: b.resist.clone(),
                 })
                 .collect(),
         }));

@@ -162,6 +162,24 @@ struct Arms {
     damage_type: Option<base::DamageTypeId>,
 }
 
+/// The target's resistance to the type of a blow from `att` with
+/// `technique` (its own type, else the weapon's or the monster's);
+/// `None`: an untyped blow.
+pub(crate) fn typed_resist(
+    z: &Zone,
+    att: EntityId,
+    tgt: EntityId,
+    technique: Option<base::TechniqueId>,
+) -> Option<i32> {
+    let (&ah, &th) = (z.by_id.get(&att)?, z.by_id.get(&tgt)?);
+    let cat = &z.content.catalog;
+    let ty = technique
+        .and_then(|t| cat.technique(t))
+        .and_then(|t| t.damage_type)
+        .or_else(|| arms(z, ah).and_then(|a| a.damage_type))?;
+    Some(resist_of(z, th, ty))
+}
+
 /// Resistance of an entity to a damage type, in thousandths (negative: a
 /// weakness): a monster's or companion's own, a player's equipment and
 /// titles capped by the combat formulas.
@@ -401,13 +419,8 @@ pub(crate) fn strike(
         }
         Err(_) => mult,
     };
-    // A technique's own type, else the weapon's or the monster's.
-    let blow_type = technique
-        .and_then(|t| cat.technique(t))
-        .and_then(|t| t.damage_type)
-        .or(a.damage_type);
-    let mult = match blow_type {
-        Some(ty) => combat::resisted(mult, resist_of(z, th, ty)),
+    let mult = match typed_resist(z, att, tgt, technique) {
+        Some(resist) => combat::resisted(mult, resist),
         None => mult,
     };
     let result = combat::resolve_hit(&cat.formulas().combat, &a.sheet, &d.sheet, mult, pvp, &mut z.rng);

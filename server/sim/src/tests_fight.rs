@@ -852,6 +852,96 @@ fn a_title_resistance_stops_a_typed_blow() {
 }
 
 #[test]
+fn the_bestiary_learns_resistances_after_enough_kills() {
+    let extra = [
+        ("damage_types/fire.ron", "()"),
+        (
+            "text/en/b.ron",
+            r#"{ "damage_type.fire.name": "fire", "monster.ember.name": "x" }"#,
+        ),
+        ("combat/formulas.ron", "(bestiary_resist_kills: 2)"),
+        (
+            "zones/f/monsters.ron",
+            r#"[(monster: "ember", pos: (x: 6, y: 1))]"#,
+        ),
+        (
+            "monsters/ember.ron",
+            r#"(level: 1, hp: 1, damage: (0, 0), xp: 1, aggro_radius: 0, leash: 30, respawn_ticks: 5, damage_type: "fire", resist: [("fire", -500)])"#,
+        ),
+    ];
+    let mut r = Run {
+        zone: Zone::new(content_with(&extra), ZoneId::new(0), 7).unwrap(),
+        out: TickOutput::default(),
+    };
+    r.tick(&[enter_at(1, TilePos::new(5, 1), None)]);
+    // Resistances known after each kill: (kills, lines).
+    let mut seen: Vec<(u64, usize, bool)> = Vec::new();
+    for _ in 0..600 {
+        let cmd: Vec<Command> = r
+            .monster("ember")
+            .map(|target| Command::Attack { player: P1, target })
+            .into_iter()
+            .collect();
+        r.tick(&cmd);
+        for (_, v) in &r.out.stats {
+            for b in &v.bestiary {
+                seen.push((b.kills, b.resist.len(), b.damage_type.is_some()));
+            }
+        }
+        if seen.iter().any(|s| s.0 >= 2) {
+            break;
+        }
+    }
+    assert!(seen.contains(&(1, 0, false)), "{seen:?}");
+    assert!(seen.contains(&(2, 1, true)), "{seen:?}");
+}
+
+#[test]
+fn a_typed_status_lasts_as_the_blow_hurts() {
+    // Remaining slow ticks on the player after the ember's blows, with this
+    // fire resistance from a title.
+    let slowed = |resist: i16| {
+        let title = format!(r#"(trigger: Level(1), bonuses: [Resist("fire", {resist})])"#);
+        let extra = [
+            ("damage_types/fire.ron", "()"),
+            (
+                "text/en/b.ron",
+                r#"{ "damage_type.fire.name": "fire", "monster.ember.name": "x", "title.warded.name": "x", "title.warded.desc": "x" }"#,
+            ),
+            ("combat/formulas.ron", "(resist_cap_permille: 1000)"),
+            (
+                "zones/f/monsters.ron",
+                r#"[(monster: "ember", pos: (x: 6, y: 1))]"#,
+            ),
+            (
+                "monsters/ember.ron",
+                r#"(level: 1, hp: 100, damage: (1, 1), attributes: (dex: 500), xp: 1, attack_ticks: 5, aggro_radius: 2, leash: 30, damage_type: "fire", phases: [(below_hp_permille: 1000, status: Some((kind: Slow, duration_ticks: 200, power: 500)))])"#,
+            ),
+            ("titles/warded.ron", title.as_str()),
+        ];
+        let mut r = Run {
+            zone: Zone::new(content_with(&extra), ZoneId::new(0), 7).unwrap(),
+            out: TickOutput::default(),
+        };
+        r.tick(&[enter_at(1, TilePos::new(5, 1), None)]);
+        r.run(30);
+        let ph = r.zone.by_player[&P1];
+        let now = r.zone.tick.0;
+        r.zone
+            .world
+            .get::<&fight::Fighter>(ph)
+            .unwrap()
+            .status(defs::StatusKind::Slow, now)
+            .map_or(0, |s| s.until - now)
+    };
+    let weak = slowed(-500);
+    let half = slowed(500);
+    assert!(weak > 200 && weak <= 300, "{weak}");
+    assert!(half > 0 && half <= 100, "{half}");
+    assert_eq!(slowed(1000), 0, "immune: never slowed");
+}
+
+#[test]
 fn a_new_character_of_the_template_hurts_a_wolf() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates/new-game/content");
     let c = Arc::new(Content::new(defs::load(&root).unwrap().validate().unwrap()));

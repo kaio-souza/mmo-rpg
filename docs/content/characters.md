@@ -116,4 +116,4 @@ A tinted layer is drawn in light greys, so the colour shows true ([assets](../as
 
 `progression/formulas.ron` (all optional): `max_level`, `level_xp_base`, `level_xp_exponent`, `start_attribute`, `free_points`, `free_points_without_class`, `fallen_ticks` (time down before death), `newbie_level` (no death penalty up to it), `death_lock_secs` (character locked after dying), `day_secs`.
 
-`combat/formulas.ron`: `hit_min_permille`, `hit_max_permille`, `crit_damage_permille`, `pvp_damage_permille`, `global_cooldown_ticks`, `resist_cap_permille` (a character's highest resistance to one [damage type](../damage-types.md)).
+`combat/formulas.ron`: `hit_min_permille`, `hit_max_permille`, `crit_damage_permille`, `pvp_damage_permille`, `global_cooldown_ticks`, `resist_cap_permille` (a character's highest resistance to one [damage type](../damage-types.md)), `bestiary_resist_kills` (defeats before the bestiary shows a monster's resistances).

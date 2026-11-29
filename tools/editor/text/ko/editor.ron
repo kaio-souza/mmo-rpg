@@ -1163,4 +1163,5 @@
     "editor.field.resist": "저항 (천분율; 1000은 면역, 음수는 약점)",
     "editor.value.resist": "피해 유형 저항",
     "editor.field.resist_cap_permille": "캐릭터의 한 유형 저항 최대치 (천분율)",
+    "editor.field.bestiary_resist_kills": "도감에 저항이 표시되기까지 처치 수",
 }

@@ -1163,4 +1163,5 @@
     "editor.field.resist": "Widerstände (Tausendstel; 1000 immun, negativ ist Schwäche)",
     "editor.value.resist": "Widerstand gegen eine Schadensart",
     "editor.field.resist_cap_permille": "Höchster Widerstand einer Figur gegen eine Art (Tausendstel)",
+    "editor.field.bestiary_resist_kills": "Siege, bis das Bestiarium Widerstände zeigt",
 }

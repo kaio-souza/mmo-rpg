@@ -439,6 +439,8 @@ impl Zone {
             .filter(|(_, (k, t))| *k > 0 || *t > 0)
             .filter_map(|(id, (kills, tames))| {
                 let (_, d) = cat.monster_by_name(id)?;
+                let known = kills.saturating_add(tames) >= cat.formulas().combat.bestiary_resist_kills;
+                let type_name = |t: base::DamageTypeId| cat.damage_type(t).map(|t| t.name);
                 Some(crate::types::BestiaryView {
                     name: d.name,
                     icon: cat.icon_index(&d.icon),
@@ -449,6 +451,15 @@ impl Zone {
                     aggressive: d.aggro_radius > 0,
                     drops: d.loot.iter().map(|l| l.item).collect(),
                     tameable: d.tame.is_some(),
+                    damage_type: d.damage_type.filter(|_| known).and_then(type_name),
+                    resist: if known {
+                        d.resist
+                            .iter()
+                            .filter_map(|(t, v)| Some((type_name(*t)?, *v)))
+                            .collect()
+                    } else {
+                        Vec::new()
+                    },
                 })
             })
             .collect()

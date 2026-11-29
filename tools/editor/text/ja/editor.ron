@@ -1163,4 +1163,5 @@
     "editor.field.resist": "耐性（千分率。1000で無効、負の値は弱点）",
     "editor.value.resist": "ダメージ属性への耐性",
     "editor.field.resist_cap_permille": "キャラクターの属性耐性の上限（千分率）",
+    "editor.field.bestiary_resist_kills": "図鑑に耐性が表示されるまでの撃破数",
 }
