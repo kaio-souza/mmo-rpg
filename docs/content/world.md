@@ -75,7 +75,7 @@ Positions are global tiles. All three files are optional.
 )
 ```
 
-Optional: `range` (attacks from a distance and keeps it), `weapon_prof`, `loot_table` (a shared [loot table](items-and-economy.md#loot)), `phases` (a boss, below), `tame` (below). The name is the text key `monster.<id>.name`. Threat decides who a monster attacks; XP is shared by everyone who did at least 10% of the threat.
+Optional: `range` (attacks from a distance and keeps it), `weapon_prof`, `loot_table` (a shared [loot table](items-and-economy.md#loot)), `phases` (a boss, below), `tame` (below), `damage_type` and `resist: [("fire", -500)]` ([damage types](../damage-types.md)). The name is the text key `monster.<id>.name`. Threat decides who a monster attacks; XP is shared by everyone who did at least 10% of the threat.
 
 ### Boss phases
 

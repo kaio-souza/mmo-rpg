@@ -152,4 +152,6 @@
     "system.dungeon_cleared": (text: "{name} cleared in {seconds} s!", note: "The group killed the dungeon's boss. {name}: dungeon; {seconds}: how long the run took.", max_chars: 80),
     "system.dungeon_first": (text: "Server first! {party} cleared {name}.", note: "Told to the whole server once: the first group to clear a dungeon. {party}: character names; {name}: dungeon.", max_chars: 110),
     "system.unique_item_exists": (text: "{name} already exists in this world.", note: "A unique item cannot be crafted: one piece already exists on the server. {name}: item name.", max_chars: 80),
+    "damage_type.fire.name": (text: "fire", note: "Name of a damage type, used inside sentences ('Deals fire damage', '25% resistance to fire'): lower case where the language allows.", max_chars: 30),
+    "damage_type.frost.name": (text: "frost", note: "Name of a damage type, used inside sentences ('Deals frost damage', '25% resistance to frost'): lower case where the language allows.", max_chars: 30),
 }

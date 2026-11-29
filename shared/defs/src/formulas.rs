@@ -236,6 +236,10 @@ pub struct CombatFormulas {
     /// A heal or a buff grows by this many thousandths per point
     /// of the technique's proficiency in use (faith adds to light).
     pub support_per_point_permille: u32,
+    /// Highest resistance to one damage type a character reaches from
+    /// equipment and titles together, in thousandths (monsters use their own
+    /// numbers, up to immunity).
+    pub resist_cap_permille: u32,
 }
 
 impl Default for CombatFormulas {
@@ -259,6 +263,7 @@ impl Default for CombatFormulas {
             unarmed_attack_ticks: 30,
             global_cooldown_ticks: 10,
             support_per_point_permille: 2,
+            resist_cap_permille: 750,
         }
     }
 }

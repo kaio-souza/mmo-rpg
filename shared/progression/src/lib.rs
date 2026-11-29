@@ -522,11 +522,30 @@ pub fn title_bonuses(s: &ProgressionSheet, cat: &ValidatedCatalog) -> TitleBonus
                 TitleBonus::LastStand(secs) => {
                     b.last_stand_secs = Some(b.last_stand_secs.map_or(*secs, |s| s.min(*secs)));
                 }
-                TitleBonus::Special(..) | TitleBonus::PercentUntilLevel(..) => {}
+                TitleBonus::Special(..) | TitleBonus::PercentUntilLevel(..) | TitleBonus::Resist(..) => {}
             }
         }
     }
     b
+}
+
+/// Thousandths of resistance to a damage type that the owned titles give
+/// (negative: a weakness), summed without a cap: the fight caps the total.
+pub fn title_resist(s: &ProgressionSheet, damage_type: base::DamageTypeId, cat: &ValidatedCatalog) -> i32 {
+    let Some(def) = cat.damage_type(damage_type) else {
+        return 0;
+    };
+    let mut total = 0i32;
+    for t in s.titles.iter().filter_map(|&id| cat.title(id)) {
+        for bonus in &t.bonuses {
+            if let TitleBonus::Resist(name, v) = bonus
+                && *name == def.id
+            {
+                total = total.saturating_add(i32::from(*v));
+            }
+        }
+    }
+    total
 }
 
 /// A special attribute: the sum of the owned titles that give it and of

@@ -1158,4 +1158,9 @@
     "editor.field.groups": "パーティ",
     "editor.field.online_notice": "フレンドの出入りを通知",
     "editor.field.tell_server": "サーバー全体に告知",
+    "editor.kind.damage_type": "ダメージ属性",
+    "editor.field.damage_type": "ダメージ属性",
+    "editor.field.resist": "耐性（千分率。1000で無効、負の値は弱点）",
+    "editor.value.resist": "ダメージ属性への耐性",
+    "editor.field.resist_cap_permille": "キャラクターの属性耐性の上限（千分率）",
 }

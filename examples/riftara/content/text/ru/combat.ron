@@ -152,4 +152,6 @@
     "system.dungeon_cleared": "«{name}» пройдено за {seconds} с!",
     "system.dungeon_first": "Впервые на сервере! {party} проходит «{name}».",
     "system.unique_item_exists": "«{name}» уже существует в этом мире.",
+    "damage_type.fire.name": "огонь",
+    "damage_type.frost.name": "холод",
 }

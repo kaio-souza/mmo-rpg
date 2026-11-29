@@ -58,6 +58,8 @@ id_types! {
     NodeId,
     /// An emote (`content/emotes/<id>.ron`, phase 9).
     EmoteId,
+    /// A damage type (`content/damage_types/<id>.ron`).
+    DamageTypeId,
 }
 
 #[cfg(test)]

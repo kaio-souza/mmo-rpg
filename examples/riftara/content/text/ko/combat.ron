@@ -152,4 +152,6 @@
     "system.dungeon_cleared": "「{name}」 {seconds}초 만에 클리어!",
     "system.dungeon_first": "서버 최초! {party}이(가) 「{name}」을(를) 클리어했습니다.",
     "system.unique_item_exists": "「{name}」은(는) 이미 이 세계에 존재합니다.",
+    "damage_type.fire.name": "화염",
+    "damage_type.frost.name": "냉기",
 }

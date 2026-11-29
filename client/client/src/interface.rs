@@ -630,6 +630,7 @@ fn title_tip(state: &WorldState, texts: &Texts, ui: &UiText, t: base::TitleId) -
                 "ui.bonus.special",
                 &[int(u16::from(*v)), Arg::Str(texts.show(&TextRef::new(*name)))],
             ),
+            B::Resist(name, v) => resist_line(texts, ui, *name, *v),
         });
     }
     lines
@@ -643,6 +644,17 @@ fn appraised_line(ui: &UiText, p: &protocol::InstanceInfo) -> Option<String> {
             .collect::<Vec<_>>()
             .join(" ")
     })
+}
+
+/// Resistance to a damage type in whole percent (negative: a weakness).
+fn resist_line(texts: &Texts, ui: &UiText, name: base::TextId, permille: i16) -> String {
+    ui.t_args(
+        "ui.bonus.resist",
+        &[
+            Arg::Int(i64::from(permille) / 10),
+            Arg::Str(texts.show(&TextRef::new(name))),
+        ],
+    )
 }
 
 /// What a piece does when worn, how long it lasts and what it weighs.
@@ -669,6 +681,12 @@ fn equip_lines(state: &WorldState, texts: &Texts, ui: &UiText, d: &protocol::Ite
         if e.defense > 0 {
             out.push(ui.t_args("ui.item.defense", &[Arg::Int(i64::from(e.defense))]));
         }
+    }
+    if let Some(t) = d.damage_type {
+        out.push(ui.t_args("ui.item.damage_type", &[Arg::Str(texts.show(&TextRef::new(t)))]));
+    }
+    for (name, v) in &d.resist {
+        out.push(resist_line(texts, ui, *name, *v));
     }
     if let Some(p) = d.weapon.and_then(|p| state.proficiency_info(p)) {
         out.push(ui.t_args("ui.item.trains", &[Arg::Str(texts.show(&TextRef::new(p.name)))]));

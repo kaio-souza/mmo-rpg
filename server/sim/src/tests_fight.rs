@@ -80,6 +80,11 @@ const KEYS: [&str; 56] = [
 ];
 
 fn content() -> Arc<Content> {
+    content_with(&[])
+}
+
+/// The test content with some files added or replaced.
+fn content_with(extra: &[(&str, &str)]) -> Arc<Content> {
     let text = format!(
         "{{ {} }}",
         KEYS.iter()
@@ -201,6 +206,10 @@ fn content() -> Arc<Content> {
         ),
     ] {
         files.push((p.into(), t.into()));
+    }
+    for (p, t) in extra {
+        files.retain(|(q, _)| q != p);
+        files.push(((*p).into(), (*t).into()));
     }
     let refs: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     Arc::new(Content::new(defs::from_text(&refs).unwrap().validate().unwrap()))
@@ -792,6 +801,56 @@ fn few_common_pieces_carry_hidden_attributes() {
 
 /// The new-game template: a fresh character with no weapon fights a wolf
 /// with bare hands, and the blows land.
+#[test]
+fn a_title_resistance_stops_a_typed_blow() {
+    let extra = [
+        ("damage_types/fire.ron", "()"),
+        (
+            "text/en/b.ron",
+            r#"{ "damage_type.fire.name": "fire", "monster.ember.name": "x", "title.fireproof.name": "x", "title.fireproof.desc": "x" }"#,
+        ),
+        ("combat/formulas.ron", "(resist_cap_permille: 1000)"),
+        (
+            "zones/f/monsters.ron",
+            r#"[(monster: "ember", pos: (x: 6, y: 1))]"#,
+        ),
+        (
+            "monsters/ember.ron",
+            r#"(level: 1, hp: 100, damage: (5, 5), attributes: (dex: 500), xp: 1, attack_ticks: 5, aggro_radius: 3, leash: 30, damage_type: "fire", resist: [("fire", 1000)])"#,
+        ),
+        (
+            "titles/fireproof.ron",
+            r#"(trigger: Level(1), bonuses: [Resist("fire", 1000)])"#,
+        ),
+    ];
+    let hits = |extra: &[(&str, &str)]| {
+        let mut r = Run {
+            zone: Zone::new(content_with(extra), ZoneId::new(0), 7).unwrap(),
+            out: TickOutput::default(),
+        };
+        r.tick(&[enter_at(1, TilePos::new(5, 1), None)]);
+        let ember = r.monster("ember").unwrap();
+        let mut dealt = Vec::new();
+        for _ in 0..100 {
+            r.tick(&[]);
+            dealt.extend(
+                r.out
+                    .combat
+                    .iter()
+                    .filter(|e| e.attacker == ember)
+                    .filter_map(|e| e.damage),
+            );
+        }
+        dealt
+    };
+    let shielded = hits(&extra);
+    assert!(!shielded.is_empty(), "the ember strikes");
+    assert!(shielded.iter().all(|d| *d == 0), "{shielded:?}");
+    // Without the title the same blows hurt.
+    let bare = hits(&extra[..5]);
+    assert!(bare.iter().any(|d| *d > 0), "{bare:?}");
+}
+
 #[test]
 fn a_new_character_of_the_template_hurts_a_wolf() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates/new-game/content");

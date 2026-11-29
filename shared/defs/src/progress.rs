@@ -135,6 +135,11 @@ pub struct MonsterDef {
     pub phases: Vec<MonsterPhase>,
     /// Who may tame it and how; `None`: it cannot be tamed.
     pub tame: Option<crate::tame::Tame>,
+    /// What its blows are made of; `None`: untyped.
+    pub damage_type: Option<base::DamageTypeId>,
+    /// Thousandths taken off blows of each type (negative: a weakness),
+    /// sorted by type.
+    pub resist: Vec<(base::DamageTypeId, i16)>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -204,6 +209,18 @@ pub(crate) struct MonsterFile {
     /// chance); absent: it cannot be tamed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tame: Option<crate::tame::TameFile>,
+    /// What its blows are made of (a damage type); empty: untyped.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::DamageTypeRef"))]
+    pub damage_type: String,
+    /// Thousandths taken off blows of a damage type: 1000 immune,
+    /// negative a weakness (-500 takes half more).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(
+        feature = "editor",
+        schemars(with = "Vec<(crate::editor::DamageTypeRef, i16)>")
+    )]
+    pub resist: Vec<(String, i16)>,
 }
 
 fn thirty() -> u32 {
@@ -479,6 +496,8 @@ pub struct TechniqueDef {
     pub area: u16,
     /// What the blow leaves on whoever it hits.
     pub status: Option<Status>,
+    /// What the blow is made of; `None`: the weapon's type.
+    pub damage_type: Option<base::DamageTypeId>,
 }
 
 /// What a buff raises. New stats are appended.
@@ -549,6 +568,10 @@ pub(crate) struct TechniqueFile {
     /// What the blow leaves on whoever it hits (poison, stun, slow).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<Status>,
+    /// What the blow is made of (a damage type); empty: the weapon's.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::DamageTypeRef"))]
+    pub damage_type: String,
 }
 
 fn is_zero(v: &u16) -> bool {
@@ -585,9 +608,9 @@ pub(crate) fn parse_technique(id: &str, text: &str) -> Result<TechniqueFile, Str
     if f.revive_permille > 1000 || f.heal_permille > 1000 {
         return Err("heal_permille and revive_permille are at most 1000".into());
     }
-    // Area and status ride on a blow.
-    if (f.area > 0 || f.status.is_some()) && f.damage_permille == 0 {
-        return Err("area and status need damage_permille above 0".into());
+    // Area, status and damage type ride on a blow.
+    if (f.area > 0 || f.status.is_some() || !f.damage_type.is_empty()) && f.damage_permille == 0 {
+        return Err("area, status and damage_type need damage_permille above 0".into());
     }
     if f.area > MAX_AREA {
         return Err(format!("area is at most {MAX_AREA}"));
@@ -666,6 +689,12 @@ pub enum TitleBonus {
     /// A blow that would make the character fall leaves them at 1 HP
     /// instead, at most once every this many seconds.
     LastStand(u32),
+    /// Thousandths taken off blows of a damage type (negative: a
+    /// weakness), added to the equipment's.
+    Resist(
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::DamageTypeRef"))] String,
+        i16,
+    ),
 }
 
 /// Rates a title can raise by a percent.

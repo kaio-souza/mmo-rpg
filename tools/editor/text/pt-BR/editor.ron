@@ -1158,4 +1158,9 @@
     "editor.field.groups": "Grupos",
     "editor.field.online_notice": "Avisar quando amigos entram e saem",
     "editor.field.tell_server": "Avisar o servidor todo",
+    "editor.kind.damage_type": "Tipos de dano",
+    "editor.field.damage_type": "Tipo de dano",
+    "editor.field.resist": "Resistências (milésimos; 1000 imune, negativo é fraqueza)",
+    "editor.value.resist": "Resistência a um tipo de dano",
+    "editor.field.resist_cap_permille": "Resistência máxima de um personagem a um tipo (milésimos)",
 }

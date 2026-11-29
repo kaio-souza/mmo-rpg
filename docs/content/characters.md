@@ -31,7 +31,7 @@ Optional: `specials` (special attributes the class grows per level: `(special: "
  damage_permille: 1600, growth_permille: 70, icon: "")
 ```
 
-Unlocked when the proficiency reaches `unlock_at`; levels 1 to 10 by use; usable only with a weapon of that proficiency in hand (support magic such as healing needs no weapon). Optional: `mp` (cost), `range`, `heal_permille`, `revive_permille`, `buff: Some((stat: Defense, permille: 250, flat: 3, duration_ticks: 600))`, `requires_special: [("faith", 5)]`, `taught_only: true` (only an NPC, a quest or a class teaches it).
+Unlocked when the proficiency reaches `unlock_at`; levels 1 to 10 by use; usable only with a weapon of that proficiency in hand (support magic such as healing needs no weapon). Optional: `mp` (cost), `range`, `heal_permille`, `revive_permille`, `buff: Some((stat: Defense, permille: 250, flat: 3, duration_ticks: 600))`, `requires_special: [("faith", 5)]`, `taught_only: true` (only an NPC, a quest or a class teaches it), `damage_type: "fire"` (a blow's [damage type](../damage-types.md); empty: the weapon's).
 
 A blow (`damage_permille` above 0) may also carry `area: 2` (every monster within 2 tiles of the target takes the same blow, up to 8) and `status: Some((kind: Poison, duration_ticks: 100, power: 3))`, left on whoever it hits: `Poison` (`power` HP a second), `Stun` (no blows, techniques or steps) or `Slow` (blows wait `power` thousandths longer). A status of the same kind replaces the old one; the player hears of it in the log.
 
@@ -57,6 +57,7 @@ A blow (`damage_permille` above 0) may also carry `area: 2` (every monster withi
 | `Attribute(Str, 30)` (base value) | `PercentUntilLevel(Xp, 5, 10)` |
 | `Karma(300)` at least; `Karma(-300)` at most (the cruel) | `LastStand(60)`: a fatal blow leaves 1 HP, once every 60 s |
 | | `Special("faith", n)` |
+| | `Resist("fire", 150)`: thousandths off blows of a [damage type](../damage-types.md) |
 
 A title that `replaces` others removes them when earned, and they are never earned again while it is owned. Titles also serve as class requirements and show identity.
 
@@ -115,4 +116,4 @@ A tinted layer is drawn in light greys, so the colour shows true ([assets](../as
 
 `progression/formulas.ron` (all optional): `max_level`, `level_xp_base`, `level_xp_exponent`, `start_attribute`, `free_points`, `free_points_without_class`, `fallen_ticks` (time down before death), `newbie_level` (no death penalty up to it), `death_lock_secs` (character locked after dying), `day_secs`.
 
-`combat/formulas.ron`: `hit_min_permille`, `hit_max_permille`, `crit_damage_permille`, `pvp_damage_permille`, `global_cooldown_ticks`.
+`combat/formulas.ron`: `hit_min_permille`, `hit_max_permille`, `crit_damage_permille`, `pvp_damage_permille`, `global_cooldown_ticks`, `resist_cap_permille` (a character's highest resistance to one [damage type](../damage-types.md)).

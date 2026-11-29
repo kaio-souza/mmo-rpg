@@ -1158,4 +1158,9 @@
     "editor.field.groups": (text: "Groups", note: "Label of the content editor (a tool for game designers): card of groups (parties).", max_chars: 80),
     "editor.field.online_notice": (text: "Tell when friends come and go", note: "Label of the content editor (a tool for game designers): tell a character when a friend comes online or leaves.", max_chars: 80),
     "editor.field.tell_server": (text: "Tell the whole server", note: "Label of the content editor (a tool for game designers): the whole server hears of a wedding.", max_chars: 80),
+    "editor.kind.damage_type": (text: "Damage types", note: "Label of the content editor (a tool for game designers): what blows are made of (fire, frost, cutting...).", max_chars: 80),
+    "editor.field.damage_type": (text: "Damage type", note: "Label of the content editor (a tool for game designers): what a blow is made of; empty is untyped (or the weapon's, on a technique).", max_chars: 80),
+    "editor.field.resist": (text: "Resistances (thousandths; 1000 immune, negative a weakness)", note: "Label of the content editor (a tool for game designers): a list of damage types and how much of their blows is taken off.", max_chars: 80),
+    "editor.value.resist": (text: "Resistance to a damage type", note: "Label of the content editor (a tool for game designers): a title bonus: thousandths taken off blows of a damage type.", max_chars: 80),
+    "editor.field.resist_cap_permille": (text: "Highest resistance of a character to one type (thousandths)", note: "Label of the content editor (a tool for game designers): cap on equipment and titles together.", max_chars: 80),
 }

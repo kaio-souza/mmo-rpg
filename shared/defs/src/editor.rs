@@ -158,6 +158,11 @@ pub const KINDS: &[Kind] = &[
         texts: &["ranking.{id}.name"],
     },
     Kind {
+        name: "damage_type",
+        path: "damage_types/{id}.ron",
+        texts: &["damage_type.{id}.name"],
+    },
+    Kind {
         name: "goal",
         path: "goals/{id}.ron",
         texts: &["goal.{id}.name", "goal.{id}.desc"],
@@ -291,6 +296,7 @@ macro_rules! by_kind {
             "emote" => Some($f::<EmoteFile>($($arg),*)),
             "ranking" => Some($f::<crate::rank::RankingFile>($($arg),*)),
             "goal" => Some($f::<crate::goal::GoalFile>($($arg),*)),
+            "damage_type" => Some($f::<crate::damage::DamageTypeFile>($($arg),*)),
             "dungeon" => Some($f::<crate::dungeon::DungeonFile>($($arg),*)),
             "appearance" => Some($f::<AppearanceFile>($($arg),*)),
             "progression_formulas" => Some($f::<ProgressionFormulas>($($arg),*)),
@@ -460,6 +466,7 @@ refs! {
     ZoneRef => "zone",
     DungeonRef => "dungeon",
     GoalRef => "goal",
+    DamageTypeRef => "damage_type",
 }
 
 #[cfg(test)]

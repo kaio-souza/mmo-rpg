@@ -12,6 +12,7 @@ mod appearance;
 mod assets;
 mod catalog;
 mod craft;
+mod damage;
 mod dungeon;
 mod economy;
 #[cfg(feature = "editor")]
@@ -39,6 +40,7 @@ pub use catalog::{Catalog, ContentProblem, ValidatedCatalog};
 pub use craft::{
     MAX_MATERIALS, Material, NodeDef, NodeSpawn, RecipeDef, node_name_key, recipe_desc_key, recipe_name_key,
 };
+pub use damage::{DamageTypeDef, RESIST_MAX, RESIST_MIN, damage_type_name_key};
 pub use dungeon::{DungeonDef, Lockout, MAX_DUNGEON_PARTY, dungeon_name_key};
 pub use economy::{
     LootTableDef, PRICE_PERMILLE, Purse, ShopDef, ShopStock, buy_price, repair_price, sell_price,

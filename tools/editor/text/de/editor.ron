@@ -1158,4 +1158,9 @@
     "editor.field.groups": "Gruppen",
     "editor.field.online_notice": "Melden, wenn Freunde kommen und gehen",
     "editor.field.tell_server": "Ganzen Server informieren",
+    "editor.kind.damage_type": "Schadensarten",
+    "editor.field.damage_type": "Schadensart",
+    "editor.field.resist": "Widerstände (Tausendstel; 1000 immun, negativ ist Schwäche)",
+    "editor.value.resist": "Widerstand gegen eine Schadensart",
+    "editor.field.resist_cap_permille": "Höchster Widerstand einer Figur gegen eine Art (Tausendstel)",
 }

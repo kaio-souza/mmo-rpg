@@ -16,6 +16,7 @@ Start here, then read only the page you need.
 | [Touch and phones](touch.md) | Planned: gestures, touch sizes, on-screen buttons and a small-screen layout |
 | [Character parts](character-parts.md) | Planned: a look built from parts and colours, and its editor screen |
 | [Mechanics](mechanics.md) | What the engine does today, and the mechanics a game could add later |
+| [Damage types](damage-types.md) | Built: blow types named by content, resistances and weaknesses on monsters, equipment and titles |
 | [World quests](world-quests.md) | Planned: quests the world switches on and off, funded and withdrawn by signals |
 | [Towns and politics](towns-and-politics.md) | Planned: town treasury, taxes, guards, legitimacy, laws, factions, councils |
 | [Crafting with skill](crafting-minigames.md) | Planned: optional crafting minigames judged by the server, masterworks |

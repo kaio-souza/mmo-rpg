@@ -1158,4 +1158,9 @@
     "editor.field.groups": "队伍",
     "editor.field.online_notice": "好友上下线提醒",
     "editor.field.tell_server": "全服公告",
+    "editor.kind.damage_type": "伤害类型",
+    "editor.field.damage_type": "伤害类型",
+    "editor.field.resist": "抗性（千分比；1000为免疫，负数为弱点）",
+    "editor.value.resist": "对某伤害类型的抗性",
+    "editor.field.resist_cap_permille": "角色对单一类型的抗性上限（千分比）",
 }

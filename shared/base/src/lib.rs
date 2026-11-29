@@ -21,9 +21,9 @@ pub use bounded::{AccountName, BoundedString, BoundedStringError, CharacterName,
 pub use fixed::{Fixed, ParseFixedError};
 pub use hash::{Fnv64, StateHash};
 pub use id::{
-    AccountId, CharacterId, ClassId, DialogueId, EmoteId, EntityId, ItemId, LootTableId, MonsterId, NodeId,
-    NpcId, PlayerId, ProficiencyId, QuestId, RecipeId, RegionId, ShopId, SpriteId, TechniqueId, TitleId,
-    ZoneId,
+    AccountId, CharacterId, ClassId, DamageTypeId, DialogueId, EmoteId, EntityId, ItemId, LootTableId,
+    MonsterId, NodeId, NpcId, PlayerId, ProficiencyId, QuestId, RecipeId, RegionId, ShopId, SpriteId,
+    TechniqueId, TitleId, ZoneId,
 };
 pub use item::{IdBlock, ItemInstanceId, ItemKind, ItemPower, Rarity};
 pub use locale::{Locale, ParseLocaleError};

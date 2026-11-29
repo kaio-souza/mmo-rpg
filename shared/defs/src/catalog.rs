@@ -63,6 +63,8 @@ pub struct Catalog {
     pub(crate) dungeons: BTreeMap<String, String>,
     /// `goals/`: server goals.
     pub(crate) goals: BTreeMap<String, String>,
+    /// `damage_types/`.
+    pub(crate) damage_types: BTreeMap<String, String>,
     /// `counters.ron` and the three formula files.
     pub(crate) counters: Option<String>,
     pub(crate) progression_formulas: Option<String>,
@@ -128,6 +130,8 @@ pub struct ValidatedCatalog {
     dungeons: Vec<crate::DungeonDef>,
     /// Server goals, sorted by id.
     goals: Vec<crate::GoalDef>,
+    /// Damage types, sorted by id.
+    damage_types: Vec<crate::DamageTypeDef>,
     /// Sprite names used by NPCs, monsters and equipment, sorted; entity
     /// `appearance` and equipment visuals are the position + 1 (0: none).
     sprites: Vec<String>,
@@ -470,6 +474,7 @@ impl Catalog {
         let shop_ids = numbered(&self.shops, ShopId::new);
         let recipe_ids = numbered(&self.recipes, RecipeId::new);
         let node_ids = numbered(&self.nodes, NodeId::new);
+        let damage_ids = crate::damage::ids(&self.damage_types);
         let names = Names {
             items: &item_ids,
             npcs: &npc_ids,
@@ -498,6 +503,15 @@ impl Catalog {
                 Ok(f) => {
                     let name = key(&mut problems, item::item_name_key(id), &problem);
                     let description = key(&mut problems, item::item_desc_key(id), &problem);
+                    let damage_type = crate::damage::resolve_type(&f.damage_type, &damage_ids)
+                        .unwrap_or_else(|m| {
+                            problems.push(problem(m));
+                            None
+                        });
+                    let resist = crate::damage::resolve_resist(&f.resist, &damage_ids).unwrap_or_else(|m| {
+                        problems.push(problem(m));
+                        Vec::new()
+                    });
                     items.push(ItemDef {
                         id: id.clone(),
                         kind: f.kind,
@@ -547,6 +561,8 @@ impl Catalog {
                         light: f.light,
                         burn: f.burn,
                         unique: f.unique,
+                        damage_type,
+                        resist,
                         powers: f
                             .powers
                             .iter()
@@ -838,6 +854,12 @@ impl Catalog {
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };
+        let damage_types = {
+            let p = &mut problems;
+            crate::damage::validate_damage_types(&self.damage_types, &keys, |path, message| {
+                p.push(ContentProblem::File { path, message });
+            })
+        };
         let goals = {
             let p = &mut problems;
             let (monsters, quests, dungeon_files) = (&self.monsters, &self.quests, &self.dungeons);
@@ -983,7 +1005,12 @@ impl Catalog {
                     .iter()
                     .map(|t| (format!("special_attributes/{}.ron", t.id), &t.icon)),
             )
-            .chain(emotes.iter().map(|e| (format!("emotes/{}.ron", e.id), &e.icon)));
+            .chain(emotes.iter().map(|e| (format!("emotes/{}.ron", e.id), &e.icon)))
+            .chain(
+                damage_types
+                    .iter()
+                    .map(|d| (format!("damage_types/{}.ron", d.id), &d.icon)),
+            );
         for (path, name) in used_icons {
             if name.is_empty() {
                 continue;
@@ -1032,6 +1059,7 @@ impl Catalog {
             rankings,
             dungeons,
             goals,
+            damage_types,
             sprites: sprites.into_iter().collect(),
             icons: icons.into_iter().collect(),
             hash: hash.finish(),
@@ -1960,6 +1988,26 @@ impl ValidatedCatalog {
         &self.goals
     }
 
+    /// Damage types, sorted by id (a `DamageTypeId` is the position).
+    pub fn damage_types(&self) -> &[crate::DamageTypeDef] {
+        &self.damage_types
+    }
+
+    pub fn damage_type(&self, id: base::DamageTypeId) -> Option<&crate::DamageTypeDef> {
+        self.damage_types.get(id.index())
+    }
+
+    pub fn damage_type_by_name(&self, id: &str) -> Option<(base::DamageTypeId, &crate::DamageTypeDef)> {
+        let i = self
+            .damage_types
+            .binary_search_by(|d| d.id.as_str().cmp(id))
+            .ok()?;
+        Some((
+            base::DamageTypeId::new(u32::try_from(i).ok()?),
+            self.damage_types.get(i)?,
+        ))
+    }
+
     pub fn emotes(&self) -> impl Iterator<Item = (EmoteId, &EmoteDef)> {
         self.emotes
             .iter()
@@ -1989,6 +2037,7 @@ impl Catalog {
     ) -> Phase4 {
         let mut out = Phase4::default();
         let mut err = |path: String, message: String| problems.push(ContentProblem::File { path, message });
+        let damage_ids = crate::damage::ids(&self.damage_types);
         match parse_formulas(
             self.progression_formulas.as_deref(),
             self.combat_formulas.as_deref(),
@@ -2067,6 +2116,14 @@ impl Catalog {
                     }
                 },
             };
+            let damage_type = crate::damage::resolve_type(&f.damage_type, &damage_ids).unwrap_or_else(|m| {
+                err(path.clone(), m);
+                None
+            });
+            let resist = crate::damage::resolve_resist(&f.resist, &damage_ids).unwrap_or_else(|m| {
+                err(path.clone(), m);
+                Vec::new()
+            });
             out.monsters.push(MonsterDef {
                 id: id.clone(),
                 name: key(&path, progress::monster_name_key(id), &mut err),
@@ -2089,6 +2146,8 @@ impl Catalog {
                 loot_table,
                 phases: f.phases,
                 tame,
+                damage_type,
+                resist,
             });
         }
         // Class techniques resolve once the techniques have ids.
@@ -2183,6 +2242,10 @@ impl Catalog {
                     err(path.clone(), format!("special attribute `{sp}` not found"));
                 }
             }
+            let damage_type = crate::damage::resolve_type(&f.damage_type, &damage_ids).unwrap_or_else(|m| {
+                err(path.clone(), m);
+                None
+            });
             out.techniques.push(TechniqueDef {
                 id: id.clone(),
                 name: key(&path, progress::technique_name_key(id), &mut err),
@@ -2203,6 +2266,7 @@ impl Catalog {
                 taught_only: f.taught_only,
                 area: f.area,
                 status: f.status,
+                damage_type,
             });
         }
         if let Some(text) = &self.counters {
@@ -2314,6 +2378,11 @@ impl Catalog {
                     && !self.special_attributes.contains_key(s)
                 {
                     err(path.clone(), format!("special attribute `{s}` not found"));
+                }
+                if let TitleBonus::Resist(t, v) = b
+                    && let Err(m) = crate::damage::resolve_resist(&[(t.clone(), *v)], &damage_ids)
+                {
+                    err(path.clone(), m);
                 }
             }
             let mut techniques = Vec::with_capacity(f.techniques.len());

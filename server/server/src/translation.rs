@@ -604,6 +604,12 @@ pub fn definitions(catalog: &defs::ValidatedCatalog) -> Result<Bytes, protocol::
                     color: [l.color.0, l.color.1, l.color.2],
                 }),
                 burn: d.burn,
+                damage_type: d.damage_type.and_then(|t| catalog.damage_type(t)).map(|t| t.name),
+                resist: d
+                    .resist
+                    .iter()
+                    .filter_map(|(t, v)| Some((catalog.damage_type(*t)?.name, *v)))
+                    .collect(),
                 equip: d.equip.as_ref().map(|e| match e {
                     defs::Equip::Weapon {
                         damage,
@@ -757,6 +763,7 @@ fn title_bonus_info(
             catalog.special_attributes().iter().find(|s| s.id == *id)?.name,
             *v,
         ),
+        defs::TitleBonus::Resist(id, v) => I::Resist(catalog.damage_type_by_name(id)?.1.name, *v),
     })
 }
 

@@ -152,4 +152,6 @@
     "system.dungeon_cleared": "「{name}」を{seconds}秒でクリア！",
     "system.dungeon_first": "サーバー初！{party}が「{name}」をクリア。",
     "system.unique_item_exists": "「{name}」はすでにこの世界に存在する。",
+    "damage_type.fire.name": "炎",
+    "damage_type.frost.name": "氷",
 }

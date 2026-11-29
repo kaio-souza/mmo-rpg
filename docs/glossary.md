@@ -12,6 +12,7 @@
 | **Text key** | The name of a text (`item.wolf_pelt.name`); each language gives its text |
 | **Text pack** | All content texts of one language, sent by the server and cached by the client |
 | **Tick** | One step of the simulation; 20 per second |
+| **Damage type** | What a blow is made of (fire, frost...), named by content; targets resist it in thousandths ([damage types](damage-types.md)) |
 | **Permille** | Thousandths: `600` is 60%, `1600` is ×1.6 |
 | **Tile** | One 64×32 diamond of the map; one creature per tile |
 | **Anchor** | The pixel of an image that sits on the centre of its tile |

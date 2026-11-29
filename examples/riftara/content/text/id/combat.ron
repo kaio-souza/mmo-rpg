@@ -152,4 +152,6 @@
     "system.dungeon_cleared": "{name} tuntas dalam {seconds} dtk!",
     "system.dungeon_first": "Pertama di server! {party} menuntaskan {name}.",
     "system.unique_item_exists": "{name} sudah ada di dunia ini.",
+    "damage_type.fire.name": "api",
+    "damage_type.frost.name": "es",
 }

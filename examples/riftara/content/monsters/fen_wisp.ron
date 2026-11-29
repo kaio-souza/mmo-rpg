@@ -4,5 +4,6 @@
     damage: (8, 14), defense: 6, attack_ticks: 36,
     aggro_radius: 4, leash: 12, respawn_ticks: 1200, xp: 680, sprite: "fen_wisp", icon: "fen_wisp",
     coins: (15, 40),
+    damage_type: "fire", resist: [("fire", 500), ("frost", -300)],
     loot: [(item: "wisp_essence", chance: 600), (item: "moonflower", chance: 300)],
 )

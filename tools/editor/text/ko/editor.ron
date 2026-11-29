@@ -1158,4 +1158,9 @@
     "editor.field.groups": "파티",
     "editor.field.online_notice": "친구 접속 알림",
     "editor.field.tell_server": "서버 전체에 알림",
+    "editor.kind.damage_type": "피해 유형",
+    "editor.field.damage_type": "피해 유형",
+    "editor.field.resist": "저항 (천분율; 1000은 면역, 음수는 약점)",
+    "editor.value.resist": "피해 유형 저항",
+    "editor.field.resist_cap_permille": "캐릭터의 한 유형 저항 최대치 (천분율)",
 }

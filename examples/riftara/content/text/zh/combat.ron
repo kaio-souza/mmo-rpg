@@ -152,4 +152,6 @@
     "system.dungeon_cleared": "「{name}」通关，用时 {seconds} 秒！",
     "system.dungeon_first": "全服首通！{party} 通关了「{name}」。",
     "system.unique_item_exists": "「{name}」已存在于这个世界。",
+    "damage_type.fire.name": "火焰",
+    "damage_type.frost.name": "冰霜",
 }

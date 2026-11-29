@@ -400,6 +400,8 @@ mod tests {
                         defense: 0,
                         attribute: 0,
                     }),
+                    damage_type: Some(TextId::new(9)),
+                    resist: vec![(TextId::new(9), -250)],
                 }],
                 classes: vec![crate::NamedInfo {
                     name: TextId::new(3),

@@ -65,6 +65,11 @@ pub struct ItemDef {
     pub burn: u32,
     /// Only one piece of it exists on the server at a time (a relic).
     pub unique: bool,
+    /// Weapons: what their blows are made of; `None`: untyped.
+    pub damage_type: Option<base::DamageTypeId>,
+    /// Equipment: thousandths taken off blows of each type while worn
+    /// (negative: a weakness), sorted by type.
+    pub resist: Vec<(base::DamageTypeId, i16)>,
 }
 
 /// A power as written in the item file: a technique by id, or an
@@ -246,6 +251,24 @@ pub(crate) struct ItemFile {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "editor", schemars(extend("x-when" = {"kind": ["Weapon", "Armor", "Offhand"]})))]
     pub unique: bool,
+    /// What the weapon's blows are made of (a damage type); empty: untyped.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[cfg_attr(
+        feature = "editor",
+        schemars(with = "crate::editor::DamageTypeRef", extend("x-when" = {"kind": ["Weapon"]}))
+    )]
+    pub damage_type: String,
+    /// Thousandths taken off blows of a damage type while worn: 1000
+    /// immune, negative a weakness.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(
+        feature = "editor",
+        schemars(
+            with = "Vec<(crate::editor::DamageTypeRef, i16)>",
+            extend("x-when" = {"kind": ["Weapon", "Armor", "Offhand"]})
+        )
+    )]
+    pub resist: Vec<(String, i16)>,
 }
 
 fn one() -> u16 {
@@ -306,6 +329,12 @@ pub(crate) fn parse_item(id: &str, text: &str) -> Result<ItemFile, String> {
     }
     if file.burn > 0 && file.durability == 0 {
         return Err("burn wears durability: it needs durability".into());
+    }
+    if file.kind != ItemKind::Weapon && !file.damage_type.is_empty() {
+        return Err("only a weapon has a damage_type".into());
+    }
+    if !equipment && !file.resist.is_empty() {
+        return Err("only equipment gives resist".into());
     }
     if !equipment && !file.powers.is_empty() {
         return Err("only equipment has powers".into());

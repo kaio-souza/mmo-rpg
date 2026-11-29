@@ -152,4 +152,6 @@
     "system.dungeon_cleared": "{name} completato in {seconds} s!",
     "system.dungeon_first": "Primo del server! {party} ha completato {name}.",
     "system.unique_item_exists": "{name} esiste già in questo mondo.",
+    "damage_type.fire.name": "fuoco",
+    "damage_type.frost.name": "gelo",
 }

@@ -318,6 +318,18 @@ impl Gear {
         cat.item(self.slot(slot)?.item)?.equip.as_ref()
     }
 
+    /// Resistance lines to `damage_type` of everything equipped, in
+    /// thousandths (the fight sums and caps them with the titles').
+    pub fn resist_lines(&self, damage_type: base::DamageTypeId, cat: &ValidatedCatalog) -> Vec<i32> {
+        self.equipped
+            .iter()
+            .filter_map(|(_, i)| cat.item(i.item))
+            .flat_map(|d| d.resist.iter())
+            .filter(|(t, _)| *t == damage_type)
+            .map(|(_, v)| i32::from(*v))
+            .collect()
+    }
+
     /// The defense of armor and off hand, with what their rarity adds.
     pub fn defense(&self, cat: &ValidatedCatalog) -> u32 {
         let mut total = 0u64;

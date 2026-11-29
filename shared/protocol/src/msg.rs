@@ -841,6 +841,9 @@ pub enum TitleBonusInfo {
     MaxMpPercent(u16, Option<u8>),
     /// Protocol 32: a fatal blow leaves 1 HP, once every this many seconds.
     LastStand(u32),
+    /// Protocol 34: thousandths of resistance to a damage type, by its name
+    /// (negative: a weakness).
+    Resist(TextId, i16),
 }
 
 /// Name and description of a class, technique, proficiency or title.
@@ -878,6 +881,11 @@ pub struct ItemInfo {
     pub burn: u32,
     /// Protocol 30: what the piece does when worn (equipment only).
     pub equip: Option<EquipInfo>,
+    /// Protocol 34: weapons only, the name of the damage type of its blows.
+    pub damage_type: Option<TextId>,
+    /// Protocol 34: resistances while worn, by damage type name, in
+    /// thousandths (negative: a weakness).
+    pub resist: Vec<(TextId, i16)>,
 }
 
 /// Protocol 30: an equipment piece's numbers, for its tooltip.

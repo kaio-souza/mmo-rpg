@@ -3,6 +3,8 @@
     icon: "",
     bonuses: [
         Attribute(Int, 40),
+        Resist("fire", 150),
+        Resist("frost", 150),
     ],
     techniques: [],
     announce: First,

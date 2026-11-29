@@ -107,8 +107,30 @@ pub fn resolve_hit(
         .saturating_mul(100)
         .checked_div(100u64.saturating_add(u64::from(df.defense)))
         .unwrap_or(0);
-    let damage = u32::try_from(dmg / 1000).unwrap_or(u32::MAX).max(1);
+    // Never below 1, unless the multiplier is 0 (an immune target).
+    let damage = u32::try_from(dmg / 1000)
+        .unwrap_or(u32::MAX)
+        .max(u32::from(mult > 0));
     HitResult::Hit { damage, crit }
+}
+
+/// Resistance to one damage type from several lines (thousandths each,
+/// negative a weakness), summed and kept between -1000 (double damage) and
+/// `cap` (at most 1000, immunity).
+pub fn resist_total(lines: impl IntoIterator<Item = i32>, cap: u32) -> i32 {
+    let cap = i32::try_from(cap.min(1000)).unwrap_or(1000);
+    lines
+        .into_iter()
+        .fold(0i32, |a, v| a.saturating_add(v))
+        .clamp(-1000, cap)
+}
+
+/// A blow's multiplier after the target's resistance: `mult × (1000 −
+/// resist) / 1000`. 0 when immune, twice `mult` at -1000.
+pub fn resisted(mult: u32, resist: i32) -> u32 {
+    let k = 1000i64.saturating_sub(i64::from(resist.clamp(-1000, 1000)));
+    let k = u32::try_from(k).unwrap_or(0);
+    u32::try_from(permille(u64::from(mult), k)).unwrap_or(u32::MAX)
 }
 
 /// `value × permille / 1000`, saturating: never panics, whatever the content says.
@@ -210,6 +232,27 @@ mod tests {
             weapon_attribute: Attribute::Str,
             weapon_prof: 0,
             defense: 0,
+        }
+    }
+
+    #[test]
+    fn resistance_scales_the_blow_and_immunity_stops_it() {
+        assert_eq!(resist_total([300, 300, 300], 750), 750);
+        assert_eq!(resist_total([-800, -800], 750), -1000);
+        assert_eq!(resist_total([1000], 2000), 1000);
+        assert_eq!(resisted(1000, 250), 750);
+        assert_eq!(resisted(1500, -500), 2250);
+        assert_eq!(resisted(1000, 1000), 0);
+        let f = CombatFormulas {
+            hit_min_permille: 1000,
+            hit_max_permille: 1000,
+            ..CombatFormulas::default()
+        };
+        let mut rng = Rng64::new(7);
+        let (a, d) = (sheet(5, 10), sheet(5, 10));
+        for _ in 0..100 {
+            let r = resolve_hit(&f, &a, &d, 0, false, &mut rng);
+            assert!(matches!(r, HitResult::Hit { damage: 0, .. }), "{r:?}");
         }
     }
 

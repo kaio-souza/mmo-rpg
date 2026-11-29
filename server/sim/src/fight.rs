@@ -158,6 +158,32 @@ struct Arms {
     prof: Option<ProficiencyId>,
     /// Vigor each blow costs.
     vigor: u32,
+    /// What its blows are made of (weapon or monster); `None`: untyped.
+    damage_type: Option<base::DamageTypeId>,
+}
+
+/// Resistance of an entity to a damage type, in thousandths (negative: a
+/// weakness): a monster's or companion's own, a player's equipment and
+/// titles capped by the combat formulas.
+fn resist_of(z: &Zone, h: hecs::Entity, damage_type: base::DamageTypeId) -> i32 {
+    let cat = &z.content.catalog;
+    let own = |m: MonsterId| {
+        cat.monster(m)
+            .and_then(|d| d.resist.iter().find(|(t, _)| *t == damage_type))
+            .map_or(0, |(_, v)| combat::resist_total([i32::from(*v)], 1000))
+    };
+    if let Ok(m) = z.world.get::<&MonsterComp>(h) {
+        return own(m.monster);
+    }
+    if let Ok(c) = z.world.get::<&crate::companion::CompanionComp>(h) {
+        return own(c.monster);
+    }
+    let (Ok(p), Ok(gear)) = (z.world.get::<&PlayerComp>(h), z.world.get::<&Gear>(h)) else {
+        return 0;
+    };
+    let mut lines = gear.resist_lines(damage_type, cat);
+    lines.push(progression::title_resist(&p.growth.sheet, damage_type, cat));
+    combat::resist_total(lines, cat.formulas().combat.resist_cap_permille)
 }
 
 fn arms(z: &Zone, h: hecs::Entity) -> Option<Arms> {
@@ -179,6 +205,7 @@ fn arms(z: &Zone, h: hecs::Entity) -> Option<Arms> {
             attack_ticks: def.attack_ticks,
             prof: None,
             vigor: 0,
+            damage_type: def.damage_type,
         });
     }
     // A companion fights with its monster's stats.
@@ -197,12 +224,17 @@ fn arms(z: &Zone, h: hecs::Entity) -> Option<Arms> {
             attack_ticks: def.attack_ticks,
             prof: None,
             vigor: 0,
+            damage_type: def.damage_type,
         });
     }
     let p = z.world.get::<&PlayerComp>(h).ok()?;
     let gear = z.world.get::<&Gear>(h).ok()?;
     let attributes = p.growth.attributes(&gear.bonus(), cat);
     let unarmed = cat.proficiency_by_name(defs::UNARMED).map(|(id, _)| id);
+    let damage_type = gear
+        .slot(EquipSlot::Weapon)
+        .and_then(|i| cat.item(i.item))
+        .and_then(|d| d.damage_type);
     let (damage, attribute, prof, range, ticks, vigor) = match gear.equip_def(EquipSlot::Weapon, cat) {
         Some(Equip::Weapon {
             damage,
@@ -249,6 +281,7 @@ fn arms(z: &Zone, h: hecs::Entity) -> Option<Arms> {
         attack_ticks: ticks,
         prof,
         vigor,
+        damage_type,
     })
 }
 
@@ -367,6 +400,15 @@ pub(crate) fn strike(
             u32::try_from(TitleBonuses::raise(u64::from(mult), percent)).unwrap_or(u32::MAX)
         }
         Err(_) => mult,
+    };
+    // A technique's own type, else the weapon's or the monster's.
+    let blow_type = technique
+        .and_then(|t| cat.technique(t))
+        .and_then(|t| t.damage_type)
+        .or(a.damage_type);
+    let mult = match blow_type {
+        Some(ty) => combat::resisted(mult, resist_of(z, th, ty)),
+        None => mult,
     };
     let result = combat::resolve_hit(&cat.formulas().combat, &a.sheet, &d.sheet, mult, pvp, &mut z.rng);
     let now = z.tick.0;

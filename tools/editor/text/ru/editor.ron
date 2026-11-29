@@ -1158,4 +1158,9 @@
     "editor.field.groups": "Группы",
     "editor.field.online_notice": "Сообщать о входе и выходе друзей",
     "editor.field.tell_server": "Сообщить всему серверу",
+    "editor.kind.damage_type": "Типы урона",
+    "editor.field.damage_type": "Тип урона",
+    "editor.field.resist": "Сопротивления (тысячные; 1000 — иммунитет, минус — слабость)",
+    "editor.value.resist": "Сопротивление типу урона",
+    "editor.field.resist_cap_permille": "Наибольшее сопротивление персонажа одному типу (тысячные)",
 }
