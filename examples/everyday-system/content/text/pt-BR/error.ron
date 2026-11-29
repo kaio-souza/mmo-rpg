@@ -49,4 +49,5 @@
     "error.level_too_low": "Você precisa do nível {level} para isso.",
     "error.not_empty": "Pegue primeiro o que a carta traz.",
     "error.social_off": "Este jogo não tem isso.",
+    "error.needs_tool": "Você precisa da ferramenta certa equipada para coletar isto.",
 }

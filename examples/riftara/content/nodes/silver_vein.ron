@@ -5,4 +5,6 @@
     cooldown_ticks: 900,
     loot: "silver_vein",
     xp: 20,
+    // Mined only with a hammer equipped.
+    tools: ["stone_hammer", "iron_hammer"],
 )

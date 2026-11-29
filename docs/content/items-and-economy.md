@@ -58,10 +58,16 @@ Monsters list their own drops (`loot: [(item, chance, qty)]`). A shared table, `
 // nodes/iron_vein.ron: a resource node; it empties for one player, not for all
 (sprite: "iron_vein", proficiency: "mining", cooldown_ticks: 600, loot: "iron_vein", xp: 12)
 
+// nodes/silver_vein.ron: only with one of these tools equipped
+(sprite: "silver_vein", proficiency: "mining", cooldown_ticks: 900, loot: "silver_vein", xp: 20,
+ tools: ["stone_hammer", "iron_hammer"])
+
 // recipes/cloth_tunic.ron
 (proficiency: "smithing", min_points: 1, materials: [(item: "wolf_pelt", qty: 6)],
  result: "cloth_tunic", xp: 30)
 ```
+
+A node's optional `tools` lists equipment items (weapon, armour or off-hand) of which one must be equipped to gather it: a fishing rod for a fishing spot, a pickaxe for a vein. Empty or missing: bare hands are enough. A listed item that is not equipment is a validation error; without the tool the player sees `error.needs_tool` (protocol 35).
 
 Recipes are taught by NPC dialogue (`LearnRecipe`). Crafted equipment is signed with its maker and rolls rarity up to the maker's class `quality_cap`. Players without a production class craft only inside a `Workshop` region and earn almost no crafting XP.
 

@@ -314,6 +314,15 @@ impl Zone {
         if points < def.min_points {
             return Err(Refusal::RequirementsNotMet);
         }
+        if !def.tools.is_empty() {
+            let worn = self
+                .world
+                .get::<&Gear>(handle)
+                .is_ok_and(|g| g.equipped.iter().any(|(_, i)| def.tools.contains(&i.item)));
+            if !worn {
+                return Err(Refusal::NeedsTool);
+            }
+        }
         let table = cat.loot_table(def.loot).ok_or(Refusal::NothingToGather)?;
         let cooldown = if def.cooldown_ticks == 0 {
             cat.formulas().economy.gather_cooldown_ticks

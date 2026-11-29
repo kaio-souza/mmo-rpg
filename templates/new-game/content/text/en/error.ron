@@ -49,4 +49,5 @@
     "error.level_too_low": (text: "You need level {level} for that.", note: "An action needs a level; {level}: the level needed.", max_chars: 80),
     "error.not_empty": (text: "Take what the letter carries first.", note: "A letter still carries something.", max_chars: 80),
     "error.social_off": (text: "This game does not have that.", note: "A social part this game turned off.", max_chars: 80),
+    "error.needs_tool": (text: "You need the right tool equipped to gather this.", note: "A gathering node asks for a tool (a pickaxe, a fishing rod) the character does not have equipped.", max_chars: 80),
 }

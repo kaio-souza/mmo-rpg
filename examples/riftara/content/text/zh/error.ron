@@ -49,4 +49,5 @@
     "error.level_too_low": "需要 {level} 级。",
     "error.not_empty": "请先领取信件里的东西。",
     "error.social_off": "本游戏没有此功能。",
+    "error.needs_tool": "需要装备合适的工具才能采集。",
 }

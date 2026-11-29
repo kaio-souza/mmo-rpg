@@ -123,6 +123,9 @@ pub struct NodeDef {
     pub loot: LootTableId,
     /// Base XP of one gathering.
     pub xp: u64,
+    /// Equipment of which one must be worn to gather (a fishing rod, a
+    /// pickaxe); empty: bare hands are enough.
+    pub tools: Vec<ItemId>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -142,6 +145,10 @@ pub(crate) struct NodeFile {
     pub loot: String,
     #[serde(default)]
     pub xp: u64,
+    /// Equipment items of which one must be worn to gather; empty: none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "editor", schemars(with = "Vec<crate::editor::ItemRef>"))]
+    pub tools: Vec<String>,
 }
 
 pub(crate) fn parse_node(id: &str, text: &str) -> Result<NodeFile, String> {
@@ -247,6 +254,7 @@ pub(crate) fn validate_nodes(
     keys: &i18n::KeyTable,
     profs: &BTreeMap<String, ProficiencyId>,
     tables: &BTreeMap<String, LootTableId>,
+    equipment: &BTreeMap<String, ItemId>,
     mut err: impl FnMut(String, String),
 ) -> Vec<NodeDef> {
     let mut out = Vec::with_capacity(files.len());
@@ -267,6 +275,13 @@ pub(crate) fn validate_nodes(
             err(path, format!("loot table `{}` not found", f.loot));
             continue;
         };
+        let mut tools = Vec::with_capacity(f.tools.len());
+        for t in &f.tools {
+            match equipment.get(t) {
+                Some(&i) => tools.push(i),
+                None => err(path.clone(), format!("tool `{t}` is not an equipment item")),
+            }
+        }
         let name = keys.id(&node_name_key(id)).unwrap_or_else(|| {
             err(path.clone(), format!("no text key `{}`", node_name_key(id)));
             TextId::new(0)
@@ -280,6 +295,7 @@ pub(crate) fn validate_nodes(
             cooldown_ticks: f.cooldown_ticks,
             loot,
             xp: f.xp,
+            tools,
         });
     }
     out

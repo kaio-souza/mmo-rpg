@@ -769,9 +769,21 @@ impl Catalog {
         };
         let nodes = {
             let p = &mut problems;
-            crate::craft::validate_nodes(&self.nodes, &keys, &prof_ids, &table_ids, |path, message| {
-                p.push(ContentProblem::File { path, message });
-            })
+            let equipment: BTreeMap<String, ItemId> = items
+                .iter()
+                .filter(|d| d.equip.is_some())
+                .filter_map(|d| Some((d.id.clone(), *item_ids.get(&d.id)?)))
+                .collect();
+            crate::craft::validate_nodes(
+                &self.nodes,
+                &keys,
+                &prof_ids,
+                &table_ids,
+                &equipment,
+                |path, message| {
+                    p.push(ContentProblem::File { path, message });
+                },
+            )
         };
         let emotes = {
             let p = &mut problems;

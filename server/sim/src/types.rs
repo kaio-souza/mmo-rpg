@@ -884,6 +884,8 @@ pub enum Refusal {
     CannotCraft,
     /// The node is out of reach or still empty for this character.
     NothingToGather,
+    /// The node asks for a tool (a pickaxe, a rod) the player does not wear.
+    NeedsTool,
     /// Phase 9: no group, no invite to answer, or not the leader.
     NoParty,
     PartyFull,

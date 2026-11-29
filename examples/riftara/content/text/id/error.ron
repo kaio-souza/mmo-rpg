@@ -49,4 +49,5 @@
     "error.level_too_low": "Butuh level {level}.",
     "error.not_empty": "Ambil dulu isi surat itu.",
     "error.social_off": "Gim ini tidak memilikinya.",
+    "error.needs_tool": "Kamu perlu memakai alat yang tepat untuk mengumpulkan ini.",
 }

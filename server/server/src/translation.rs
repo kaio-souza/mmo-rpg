@@ -149,6 +149,7 @@ fn refusal(reason: Refusal) -> ServerMsg {
             Refusal::NotTraded => ErrorCode::NotTraded,
             Refusal::CannotCraft => ErrorCode::CannotCraft,
             Refusal::NothingToGather => ErrorCode::NothingToGather,
+            Refusal::NeedsTool => ErrorCode::NeedsTool,
             Refusal::NoParty => ErrorCode::NoParty,
             Refusal::PartyFull => ErrorCode::PartyFull,
             Refusal::NoTrade => ErrorCode::NoTrade,

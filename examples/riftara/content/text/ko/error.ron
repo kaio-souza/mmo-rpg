@@ -49,4 +49,5 @@
     "error.level_too_low": "레벨 {level}이(가) 필요합니다.",
     "error.not_empty": "편지 내용물을 먼저 받으세요.",
     "error.social_off": "이 게임에는 없습니다.",
+    "error.needs_tool": "이것을 채집하려면 알맞은 도구를 장착해야 합니다.",
 }

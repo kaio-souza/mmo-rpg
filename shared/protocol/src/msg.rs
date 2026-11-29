@@ -1116,10 +1116,13 @@ pub enum ErrorCode {
     NotEmpty,
     /// This part of the game is turned off in `social/rules.ron`.
     SocialOff,
+    /// Protocol 35: gathering this node needs a tool the player does not
+    /// wear.
+    NeedsTool,
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 50] = [
+    pub const ALL: [ErrorCode; 51] = [
         ErrorCode::IncompatibleVersion,
         ErrorCode::NotAllowed,
         ErrorCode::InvalidName,
@@ -1170,6 +1173,7 @@ impl ErrorCode {
         ErrorCode::LevelTooLow,
         ErrorCode::NotEmpty,
         ErrorCode::SocialOff,
+        ErrorCode::NeedsTool,
     ];
 
     /// Text key the client translates: `error.<code>`.
@@ -1225,6 +1229,7 @@ impl ErrorCode {
             ErrorCode::LevelTooLow => "error.level_too_low",
             ErrorCode::NotEmpty => "error.not_empty",
             ErrorCode::SocialOff => "error.social_off",
+            ErrorCode::NeedsTool => "error.needs_tool",
         }
     }
 }

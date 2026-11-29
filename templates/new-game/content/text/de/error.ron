@@ -49,4 +49,5 @@
     "error.level_too_low": "Dafür brauchst du Stufe {level}.",
     "error.not_empty": "Nimm zuerst den Inhalt des Briefs.",
     "error.social_off": "Dieses Spiel hat das nicht.",
+    "error.needs_tool": "Du brauchst das passende Werkzeug angelegt, um das zu sammeln.",
 }

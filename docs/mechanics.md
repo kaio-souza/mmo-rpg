@@ -32,7 +32,7 @@ What the engine does today, configured by [content](content/README.md), and the 
 - Durability, breaking at zero, repair at shops (lowering maximum durability) or by a production class with the recipe's material.
 - Consumables for HP, vigor, MP and reviving an ally; a hotbar the player arranges.
 - NPC shops: buy, sell, repair, appraise, stock that restocks, a purse per player; monster and node loot, shared loot tables.
-- Gathering from nodes that empty per player; recipes taught by NPCs; crafted pieces signed by their maker, with rolled rarity and maker mastery.
+- Gathering from nodes that empty per player, optionally only with a tool equipped (a rod, a pickaxe); recipes taught by NPCs; crafted pieces signed by their maker, with rolled rarity and maker mastery.
 - Money sinks and coin telemetry per source; escrow that holds items and coins for a recipient (used by mail and market later).
 - Off-hand items and items that light their wearer and burn while equipped (a torch).
 

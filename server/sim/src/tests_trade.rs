@@ -68,6 +68,13 @@ fn content() -> Arc<Content> {
 }
 
 pub(crate) fn content_with(dummy: &str) -> Arc<Content> {
+    content_with_vein(
+        dummy,
+        "(proficiency: \"mining\", cooldown_ticks: 30, loot: \"vein\", xp: 5)",
+    )
+}
+
+fn content_with_vein(dummy: &str, vein: &str) -> Arc<Content> {
     let text = format!(
         "{{ {} }}",
         KEYS.iter()
@@ -150,10 +157,7 @@ pub(crate) fn content_with(dummy: &str) -> Arc<Content> {
             "loot/vein.ron",
             "(entries: [(item: \"ingot\", chance: 1000, qty: (2, 2))])",
         ),
-        (
-            "nodes/vein.ron",
-            "(proficiency: \"mining\", cooldown_ticks: 30, loot: \"vein\", xp: 5)",
-        ),
+        ("nodes/vein.ron", vein),
         // A shop that pays and charges the same would be free money: keep
         // the defaults of `economy/formulas.ron` (sells at 100%, buys at 30%).
     ] {
@@ -509,6 +513,55 @@ fn gathering_empties_the_node_for_that_player_only() {
     }]);
     assert_eq!(r.refusals(), vec![]);
     assert_eq!(r.stack("ingot"), 4);
+}
+
+#[test]
+fn a_node_with_tools_needs_one_equipped() {
+    let mut r = Run {
+        zone: Zone::new(
+            content_with_vein(
+                "(level: 1, hp: 100000, damage: (0, 0), xp: 1, aggro_radius: 0, leash: 30, respawn_ticks: 5)",
+                "(proficiency: \"mining\", cooldown_ticks: 30, loot: \"vein\", xp: 5, tools: [\"sword\"])",
+            ),
+            ZoneId::new(0),
+            11,
+        )
+        .unwrap(),
+        out: TickOutput::default(),
+    };
+    r.enter(10_000);
+    let vein = r.entity_of::<crate::craft::NodeComp>();
+    r.tick(&[Command::Move {
+        player: P1,
+        destination: TilePos::new(3, 1),
+    }]);
+    for _ in 0..20 {
+        r.tick(&[]);
+    }
+    r.tick(&[Command::Gather {
+        player: P1,
+        target: vein,
+    }]);
+    assert_eq!(r.refusals(), vec![Refusal::NeedsTool]);
+    assert_eq!(r.stack("ingot"), 0);
+    let smith = r.entity_of::<crate::zone::NpcComp>();
+    r.tick(&[Command::OpenShop {
+        player: P1,
+        target: smith,
+    }]);
+    r.tick(&[Command::Buy {
+        player: P1,
+        index: 1,
+        qty: 1,
+    }]);
+    let slot = slot_of(&r, "sword");
+    r.tick(&[Command::Equip { player: P1, slot }]);
+    r.tick(&[Command::Gather {
+        player: P1,
+        target: vein,
+    }]);
+    assert_eq!(r.refusals(), vec![]);
+    assert_eq!(r.stack("ingot"), 2, "with the tool worn it yields");
 }
 
 #[test]
