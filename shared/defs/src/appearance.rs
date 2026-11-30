@@ -1,95 +1,234 @@
-//! Character creation choices (`content/appearance/appearance.ron`): body
-//! types, skin tones, hairstyles and hair colors. New options are content:
-//! append, never remove, so the text ids saved in sheets keep meaning the
-//! same thing.
+//! A character's look (`content/appearance/appearance.ron`): **parts**
+//! drawn in order, bottom first, each with its **options** and, if it is
+//! tinted, a **palette** of colours ([character parts](../../../docs/character-parts.md)).
 //!
-//! A character is drawn in layers, bottom first: the body's `sprite` in the
-//! skin tone, the body's `clothes` as drawn, then the hairstyle's `sprite`
-//! in the hair color. Skins and hair colors are tones only. A body without
-//! a sprite is drawn as the game's `player` sprite in the skin tone.
+//! ```ron
+//! (
+//!     parts: [
+//!         (id: "body", palette: "skin", options: [(id: "body_a", sprite: "body_a")]),
+//!         (id: "hair_style", palette: "hair_color", options: [(id: "short", sprite: "hair_short"), (id: "bald")]),
+//!     ],
+//!     palettes: [
+//!         (id: "skin", colors: [(id: "skin_1", color: "#f6d7c3")]),
+//!         (id: "hair_color", colors: [(id: "black", color: "#1b1b1f")]),
+//!     ],
+//! )
+//! ```
+//!
+//! A part's sprite is drawn tinted by the chosen colour (light grey art);
+//! a part without a palette is drawn as it is; an option without a sprite
+//! draws nothing (bald). Parts, options and colours only grow, so the
+//! text ids saved in sheets keep meaning the same thing. Names are text
+//! keys: `appearance.part.<part>`, `appearance.<part>.<option>`,
+//! `appearance.palette.<palette>` and `appearance.<palette>.<colour>`.
 
 use crate::npc::valid_id;
-use base::{Look, TextId};
+use base::{Look, LookPart, MAX_LOOK_PARTS, TextId};
 use i18n::KeyTable;
 use serde::{Deserialize, Serialize};
 
-/// Most options per list: positions travel as `u8`.
+/// Most options per part and colours per palette: positions travel as `u8`.
 pub const MAX_LOOK_OPTIONS: usize = 64;
 
-/// The four lists, in `Look` field order.
-pub const LOOK_LISTS: [&str; 4] = ["body", "skin", "hair_style", "hair_color"];
-
+/// One option of a part.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LookOption {
+pub struct PartOption {
     pub id: String,
-    /// `appearance.<list>.<id>`.
+    /// `appearance.<part>.<id>`.
     pub name: TextId,
-    /// `0xRRGGBB`: the tone that tints a layer (skin, hair color); a
-    /// placeholder figure also uses it for bodies and hairstyles.
-    pub color: u32,
-    /// Bodies and hairstyles: the layer's sprite; empty: none.
+    /// The layer's sprite; empty: draws nothing.
     pub sprite: String,
-    /// Bodies: clothes drawn over the body, not tinted; empty: none.
-    pub clothes: String,
 }
 
-/// Lists in file order; a `Look` holds positions in them. Empty when the
-/// content has no `appearance/appearance.ron`.
+/// One colour of a palette.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaletteColor {
+    pub id: String,
+    /// `appearance.<palette>.<id>`.
+    pub name: TextId,
+    /// `0xRRGGBB`.
+    pub color: u32,
+}
+
+/// A palette: the colours a tinted part may take ([D44](../../../docs/decisions.md)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Palette {
+    pub id: String,
+    /// `appearance.palette.<id>`.
+    pub name: TextId,
+    pub colors: Vec<PaletteColor>,
+}
+
+/// One part of a look, a layer drawn over the parts before it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LookPartDef {
+    pub id: String,
+    /// `appearance.part.<id>`.
+    pub name: TextId,
+    pub options: Vec<PartOption>,
+    /// Position in [`AppearanceDef::palettes`]; `None`: drawn as it is.
+    pub palette: Option<usize>,
+    /// Chosen at creation; `false`: stays on its first option until the
+    /// game changes it (a barber, a quest).
+    pub offered: bool,
+}
+
+/// Parts in drawing order; a `Look` holds positions in them. Empty when
+/// the content has no `appearance/appearance.ron`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AppearanceDef {
-    pub lists: [Vec<LookOption>; 4],
+    pub parts: Vec<LookPartDef>,
+    pub palettes: Vec<Palette>,
 }
 
+/// A look as saved: `(part id, option id, colour id)`; the colour is
+/// empty for a part without a palette.
+pub type SavedLook = Vec<(String, String, String)>;
+
 impl AppearanceDef {
-    pub fn bodies(&self) -> &[LookOption] {
-        &self.lists[0]
+    pub fn part_index(&self, id: &str) -> Option<usize> {
+        self.parts.iter().position(|p| p.id == id)
     }
 
-    pub fn skins(&self) -> &[LookOption] {
-        &self.lists[1]
+    /// The palette of the part at `i`; empty when it has none.
+    pub fn colors(&self, i: usize) -> &[PaletteColor] {
+        self.parts
+            .get(i)
+            .and_then(|p| p.palette)
+            .and_then(|k| self.palettes.get(k))
+            .map_or(&[], |p| p.colors.as_slice())
     }
 
-    pub fn hair_styles(&self) -> &[LookOption] {
-        &self.lists[2]
-    }
-
-    pub fn hair_colors(&self) -> &[LookOption] {
-        &self.lists[3]
-    }
-
-    /// Positions of the saved text ids; unknown or empty ids (sheets from
-    /// before phase 5) become the first option.
-    pub fn look_of(&self, ids: [&str; 4]) -> Look {
-        let pos = |list: &[LookOption], id: &str| -> u8 {
-            list.iter()
-                .position(|o| o.id == id)
-                .and_then(|p| u8::try_from(p).ok())
-                .unwrap_or(0)
-        };
-        Look {
-            body: pos(self.bodies(), ids[0]),
-            skin: pos(self.skins(), ids[1]),
-            hair_style: pos(self.hair_styles(), ids[2]),
-            hair_color: pos(self.hair_colors(), ids[3]),
+    /// Positions of the saved text ids; unknown or missing ids become the
+    /// first option or colour.
+    pub fn look_of(&self, saved: &[(String, String, String)]) -> Look {
+        let mut look = Look::default();
+        for (i, (part, slot)) in self.parts.iter().zip(look.parts.iter_mut()).enumerate() {
+            let Some((_, option, color)) = saved.iter().find(|(p, _, _)| *p == part.id) else {
+                continue;
+            };
+            let pos = |at: Option<usize>| at.and_then(|p| u8::try_from(p).ok()).unwrap_or(0);
+            *slot = LookPart {
+                option: pos(part.options.iter().position(|o| o.id == *option)),
+                color: pos(self.colors(i).iter().position(|c| c.id == *color)),
+            };
         }
+        look
     }
 
     /// Text ids of a look chosen on the client; `None` if a position is
-    /// past the end of its list.
-    pub fn ids_of(&self, look: Look) -> Option<[String; 4]> {
-        let id = |list: &[LookOption], p: u8| list.get(usize::from(p)).map(|o| o.id.clone());
-        Some([
-            id(self.bodies(), look.body)?,
-            id(self.skins(), look.skin)?,
-            id(self.hair_styles(), look.hair_style)?,
-            id(self.hair_colors(), look.hair_color)?,
-        ])
+    /// past the end of its list, or a part not offered is not on its first.
+    pub fn ids_of(&self, look: Look) -> Option<SavedLook> {
+        let mut out = Vec::with_capacity(self.parts.len());
+        for (i, part) in self.parts.iter().enumerate() {
+            let p = look.part(i);
+            if !part.offered && p != LookPart::default() {
+                return None;
+            }
+            let option = part.options.get(usize::from(p.option))?.id.clone();
+            let colors = self.colors(i);
+            let color = if colors.is_empty() {
+                (p.color == 0).then(String::new)?
+            } else {
+                colors.get(usize::from(p.color))?.id.clone()
+            };
+            out.push((part.id.clone(), option, color));
+        }
+        // Past the game's parts, nothing.
+        look.parts
+            .get(self.parts.len()..)
+            .is_none_or(|rest| rest.iter().all(|p| *p == LookPart::default()))
+            .then_some(out)
+    }
+
+    /// Changes one part of a saved look: its option, its colour or both
+    /// (a barber, a tailor); a part not saved yet starts from its first
+    /// option and colour. Unknown parts are left alone.
+    pub fn set(&self, saved: &mut SavedLook, part: &str, option: Option<&str>, color: Option<&str>) {
+        let Some(i) = self.part_index(part) else {
+            return;
+        };
+        let at = match saved.iter().position(|(p, _, _)| p == part) {
+            Some(at) => at,
+            None => {
+                let first = |id: Option<&String>| id.cloned().unwrap_or_default();
+                let def = self.parts.get(i);
+                saved.push((
+                    part.to_owned(),
+                    first(def.and_then(|d| d.options.first()).map(|o| &o.id)),
+                    first(self.colors(i).first().map(|c| &c.id)),
+                ));
+                saved.len() - 1
+            }
+        };
+        if let Some(entry) = saved.get_mut(at) {
+            if let Some(o) = option {
+                entry.1 = o.to_owned();
+            }
+            if let Some(c) = color {
+                entry.2 = c.to_owned();
+            }
+        }
+    }
+
+    /// The sprites of a look, bottom first, each with the colour that
+    /// tints it (`None`: as drawn), as the client draws them: every part's
+    /// option in its colour; when the first part's option has no sprite,
+    /// `player` stands in, tinted only when no option of that part has art.
+    pub fn layers(&self, look: Look) -> Vec<(&str, Option<u32>)> {
+        let mut out = Vec::with_capacity(self.parts.len());
+        for (i, part) in self.parts.iter().enumerate() {
+            let p = look.part(i);
+            let sprite = part
+                .options
+                .get(usize::from(p.option))
+                .or(part.options.first())
+                .map_or("", |o| o.sprite.as_str());
+            let colors = self.colors(i);
+            let tone = colors
+                .get(usize::from(p.color))
+                .or(colors.first())
+                .map(|c| c.color);
+            if !sprite.is_empty() {
+                out.push((sprite, tone));
+            } else if i == 0 {
+                let layered = part.options.iter().any(|o| !o.sprite.is_empty());
+                out.push(("player", tone.filter(|_| !layered)));
+            }
+        }
+        if out.is_empty() {
+            out.push(("player", None));
+        }
+        out
+    }
+
+    /// Whether the option `option` of part `part` exists.
+    pub fn has_option(&self, part: &str, option: &str) -> bool {
+        self.parts
+            .iter()
+            .any(|p| p.id == part && p.options.iter().any(|o| o.id == option))
+    }
+
+    /// Whether the colour `color` is in the palette of part `part`.
+    pub fn has_color(&self, part: &str, color: &str) -> bool {
+        self.part_index(part)
+            .is_some_and(|i| self.colors(i).iter().any(|c| c.id == color))
     }
 }
 
-/// Text key of an option's name.
+/// Text key of an option's name (`list`: a part or a palette id).
 pub fn look_name_key(list: &str, id: &str) -> String {
     format!("appearance.{list}.{id}")
+}
+
+/// Text key of a part's name.
+pub fn look_part_key(part: &str) -> String {
+    format!("appearance.part.{part}")
+}
+
+/// Text key of a palette's name.
+pub fn look_palette_key(palette: &str) -> String {
+    format!("appearance.palette.{palette}")
 }
 
 #[derive(Deserialize, Serialize)]
@@ -97,87 +236,157 @@ pub fn look_name_key(list: &str, id: &str) -> String {
 #[serde(deny_unknown_fields)]
 pub(crate) struct OptionFile {
     id: String,
-    /// `#rrggbb`; empty: gray.
-    #[serde(default)]
-    color: String,
-    /// Bodies and hairstyles: the sprite of this layer, tinted by the skin
-    /// (body) or the hair color (hairstyle); empty: none.
+    /// The sprite of this layer; empty: draws nothing.
     #[serde(default)]
     #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
     sprite: String,
-    /// Bodies: clothes drawn over the body as they are; empty: none.
+}
+
+#[derive(Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PartFile {
+    id: String,
+    /// A palette id; empty: drawn as it is.
     #[serde(default)]
-    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
-    clothes: String,
+    palette: String,
+    options: Vec<OptionFile>,
+    /// Chosen at creation (default: yes).
+    #[serde(default = "yes")]
+    offered: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+#[derive(Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ColorFile {
+    id: String,
+    /// `#rrggbb`.
+    color: String,
+}
+
+#[derive(Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PaletteFile {
+    id: String,
+    colors: Vec<ColorFile>,
 }
 
 #[derive(Deserialize, Serialize)]
 #[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct AppearanceFile {
-    bodies: Vec<OptionFile>,
-    skins: Vec<OptionFile>,
-    hair_styles: Vec<OptionFile>,
-    hair_colors: Vec<OptionFile>,
+    parts: Vec<PartFile>,
+    #[serde(default)]
+    palettes: Vec<PaletteFile>,
 }
 
-fn parse_color(s: &str) -> Option<u32> {
-    let hex = s.strip_prefix('#')?;
-    if hex.len() != 6 {
-        return None;
-    }
-    u32::from_str_radix(hex, 16).ok()
-}
-
-/// Parses and checks the file: every list has 1 to `MAX_LOOK_OPTIONS`
-/// options with unique ids, a name key and, if given, a `#rrggbb` color.
+/// Parses and checks the file: 1 to [`MAX_LOOK_PARTS`] parts, each with 1
+/// to [`MAX_LOOK_OPTIONS`] options; palettes of 1 to [`MAX_LOOK_OPTIONS`]
+/// `#rrggbb` colours; unique ids; every name a text key.
 pub(crate) fn parse_appearance(text: &str, keys: &KeyTable) -> Result<AppearanceDef, Vec<String>> {
     let file: AppearanceFile = ron::from_str(text).map_err(|e| vec![e.to_string()])?;
     let mut problems = Vec::new();
     let mut def = AppearanceDef::default();
-    let lists = [file.bodies, file.skins, file.hair_styles, file.hair_colors];
-    for ((name, raw), out) in LOOK_LISTS.iter().zip(lists).zip(def.lists.iter_mut()) {
-        if raw.is_empty() || raw.len() > MAX_LOOK_OPTIONS {
-            problems.push(format!("{name}: 1 to {MAX_LOOK_OPTIONS} options"));
+    let key = |problems: &mut Vec<String>, k: String| {
+        let id = keys.id(&k);
+        if id.is_none() {
+            problems.push(format!("no text key `{k}`"));
         }
-        for o in raw {
-            if !valid_id(&o.id) {
-                problems.push(format!("{name}: invalid id `{}`", o.id));
-                continue;
-            }
-            if out.iter().any(|x| x.id == o.id) {
-                problems.push(format!("{name}: duplicate id `{}`", o.id));
-                continue;
-            }
-            let color = match o.color.as_str() {
-                "" => 0x808080,
-                c => parse_color(c).unwrap_or_else(|| {
-                    problems.push(format!("{name}.{}: color `{c}` is not #rrggbb", o.id));
-                    0
-                }),
-            };
-            // Only bodies and hairstyles are drawn; skins and hair colors tint them.
-            let drawn = matches!(*name, "body" | "hair_style");
-            if !o.sprite.is_empty() && !drawn {
+        id
+    };
+    for p in file.palettes {
+        if !valid_id(&p.id) || def.palettes.iter().any(|x| x.id == p.id) {
+            problems.push(format!("palette `{}`: invalid or repeated id", p.id));
+            continue;
+        }
+        if p.colors.is_empty() || p.colors.len() > MAX_LOOK_OPTIONS {
+            problems.push(format!("palette `{}`: 1 to {MAX_LOOK_OPTIONS} colours", p.id));
+        }
+        let name = key(&mut problems, look_palette_key(&p.id));
+        let mut colors: Vec<PaletteColor> = Vec::new();
+        for c in p.colors {
+            if !valid_id(&c.id) || colors.iter().any(|x| x.id == c.id) {
                 problems.push(format!(
-                    "{name}.{}: only bodies and hairstyles have a sprite",
-                    o.id
+                    "palette `{}`: invalid or repeated colour `{}`",
+                    p.id, c.id
                 ));
+                continue;
             }
-            if !o.clothes.is_empty() && *name != "body" {
-                problems.push(format!("{name}.{}: only bodies have clothes", o.id));
-            }
-            let key = look_name_key(name, &o.id);
-            let Some(text) = keys.id(&key) else {
-                problems.push(format!("{name}.{}: no text key `{key}`", o.id));
+            let Some(color) = crate::parse_hex_color(&c.color) else {
+                problems.push(format!(
+                    "palette `{}`.{}: `{}` is not #rrggbb",
+                    p.id, c.id, c.color
+                ));
                 continue;
             };
-            out.push(LookOption {
-                id: o.id,
-                name: text,
-                color,
-                sprite: o.sprite,
-                clothes: o.clothes,
+            if let Some(name) = key(&mut problems, look_name_key(&p.id, &c.id)) {
+                colors.push(PaletteColor {
+                    id: c.id,
+                    name,
+                    color,
+                });
+            }
+        }
+        if let Some(name) = name {
+            def.palettes.push(Palette {
+                id: p.id,
+                name,
+                colors,
+            });
+        }
+    }
+    if file.parts.is_empty() || file.parts.len() > MAX_LOOK_PARTS {
+        problems.push(format!("1 to {MAX_LOOK_PARTS} parts"));
+    }
+    for p in file.parts {
+        if !valid_id(&p.id) || p.id == "part" || p.id == "palette" || def.parts.iter().any(|x| x.id == p.id) {
+            problems.push(format!("part `{}`: invalid or repeated id", p.id));
+            continue;
+        }
+        if def.palettes.iter().any(|x| x.id == p.id) {
+            problems.push(format!("part `{}`: a palette has the same id", p.id));
+        }
+        let palette = match p.palette.as_str() {
+            "" => None,
+            id => match def.palettes.iter().position(|x| x.id == id) {
+                Some(k) => Some(k),
+                None => {
+                    problems.push(format!("part `{}`: no palette `{id}`", p.id));
+                    None
+                }
+            },
+        };
+        if p.options.is_empty() || p.options.len() > MAX_LOOK_OPTIONS {
+            problems.push(format!("part `{}`: 1 to {MAX_LOOK_OPTIONS} options", p.id));
+        }
+        let name = key(&mut problems, look_part_key(&p.id));
+        let mut options: Vec<PartOption> = Vec::new();
+        for o in p.options {
+            if !valid_id(&o.id) || options.iter().any(|x| x.id == o.id) {
+                problems.push(format!("part `{}`: invalid or repeated option `{}`", p.id, o.id));
+                continue;
+            }
+            if let Some(name) = key(&mut problems, look_name_key(&p.id, &o.id)) {
+                options.push(PartOption {
+                    id: o.id,
+                    name,
+                    sprite: o.sprite,
+                });
+            }
+        }
+        if let Some(name) = name {
+            def.parts.push(LookPartDef {
+                id: p.id,
+                name,
+                options,
+                palette,
+                offered: p.offered,
             });
         }
     }
@@ -194,66 +403,83 @@ mod tests {
 
     fn keys() -> KeyTable {
         let text = r#"{
-            "appearance.body.a": "A", "appearance.skin.s": "S",
+            "appearance.part.body": "B", "appearance.part.hair_style": "H", "appearance.part.cape": "C",
+            "appearance.palette.skin": "S", "appearance.palette.hair_color": "HC",
+            "appearance.body.a": "A", "appearance.skin.s": "S", "appearance.skin.t": "T",
             "appearance.hair_style.h": "H", "appearance.hair_style.bald": "B",
-            "appearance.hair_color.c": "C",
+            "appearance.hair_color.c": "C", "appearance.cape.red": "R",
         }"#;
         KeyTable::from_source(&[("appearance.ron", text)]).unwrap()
     }
 
+    const GOOD: &str = r##"(
+        parts: [
+            (id: "body", palette: "skin", options: [(id: "a", sprite: "body_a")]),
+            (id: "hair_style", palette: "hair_color", options: [(id: "h", sprite: "hair_short"), (id: "bald")]),
+            (id: "cape", options: [(id: "red", sprite: "cape_red")], offered: false),
+        ],
+        palettes: [
+            (id: "skin", colors: [(id: "s", color: "#c08060"), (id: "t", color: "#402010")]),
+            (id: "hair_color", colors: [(id: "c", color: "#101010")]),
+        ],
+    )"##;
+
+    fn saved(v: &[(&str, &str, &str)]) -> SavedLook {
+        v.iter()
+            .map(|(a, b, c)| ((*a).to_owned(), (*b).to_owned(), (*c).to_owned()))
+            .collect()
+    }
+
     #[test]
     fn parses_and_maps_ids() {
-        let text = r##"(
-            bodies: [(id: "a")],
-            skins: [(id: "s", color: "#c08060")],
-            hair_styles: [(id: "h"), (id: "bald")],
-            hair_colors: [(id: "c", color: "#101010")],
-        )"##;
-        let def = parse_appearance(text, &keys()).unwrap();
-        assert_eq!(def.skins()[0].color, 0xc08060);
-        let look = def.look_of(["a", "s", "bald", "c"]);
-        assert_eq!(look.hair_style, 1);
-        assert_eq!(def.look_of(["", "", "", ""]), Look::default());
-        assert_eq!(def.ids_of(look).unwrap()[2], "bald");
-        assert!(def.ids_of(Look { body: 3, ..look }).is_none());
+        let def = parse_appearance(GOOD, &keys()).unwrap();
+        assert_eq!(def.parts.len(), 3);
+        assert_eq!(def.colors(0)[1].color, 0x402010);
+        assert!(def.colors(2).is_empty());
+        let look = def.look_of(&saved(&[("body", "a", "t"), ("hair_style", "bald", "c")]));
+        assert_eq!(look.part(0), LookPart { option: 0, color: 1 });
+        assert_eq!(look.part(1), LookPart { option: 1, color: 0 });
+        assert_eq!(def.look_of(&[]), Look::default());
+        let ids = def.ids_of(look).unwrap();
+        assert_eq!(ids[1], ("hair_style".into(), "bald".into(), "c".into()));
+        assert_eq!(ids[2], ("cape".into(), "red".into(), String::new()));
+        // Past a list, a part past the game's, a part not offered: refused.
+        let mut bad = look;
+        bad.parts[1].option = 2;
+        assert!(def.ids_of(bad).is_none());
+        let mut bad = look;
+        bad.parts[5].option = 1;
+        assert!(def.ids_of(bad).is_none());
+        let mut bad = look;
+        bad.parts[2].color = 1;
+        assert!(def.ids_of(bad).is_none());
+        assert!(def.has_option("cape", "red") && !def.has_option("cape", "a"));
+        assert_eq!(
+            def.layers(look),
+            vec![("body_a", Some(0x402010)), ("cape_red", None)],
+            "bald draws no hair"
+        );
+        let mut look = saved(&[("body", "a", "s")]);
+        def.set(&mut look, "hair_style", None, Some("c"));
+        def.set(&mut look, "body", None, Some("t"));
+        def.set(&mut look, "nothing", Some("x"), None);
+        assert_eq!(look, saved(&[("body", "a", "t"), ("hair_style", "h", "c")]));
+        assert!(def.has_color("body", "t") && !def.has_color("cape", "t"));
     }
 
     #[test]
     fn reports_problems() {
         let text = r##"(
-            bodies: [],
-            skins: [(id: "s", color: "red")],
-            hair_styles: [(id: "h"), (id: "h")],
-            hair_colors: [(id: "missing")],
+            parts: [
+                (id: "body", palette: "none", options: []),
+                (id: "skin", options: [(id: "s")]),
+                (id: "hair_style", options: [(id: "h"), (id: "h")]),
+            ],
+            palettes: [(id: "skin", colors: [(id: "s", color: "red")])],
         )"##;
         let p = parse_appearance(text, &keys()).unwrap_err();
-        assert_eq!(p.len(), 4, "{p:?}");
-    }
-
-    #[test]
-    fn bodies_and_hairstyles_have_layers() {
-        let text = r##"(
-            bodies: [(id: "a", sprite: "body_a", clothes: "clothes_a")],
-            skins: [(id: "s", color: "#c08060")],
-            hair_styles: [(id: "h", sprite: "hair_short"), (id: "bald")],
-            hair_colors: [(id: "c", color: "#101010")],
-        )"##;
-        let def = parse_appearance(text, &keys()).unwrap();
-        assert_eq!(def.bodies()[0].sprite, "body_a");
-        assert_eq!(def.bodies()[0].clothes, "clothes_a");
-        assert_eq!(def.hair_styles()[0].sprite, "hair_short");
-        assert_eq!(def.hair_styles()[1].sprite, "");
-    }
-
-    #[test]
-    fn tones_have_no_layers() {
-        let text = r##"(
-            bodies: [(id: "a")],
-            skins: [(id: "s", color: "#c08060", sprite: "skin")],
-            hair_styles: [(id: "h", clothes: "cape"), (id: "bald")],
-            hair_colors: [(id: "c", color: "#101010")],
-        )"##;
-        let p = parse_appearance(text, &keys()).unwrap_err();
-        assert_eq!(p.len(), 2, "{p:?}");
+        // colour; no palette, no options; same id as a palette, no key
+        // `appearance.part.skin`; repeated option.
+        assert_eq!(p.len(), 6, "{p:?}");
     }
 }

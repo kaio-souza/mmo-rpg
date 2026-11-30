@@ -26,4 +26,8 @@
     "appearance.hair_color.white": "Белые",
     "appearance.hair_color.blue": "Синие",
     "appearance.hair_color.green": "Зелёные",
+    "appearance.part.body": "Телосложение",
+    "appearance.part.hair_style": "Причёска",
+    "appearance.palette.skin": "Кожа",
+    "appearance.palette.hair_color": "Цвет волос",
 }

@@ -50,6 +50,8 @@ function effectText(e) {
     case "LearnTechnique": return fmt("editor.dlg.e.technique", { technique: dref("technique", v) });
     case "SetHairStyle": return fmt("editor.dlg.e.hair_style", { id: v });
     case "SetHairColor": return fmt("editor.dlg.e.hair_color", { id: v });
+    case "SetPart": return fmt("editor.dlg.e.part", { part: v[0], id: v[1] });
+    case "SetPartColor": return fmt("editor.dlg.e.part_color", { part: v[0], id: v[1] });
     case "Karma": return fmt("editor.dlg.e.karma", { n: v > 0 ? `+${v}` : v });
     default: return k || "";
   }

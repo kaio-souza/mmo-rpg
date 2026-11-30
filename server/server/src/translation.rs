@@ -37,27 +37,41 @@ pub fn entity(s: &EntityState) -> Entity {
     }
 }
 
-/// `Appearances`: the creation lists, sent with `Session`.
+/// `Appearances`: the parts of a look, sent with `Session`.
 pub fn appearances(catalog: &defs::ValidatedCatalog) -> Result<Bytes, protocol::ProtocolError> {
     let a = catalog.appearance();
-    let list = |l: &[defs::LookOption]| {
-        l.iter()
-            .map(|o| protocol::LookOptionInfo {
-                name: o.name,
-                color: o.color,
-                sprite: o.sprite.clone(),
-                clothes: o.clothes.clone(),
-            })
-            .collect()
-    };
-    let msg = ServerMsg::Appearances(protocol::AppearanceInfo {
-        lists: [
-            list(a.bodies()),
-            list(a.skins()),
-            list(a.hair_styles()),
-            list(a.hair_colors()),
-        ],
-    });
+    let parts = a
+        .parts
+        .iter()
+        .map(|p| {
+            let palette = p.palette.and_then(|k| a.palettes.get(k));
+            protocol::PartInfo {
+                name: p.name,
+                options: p
+                    .options
+                    .iter()
+                    .map(|o| protocol::PartOptionInfo {
+                        name: o.name,
+                        sprite: o.sprite.clone(),
+                    })
+                    .collect(),
+                palette: palette.map(|pal| pal.name),
+                colors: palette
+                    .map(|pal| {
+                        pal.colors
+                            .iter()
+                            .map(|c| protocol::ColorInfo {
+                                name: c.name,
+                                color: c.color,
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                offered: p.offered,
+            }
+        })
+        .collect();
+    let msg = ServerMsg::Appearances(protocol::AppearanceInfo { parts });
     let mut buf = Vec::new();
     protocol::encode(&msg, &mut buf)?;
     Ok(Bytes::from(buf))

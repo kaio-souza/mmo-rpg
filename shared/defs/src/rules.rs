@@ -89,6 +89,11 @@ pub enum Effect {
     SetHairStyle(String),
     /// A barber: the player's hair colour becomes this one.
     SetHairColor(String),
+    /// The part (first) of the player's look takes this option (second),
+    /// both ids of `appearance.ron`: a tailor, a quest's reward.
+    SetPart(String, String),
+    /// The part (first) takes this colour of its palette (second): a dyer.
+    SetPartColor(String, String),
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -147,7 +152,12 @@ pub(crate) enum EffectFile {
     Karma(i32),
     SetHairStyle(String),
     SetHairColor(String),
+    SetPart(String, String),
+    SetPartColor(String, String),
 }
+
+/// The part `SetHairStyle` and `SetHairColor` change (older dialogues).
+pub const HAIR_PART: &str = "hair_style";
 
 fn item(names: &Names<'_>, problems: &mut Vec<String>, id: &str, qty: u32) -> Option<ItemId> {
     if qty == 0 {
@@ -279,18 +289,32 @@ pub(crate) fn effect(names: &Names<'_>, problems: &mut Vec<String>, file: &Effec
             Effect::Karma(*v)
         }
         EffectFile::SetHairStyle(id) => {
-            if !names.looks.hair_styles().iter().any(|o| o.id == *id) {
+            if !names.looks.has_option(HAIR_PART, id) {
                 problems.push(format!("hair style `{id}` not found in appearance.ron"));
                 return None;
             }
             Effect::SetHairStyle(id.clone())
         }
         EffectFile::SetHairColor(id) => {
-            if !names.looks.hair_colors().iter().any(|o| o.id == *id) {
+            if !names.looks.has_color(HAIR_PART, id) {
                 problems.push(format!("hair colour `{id}` not found in appearance.ron"));
                 return None;
             }
             Effect::SetHairColor(id.clone())
+        }
+        EffectFile::SetPart(part, id) => {
+            if !names.looks.has_option(part, id) {
+                problems.push(format!("part `{part}` has no option `{id}` in appearance.ron"));
+                return None;
+            }
+            Effect::SetPart(part.clone(), id.clone())
+        }
+        EffectFile::SetPartColor(part, id) => {
+            if !names.looks.has_color(part, id) {
+                problems.push(format!("part `{part}` has no colour `{id}` in its palette"));
+                return None;
+            }
+            Effect::SetPartColor(part.clone(), id.clone())
         }
         EffectFile::LearnTechnique(name) => match names.techniques.get(name) {
             Some(t) => Effect::LearnTechnique(*t),

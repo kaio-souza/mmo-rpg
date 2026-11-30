@@ -26,4 +26,8 @@
     "appearance.hair_color.white": "Weiß",
     "appearance.hair_color.blue": "Blau",
     "appearance.hair_color.green": "Grün",
+    "appearance.part.body": "Statur",
+    "appearance.part.hair_style": "Frisur",
+    "appearance.palette.skin": "Hautton",
+    "appearance.palette.hair_color": "Haarfarbe",
 }

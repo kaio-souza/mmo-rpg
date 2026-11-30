@@ -1144,13 +1144,25 @@ fn rank_gates_quests_and_a_barber_cuts_hair() {
                  \"quest.hunt.name\": \"-\", \"quest.hunt.desc\": \"-\", \
                  \"appearance.body.b\": \"-\", \"appearance.skin.s\": \"-\", \
                  \"appearance.hair_style.short\": \"-\", \"appearance.hair_style.long\": \"-\", \
-                 \"appearance.hair_color.black\": \"-\", \"system.rank_up\": \"{rank}\",",
+                 \"appearance.hair_color.black\": \"-\", \"appearance.part.body\": \"-\", \
+                 \"appearance.part.hair_style\": \"-\", \"appearance.palette.skin\": \"-\", \
+                 \"appearance.palette.hair_color\": \"-\", \"system.rank_up\": \"{rank}\",",
             );
         }
     }
     files.push((
         "appearance/appearance.ron".into(),
-        r#"(bodies: [(id: "b")], skins: [(id: "s")], hair_styles: [(id: "short"), (id: "long")], hair_colors: [(id: "black")])"#.into(),
+        r##"(
+            parts: [
+                (id: "body", palette: "skin", options: [(id: "b")]),
+                (id: "hair_style", palette: "hair_color", options: [(id: "short"), (id: "long")]),
+            ],
+            palettes: [
+                (id: "skin", colors: [(id: "s", color: "#c08060")]),
+                (id: "hair_color", colors: [(id: "black", color: "#101010")]),
+            ],
+        )"##
+        .into(),
     ));
     files.push(("progression/formulas.ron".into(), "(quests_per_rank: 1)".into()));
     files.push((
@@ -1221,5 +1233,9 @@ fn rank_gates_quests_and_a_barber_cuts_hair() {
     run.tick(&[Command::Leave { player: me }]);
     let (_, sheet, _) = &run.out.left[0];
     assert!(sheet.quests.iter().any(|q| q.quest == "hunt"));
-    assert_eq!(sheet.look[2], "long", "the barber's cut is saved");
+    assert_eq!(
+        sheet.look,
+        vec![("hair_style".to_owned(), "long".to_owned(), "black".to_owned())],
+        "the barber's cut is saved"
+    );
 }

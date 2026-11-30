@@ -648,17 +648,8 @@ impl App {
             }),
             Stage::Create | Stage::Creating => Screen::Create(CreateModel {
                 lists: interface::look_lists(&self.state, &self.texts),
-                preview: {
-                    let [body, skin, hair_style, hair_color] = self.ui.screens.look;
-                    let look = base::Look {
-                        body,
-                        skin,
-                        hair_style,
-                        hair_color,
-                    };
-                    interface::figure_of(&self.state, &self.graphics, look).map(Box::new)
-                },
-                hidden: interface::hidden_lists(&self.state),
+                preview: interface::figure_of(&self.state, &self.graphics, self.ui.screens.look)
+                    .map(Box::new),
                 error,
                 busy: self.flow.stage == Stage::Creating,
             }),
@@ -714,19 +705,10 @@ impl App {
                 self.ui.screens.selected = 0;
             }
             UiAction::OpenCreate => {
-                self.ui.screens.look = [0; 4];
+                self.ui.screens.look = Look::default();
                 self.flow.open(Stage::Create);
             }
-            UiAction::Create { name, look } => {
-                let [body, skin, hair_style, hair_color] = look;
-                let look = Look {
-                    body,
-                    skin,
-                    hair_style,
-                    hair_color,
-                };
-                self.flow.create(t, &name, look);
-            }
+            UiAction::Create { name, look } => self.flow.create(t, &name, look),
             UiAction::BackToSelect => self.flow.open(Stage::Select),
             UiAction::OpenChangePassword => self.flow.open(Stage::Password { required: false }),
             UiAction::ChangePassword { new } => self.flow.change_password(t, &new),

@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CharacterSheet {
     pub name: CharacterName,
-    /// Look chosen at creation, by text id in `LOOK_LISTS` order (body,
-    /// skin, hairstyle, hair color); empty ids draw the first option.
-    pub look: [String; 4],
+    /// Look by text id: `(part, option, colour)` (`defs::SavedLook`); a
+    /// part not here draws its first option.
+    pub look: Vec<(String, String, String)>,
     /// Copper.
     pub coins: u64,
     /// One entry per backpack slot (`BACKPACK_SLOTS`); shorter is padded.

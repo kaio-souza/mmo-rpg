@@ -15,7 +15,7 @@ Start here, then read only the page you need.
 | [Client](client.md) | Screens, controls, chat commands, what the client keeps |
 | [Browser client](web.md) | Build the client for the browser, serve it, and the server's WebSocket port |
 | [Touch and phones](touch.md) | Planned: gestures, touch sizes, on-screen buttons and a small-screen layout |
-| [Character parts](character-parts.md) | Planned: a look built from parts and colours, and its editor screen |
+| [Character parts](character-parts.md) | Built: a look built from parts and palettes, and the editor's Character screen |
 | [Mechanics](mechanics.md) | What the engine does today, and the mechanics a game could add later |
 | [Game feel](game-feel.md) | Built: camera shake, hit flash, gliding health bars, damage numbers, particle effects as data |
 | [Damage types](damage-types.md) | Built: blow types named by content, resistances and weaknesses on monsters, equipment and titles |

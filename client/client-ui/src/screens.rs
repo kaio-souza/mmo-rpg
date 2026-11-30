@@ -45,6 +45,9 @@ pub struct SheetSprite {
     pub aspect: f32,
 }
 
+/// Clothes of the placeholder figure (no art for the look yet).
+pub const PLACEHOLDER_BODY: Color = [0.36, 0.42, 0.55, 1.0];
+
 /// One layer of a character, drawn in order, bottom first.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FigureLayer {
@@ -93,23 +96,47 @@ pub struct SelectModel {
     pub busy: bool,
 }
 
-/// One creation list: option names and their figure color.
+/// One row of the creation screen: the options of a look part, or the
+/// colours of its palette.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LookList {
+    /// Position of the part in the look.
+    pub part: usize,
+    /// `true`: the colours of the part's palette; `false`: its options.
+    pub color: bool,
+    /// The part's or the palette's name.
+    pub label: String,
     pub names: Vec<String>,
+    /// A swatch per colour (empty for options).
     pub colors: Vec<Color>,
+}
+
+impl LookList {
+    /// The position this row picks in `look`.
+    fn pick(&self, look: &base::Look) -> u8 {
+        let p = look.part(self.part);
+        if self.color { p.color } else { p.option }
+    }
+
+    fn set(&self, look: &mut base::Look, v: u8) {
+        if let Some(p) = look.parts.get_mut(self.part) {
+            if self.color {
+                p.color = v;
+            } else {
+                p.option = v;
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CreateModel {
-    /// Body, skin, hairstyle, hair color.
-    pub lists: [LookList; 4],
+    /// The rows offered, in the order of the parts; parts that change
+    /// nothing the game draws (no art for them yet) have none.
+    pub lists: Vec<LookList>,
     /// The look being chosen as the game draws it (from the binary, which
     /// reads [`ScreenState::look`]); `None`: the placeholder.
     pub preview: Option<Box<Figure>>,
-    /// Lists that change nothing the game draws (no art for them yet):
-    /// not offered.
-    pub hidden: [bool; 4],
     pub error: Option<String>,
     pub busy: bool,
 }
@@ -132,7 +159,7 @@ pub struct ScreenState {
     /// Selected character.
     pub selected: usize,
     pub name: String,
-    pub look: [u8; 4],
+    pub look: base::Look,
     pub new_password: String,
     pub repeat_password: String,
     /// The selection asks for the name again before deleting.
@@ -200,14 +227,14 @@ impl ScreenState {
 
     /// A random look (the "Random" button). `seed` comes from the clock:
     /// the choice is the player's to keep or change, nothing depends on it.
-    pub fn randomize(&mut self, lists: &[LookList; 4], seed: u64) {
+    pub fn randomize(&mut self, lists: &[LookList], seed: u64) {
         let mut x = seed | 1;
-        for (slot, list) in self.look.iter_mut().zip(lists) {
+        for list in lists {
             x ^= x << 13;
             x ^= x >> 7;
             x ^= x << 17;
             let n = list.names.len().max(1) as u64;
-            *slot = u8::try_from(x % n).unwrap_or(0);
+            list.set(&mut self.look, u8::try_from(x % n).unwrap_or(0));
         }
     }
 
@@ -669,7 +696,7 @@ impl ScreenState {
         if f.focus.is_none() {
             *f.focus = Some(CREATE_NAME);
         }
-        let shown = m.hidden.iter().filter(|h| !**h).count() as u32;
+        let shown = u32::try_from(m.lists.len()).unwrap_or(0);
         let r = window(f, 560.0, 6 + shown);
         let (pad, lh) = metrics(f);
         let title = f.tr("ui.create.title");
@@ -700,48 +727,37 @@ impl ScreenState {
             );
         }
         y += lh + pad / 2.0;
-        let keys = [
-            "ui.create.body",
-            "ui.create.skin",
-            "ui.create.hair",
-            "ui.create.hair_color",
-        ];
-        for (i, key) in keys.iter().enumerate() {
-            if m.hidden[i] {
-                continue;
-            }
-            let list = &m.lists[i];
+        for list in &m.lists {
             let n = list.names.len();
-            let label = f.tr(key);
+            let label = list.label.clone();
             let c = f.theme.colors.clone();
-            f.label(
+            f.label_fit(
                 Role::Text,
                 f.theme.sizes.text,
                 (r.x + pad, y + pad),
+                left_w * 0.38 - pad,
                 c.dim_text,
                 &label,
             );
             let bx = r.x + pad + left_w * 0.38;
             let bw = field_h;
             let value_w = left_w * 0.62 - 2.0 * bw - pad;
+            let at = usize::from(list.pick(&self.look));
             if f.button(Rect::new(bx, y, bw, field_h), "<") && n > 0 {
-                self.look[i] = ((usize::from(self.look[i]) + n - 1) % n) as u8;
+                list.set(&mut self.look, ((at + n - 1) % n) as u8);
             }
             if f.button(Rect::new(bx + bw + value_w + pad, y, bw, field_h), ">") && n > 0 {
-                self.look[i] = ((usize::from(self.look[i]) + 1) % n) as u8;
+                list.set(&mut self.look, ((at + 1) % n) as u8);
             }
+            let at = usize::from(list.pick(&self.look));
             let value = Rect::new(bx + bw + pad / 2.0, y, value_w, field_h);
-            if let Some(color) = list.colors.get(usize::from(self.look[i])) {
+            if let Some(color) = list.colors.get(at) {
                 f.painter.rect(
                     Rect::new(value.x, value.y + value.h - f.px(3.0), value.w, f.px(3.0)),
                     *color,
                 );
             }
-            let name = list
-                .names
-                .get(usize::from(self.look[i]))
-                .cloned()
-                .unwrap_or_default();
+            let name = list.names.get(at).cloned().unwrap_or_default();
             f.label_center(Role::Text, f.theme.sizes.text, value, c.text, &name);
             y += field_h + pad / 2.0;
         }
@@ -789,20 +805,22 @@ impl ScreenState {
         status_line(f, r, y, m.busy, m.error.as_deref());
     }
 
-    /// The figure of the look being chosen.
+    /// The figure of the look being chosen, as a placeholder: the first
+    /// part's colour is the skin, the next colour row the hair.
     pub fn figure(&self, m: &CreateModel) -> Figure {
-        let color = |list: &LookList, i: u8| {
-            list.colors
-                .get(usize::from(i))
-                .copied()
-                .unwrap_or([0.5, 0.5, 0.5, 1.0])
-        };
+        let mut tones = m
+            .lists
+            .iter()
+            .filter(|l| l.color)
+            .map(|l| l.colors.get(usize::from(l.pick(&self.look))).copied());
+        let skin = tones.next().flatten().unwrap_or([0.5, 0.5, 0.5, 1.0]);
+        let hair = tones.next().flatten();
         Figure {
             layers: Vec::new(),
-            body: color(&m.lists[0], self.look[0]),
-            skin: color(&m.lists[1], self.look[1]),
-            hair: Some(color(&m.lists[3], self.look[3])),
-            broad: self.look[0] % 2 == 1,
+            body: PLACEHOLDER_BODY,
+            skin,
+            hair,
+            broad: self.look.part(0).option % 2 == 1,
         }
     }
 

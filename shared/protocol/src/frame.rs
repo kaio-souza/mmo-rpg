@@ -166,11 +166,11 @@ mod tests {
             equipment: (3, 0, 0),
             light: 0,
             level: 12,
-            look: base::Look {
-                body: 1,
-                skin: 5,
-                hair_style: 7,
-                hair_color: 9,
+            look: {
+                let mut look = base::Look::default();
+                look.parts[0] = base::LookPart { option: 1, color: 5 };
+                look.parts[1] = base::LookPart { option: 7, color: 9 };
+                look
             },
         }
     }
@@ -357,17 +357,19 @@ mod tests {
                 text: base::ChatText::try_from("olá").unwrap(),
             },
             ServerMsg::Appearances(crate::AppearanceInfo {
-                lists: [
-                    vec![crate::LookOptionInfo {
-                        name: TextId::new(1),
-                        color: 0xc08060,
+                parts: vec![crate::PartInfo {
+                    name: TextId::new(1),
+                    options: vec![crate::PartOptionInfo {
+                        name: TextId::new(2),
                         sprite: "body_a".into(),
-                        clothes: String::new(),
                     }],
-                    vec![],
-                    vec![],
-                    vec![],
-                ],
+                    palette: Some(TextId::new(3)),
+                    colors: vec![crate::ColorInfo {
+                        name: TextId::new(4),
+                        color: 0xc08060,
+                    }],
+                    offered: true,
+                }],
             }),
             ServerMsg::QueuePosition {
                 position: 12,

@@ -26,4 +26,8 @@
     "appearance.hair_color.white": "Putih",
     "appearance.hair_color.blue": "Biru",
     "appearance.hair_color.green": "Hijau",
+    "appearance.part.body": "Postur",
+    "appearance.part.hair_style": "Rambut",
+    "appearance.palette.skin": "Warna kulit",
+    "appearance.palette.hair_color": "Warna rambut",
 }

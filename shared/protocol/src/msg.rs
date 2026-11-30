@@ -636,24 +636,40 @@ pub enum QuestMarker {
     Ready,
 }
 
-/// One option of a creation list: name, tone (`0xRRGGBB`) and, for
-/// bodies and hairstyles, the sprites of its layers by name (`a-z0-9_`;
-/// empty: none). Names, not sprite numbers: the creation screen draws them
-/// before `Definitions` (which numbers the sprites) arrives.
+/// One option of a look part (protocol 36): its name and the sprite of
+/// its layer by name (`a-z0-9_`; empty: draws nothing). Names, not sprite
+/// numbers: the creation screen draws them before `Definitions` (which
+/// numbers the sprites) arrives.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LookOptionInfo {
+pub struct PartOptionInfo {
     pub name: TextId,
-    pub color: u32,
-    /// The layer, tinted by `color` of the skin (body) or hair color (hairstyle).
     pub sprite: String,
-    /// Bodies: clothes over the body, not tinted.
-    pub clothes: String,
 }
 
-/// The four lists in `Look` field order: body, skin, hairstyle, hair color.
+/// One colour of a part's palette (protocol 36), `0xRRGGBB`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ColorInfo {
+    pub name: TextId,
+    pub color: u32,
+}
+
+/// One part of a look, drawn over the parts before it (protocol 36).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PartInfo {
+    pub name: TextId,
+    pub options: Vec<PartOptionInfo>,
+    /// The palette's name; `None`: drawn as it is, `colors` empty.
+    pub palette: Option<TextId>,
+    pub colors: Vec<ColorInfo>,
+    /// Chosen at creation.
+    pub offered: bool,
+}
+
+/// The parts of a look in drawing order, bottom first; `Look::parts`
+/// holds positions in them (protocol 36).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppearanceInfo {
-    pub lists: [Vec<LookOptionInfo>; 4],
+    pub parts: Vec<PartInfo>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

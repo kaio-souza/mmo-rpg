@@ -26,4 +26,8 @@
     "appearance.hair_color.white": "Branco",
     "appearance.hair_color.blue": "Azul",
     "appearance.hair_color.green": "Verde",
+    "appearance.part.body": "Porte",
+    "appearance.part.hair_style": "Cabelo",
+    "appearance.palette.skin": "Pele",
+    "appearance.palette.hair_color": "Cor do cabelo",
 }

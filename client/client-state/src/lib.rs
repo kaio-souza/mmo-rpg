@@ -1433,12 +1433,7 @@ mod dialogue_tests {
             },
             0.0,
         );
-        w.apply(
-            ServerMsg::Appearances(AppearanceInfo {
-                lists: [vec![], vec![], vec![], vec![]],
-            }),
-            0.0,
-        );
+        w.apply(ServerMsg::Appearances(AppearanceInfo { parts: vec![] }), 0.0);
         w.apply(
             ServerMsg::Error {
                 code: ErrorCode::Muted,
@@ -1451,9 +1446,9 @@ mod dialogue_tests {
         assert!(w.take_chat().is_empty());
         assert_eq!(w.take_error(), Some((ErrorCode::Muted, vec![Arg::Int(30)])));
         let mut e = super::tests::ent(5, 0, 0);
-        e.look.hair_color = 3;
+        e.look.parts[1].color = 3;
         w.apply(ServerMsg::Snapshot { entities: vec![e] }, 0.0);
-        assert_eq!(w.entity(EntityId::new(5)).unwrap().look.hair_color, 3);
+        assert_eq!(w.entity(EntityId::new(5)).unwrap().look.parts[1].color, 3);
     }
 
     fn quest(name: u32, state: QuestState, objectives: Vec<ObjectiveView>) -> QuestEntry {

@@ -178,8 +178,8 @@ fn strip_row(d: base::Direction) -> u8 {
 }
 
 /// What an entity is drawn with, bottom first: `[sprite, tint]` pairs
-/// (`tint`: `#rrggbb` or null). A player is body, clothes and hair tinted
-/// by skin and hair colour, as in the client; the others one sprite.
+/// (`tint`: `#rrggbb` or null). A player is its look's parts in their
+/// colours, as in the client; the others one sprite.
 fn layers(r: &replay::Replay, player: bool, appearance: u16, look: base::Look) -> Value {
     let cat = &r.zone().content().catalog;
     let hex = |c: u32| format!("#{c:06x}");
@@ -192,25 +192,11 @@ fn layers(r: &replay::Replay, player: bool, appearance: u16, look: base::Look) -
             None => json!([]),
         };
     }
-    let lists = &cat.appearance().lists;
-    let pick = |i: usize, at: u8| {
-        lists
-            .get(i)
-            .and_then(|l| l.get(usize::from(at)).or_else(|| l.first()))
-    };
-    let skin = pick(1, look.skin).map(|o| hex(o.color));
-    let hair = pick(3, look.hair_color).map(|o| hex(o.color));
-    let body = pick(0, look.body);
-    let mut out = Vec::new();
-    match body.filter(|b| !b.sprite.is_empty()) {
-        Some(b) => out.push(json!([b.sprite, skin])),
-        None => out.push(json!(["player", skin])),
-    }
-    if let Some(c) = body.map(|b| &b.clothes).filter(|c| !c.is_empty()) {
-        out.push(json!([c, null]));
-    }
-    if let Some(h) = pick(2, look.hair_style).filter(|o| !o.sprite.is_empty()) {
-        out.push(json!([h.sprite, hair]));
-    }
+    let out = cat
+        .appearance()
+        .layers(look)
+        .into_iter()
+        .map(|(sprite, tone)| json!([sprite, tone.map(hex)]))
+        .collect();
     Value::Array(out)
 }

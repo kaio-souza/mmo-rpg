@@ -26,4 +26,8 @@
     "appearance.hair_color.white": "Blanco",
     "appearance.hair_color.blue": "Azul",
     "appearance.hair_color.green": "Verde",
+    "appearance.part.body": "Complexión",
+    "appearance.part.hair_style": "Peinado",
+    "appearance.palette.skin": "Piel",
+    "appearance.palette.hair_color": "Color de pelo",
 }

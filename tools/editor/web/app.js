@@ -201,6 +201,7 @@ async function boot() {
       else if (S.view === "langs" && langsDirty()) saveLangs();
       else if (S.view === "sounds" && soundsDirty()) saveSounds();
       else if (S.view === "effects" && effectsDirty()) saveEffects();
+      else if (S.view === "character" && characterDirty()) saveCharacter();
       else if (S.view === "game" && gameDirty()) saveGame();
       else if (S.view === "theme" && themeDirty()) saveTheme();
     }
@@ -407,6 +408,7 @@ function draw() {
   else if (S.view === "langs") { drawLangsSide(); drawLangs(); }
   else if (S.view === "sounds") { drawSoundsSide(); drawSounds(); }
   else if (S.view === "effects") { drawEffectsSide(); drawEffects(); }
+  else if (S.view === "character") { drawCharacterSide(); drawCharacter(); }
   else if (S.view === "game") { drawGameSide(); drawGame(); }
   else if (S.view === "theme") { drawThemeSide(); drawTheme(); }
   else if (S.view === "economy") { drawEconomySide(); drawEconomy(); }
@@ -467,6 +469,7 @@ function drawRail() {
   const tools = el("nav", { class: "rail-nav" },
     railBtn("image", t("editor.art"), S.view === "art", () => go("art")),
     railBtn("tiles", t("editor.looks"), S.view === "looks", () => go("looks")),
+    railBtn("npc", t("editor.character"), S.view === "character", () => go("character")),
     railBtn("sound", t("editor.sounds"), S.view === "sounds", () => go("sounds")),
     railBtn("sparkle", t("editor.effects"), S.view === "effects", () => go("effects")),
     railBtn("globe", t("editor.texts"), S.view === "texts", () => go("texts"),
@@ -509,6 +512,7 @@ async function go(view) {
   if (view === "langs") await loadLangs();
   if (view === "sounds") await loadSounds();
   if (view === "effects") await loadEffects();
+  if (view === "character") await loadCharacter();
   if (view === "game") await loadGame();
   if (view === "theme") await loadTheme();
   if (view === "economy" || view === "moderation") await loadAdmin(view);
@@ -778,6 +782,7 @@ function dirty() {
   if (S.view === "langs") return langsDirty();
   if (S.view === "sounds") return soundsDirty();
   if (S.view === "effects") return effectsDirty();
+  if (S.view === "character") return characterDirty();
   if (S.view === "game") return gameDirty();
   if (S.view === "theme") return themeDirty();
   return !!S.sel && (S.isNew || snap() !== S.original || Object.keys(S.pendingTexts).length > 0);

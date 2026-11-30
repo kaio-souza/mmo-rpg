@@ -314,10 +314,7 @@ impl Zone {
                 equipment,
                 light,
                 level,
-                look: {
-                    let [a, b, c, d] = &p.sheet.look;
-                    cat.appearance().look_of([a, b, c, d])
-                },
+                look: cat.appearance().look_of(&p.sheet.look),
             });
         }
         if let Ok(n) = self.world.get::<&NpcComp>(h) {

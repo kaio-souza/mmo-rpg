@@ -26,4 +26,8 @@
     "appearance.hair_color.white": "白",
     "appearance.hair_color.blue": "青",
     "appearance.hair_color.green": "緑",
+    "appearance.part.body": "体型",
+    "appearance.part.hair_style": "髪型",
+    "appearance.palette.skin": "肌色",
+    "appearance.palette.hair_color": "髪色",
 }

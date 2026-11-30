@@ -36,15 +36,32 @@ impl Resource {
     pub const ALL: [Resource; 3] = [Resource::Hp, Resource::Mp, Resource::Vigor];
 }
 
-/// What a player chose at character creation:
-/// dense positions in the lists of `content/appearance/appearance.ron`.
-/// Saves name the options by text id; only the wire and the client use
-/// these numbers. A position past the end of its list draws the first option.
+/// Most parts a look has (`content/appearance/appearance.ron`).
+pub const MAX_LOOK_PARTS: usize = 8;
+
+/// One part of a look: the option and the colour of its palette, as dense
+/// positions in the part's lists.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct LookPart {
+    pub option: u8,
+    pub color: u8,
+}
+
+/// What a player chose at character creation: one [`LookPart`] per part of
+/// `content/appearance/appearance.ron`, in its order; parts past the
+/// game's own are zero. Saves name the options by text id; only the wire
+/// and the client use these numbers. A position past the end of its list
+/// draws the first one.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Look {
-    pub body: u8,
-    pub skin: u8,
-    pub hair_style: u8,
-    pub hair_color: u8,
+    pub parts: [LookPart; MAX_LOOK_PARTS],
+}
+
+impl Look {
+    /// The part at `i` (zero past the end).
+    pub fn part(&self, i: usize) -> LookPart {
+        self.parts.get(i).copied().unwrap_or_default()
+    }
 }

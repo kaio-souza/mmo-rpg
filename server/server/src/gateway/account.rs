@@ -230,7 +230,7 @@ impl Gateway {
         c: ConnectionId,
         account: AccountId,
         name: CharacterName,
-        look: [String; 4],
+        look: defs::SavedLook,
     ) {
         let (repo, done) = (self.repo.clone(), self.done_tx.clone());
         tokio::spawn(async move {
@@ -332,14 +332,11 @@ impl Gateway {
     pub(super) fn summaries(&self, rows: Vec<CharacterRow>) -> Vec<CharacterSummary> {
         let a = &self.cfg.content.appearance;
         rows.into_iter()
-            .map(|r| {
-                let [b, s, h, k] = &r.look;
-                CharacterSummary {
-                    id: r.id,
-                    name: r.name,
-                    level: r.level,
-                    look: a.look_of([b, s, h, k]),
-                }
+            .map(|r| CharacterSummary {
+                id: r.id,
+                name: r.name,
+                level: r.level,
+                look: a.look_of(&r.look),
             })
             .collect()
     }
@@ -536,7 +533,7 @@ impl Gateway {
 }
 
 /// Sheet of a new character with the look chosen at creation.
-pub(super) fn new_sheet(look: [String; 4]) -> SavedSheet {
+pub(super) fn new_sheet(look: defs::SavedLook) -> SavedSheet {
     SavedSheet {
         look,
         ..SavedSheet::default()
@@ -544,20 +541,24 @@ pub(super) fn new_sheet(look: [String; 4]) -> SavedSheet {
 }
 
 /// `DevLogin` has no creation screen: the look comes from the name.
-pub(super) fn dev_look(lists: &defs::AppearanceDef, name: &CharacterName) -> [String; 4] {
+pub(super) fn dev_look(lists: &defs::AppearanceDef, name: &CharacterName) -> defs::SavedLook {
     let mut h = Fnv64::new();
     h.write_str(&name.to_ascii_lowercase());
     let n = h.finish();
-    let pick = |list: &[defs::LookOption], shift: u32| {
-        let len = list.len().max(1) as u64;
-        u8::try_from((n >> shift) % len).unwrap_or(0)
-    };
-    let look = Look {
-        body: pick(lists.bodies(), 0),
-        skin: pick(lists.skins(), 8),
-        hair_style: pick(lists.hair_styles(), 16),
-        hair_color: pick(lists.hair_colors(), 24),
-    };
+    let mut look = Look::default();
+    for (i, (part, slot)) in lists.parts.iter().zip(look.parts.iter_mut()).enumerate() {
+        if !part.offered {
+            continue;
+        }
+        let pick = |len: usize, shift: usize| {
+            let len = len.max(1) as u64;
+            u8::try_from(n.rotate_right((16 * i + shift) as u32) % len).unwrap_or(0)
+        };
+        *slot = base::LookPart {
+            option: pick(part.options.len(), 0),
+            color: pick(lists.colors(i).len(), 8),
+        };
+    }
     lists.ids_of(look).unwrap_or_default()
 }
 

@@ -684,10 +684,13 @@ async fn phase5_lookups_mutes_and_chat_reports() {
         .await
         .unwrap();
     let mut s = sheet(0);
-    s.look = ["body_b".into(), "skin_2".into(), "bald".into(), "red".into()];
+    s.look = vec![
+        ("body".into(), "body_b".into(), "skin_2".into()),
+        ("hair_style".into(), "bald".into(), "red".into()),
+    ];
     let id = r.create_character(acc, &name("Kai"), 5, &s, 1).await.unwrap();
     let list = r.characters(acc).await.unwrap();
-    assert_eq!((list[0].level, list[0].look[2].as_str()), (1, "bald"));
+    assert_eq!((list[0].level, list[0].look[1].1.as_str()), (1, "bald"));
     assert_eq!(
         r.character_by_name(&name("KAI")).await.unwrap(),
         Some((id, acc, "kai".to_owned()))

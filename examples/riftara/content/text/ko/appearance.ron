@@ -26,4 +26,8 @@
     "appearance.hair_color.white": "흰색",
     "appearance.hair_color.blue": "파랑",
     "appearance.hair_color.green": "초록",
+    "appearance.part.body": "체형",
+    "appearance.part.hair_style": "머리 모양",
+    "appearance.palette.skin": "피부",
+    "appearance.palette.hair_color": "머리 색",
 }

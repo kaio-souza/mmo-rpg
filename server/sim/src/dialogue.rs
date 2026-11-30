@@ -174,12 +174,15 @@ impl Zone {
         let mut taught = Vec::new();
         let mut teleport = None;
         let mut karma = 0i32;
-        // A barber: `(look slot, option id)`, set once the rest succeeded.
-        let mut looks: Vec<(usize, String)> = Vec::new();
+        // A barber or a tailor: `(part, option, colour)`, set once the
+        // rest succeeded.
+        let mut looks: Vec<(String, Option<String>, Option<String>)> = Vec::new();
         for effect in &chosen.effects {
             match effect {
-                Effect::SetHairStyle(id) => looks.push((2, id.clone())),
-                Effect::SetHairColor(id) => looks.push((3, id.clone())),
+                Effect::SetHairStyle(id) => looks.push((defs::HAIR_PART.into(), Some(id.clone()), None)),
+                Effect::SetHairColor(id) => looks.push((defs::HAIR_PART.into(), None, Some(id.clone()))),
+                Effect::SetPart(part, id) => looks.push((part.clone(), Some(id.clone()), None)),
+                Effect::SetPartColor(part, id) => looks.push((part.clone(), None, Some(id.clone()))),
                 Effect::Karma(d) => karma = karma.saturating_add(*d),
                 Effect::LearnTechnique(t) => taught.push(*t),
                 Effect::Teleport(p) => teleport = Some(*p),
@@ -209,10 +212,9 @@ impl Zone {
         if karma != 0 {
             p.growth.sheet.change_karma(karma);
         }
-        for (slot, id) in looks {
-            if let Some(l) = p.sheet.look.get_mut(slot) {
-                *l = id;
-            }
+        for (part, option, color) in looks {
+            cat.appearance()
+                .set(&mut p.sheet.look, &part, option.as_deref(), color.as_deref());
         }
         for t in taught {
             if progression::learn_technique(&mut p.growth.sheet, t).is_some() {
@@ -277,7 +279,9 @@ impl Zone {
             | Effect::Teleport(_)
             | Effect::Karma(_)
             | Effect::SetHairStyle(_)
-            | Effect::SetHairColor(_) => {}
+            | Effect::SetHairColor(_)
+            | Effect::SetPart(..)
+            | Effect::SetPartColor(..) => {}
             Effect::StartQuest(q) => data.start(cat, *q, self.now_unix).map_err(fail)?,
             Effect::CompleteQuest(q) => data.complete(cat, *q, self.now_unix).map_err(fail)?,
             Effect::Affinity(d) => data.change_affinity(npc, *d),

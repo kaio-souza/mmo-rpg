@@ -26,7 +26,7 @@ A local web page (`http://127.0.0.1:7878`, local only; the version for a publish
 | Map | painted from above with each tile's own picture laid flat; brush (sizes, scatter density), bucket (Shift: every such tile), rectangle (filled or outline), line, eyedropper (Alt + click), tiles on 1–9; NPCs, monsters, nodes, regions, spawn; undo; space or middle button pans; a live isometric preview by the cursor and a full **As in the game** view (Tab) drawn like the replays; a world view to place zones side by side, with the seam band |
 | Dialogue | a map of steps, conditions and effects written as sentences, a clickable preview |
 | Texts | key × language table with "missing" marks; **Languages** manages `locales.ron` |
-| Graphics, Floors and scenery | sprites and icons with previews, PNG upload, `tiles.ron` and `sprites.ron` |
+| Graphics, Floors and scenery, Character | sprites and icons with previews, PNG upload, `tiles.ron` and `sprites.ron`; the parts and palettes of a look (`appearance.ron`) with a layered preview |
 | Theme, Sounds, Effects, Game | interface theme; sound files and bindings; particle bursts for events and techniques, with a preview; game name, icon and login background |
 | Play, New game | buttons at the top of the left bar: **Play** runs `mmo play` on this game (off while its window is open; a failed start shows its last lines); **New game** asks a folder name, runs `mmo new` beside this game's folder and opens an editor on the new game in a new tab |
 | Economy, Moderation, Replays | the `admin` reports and actions with buttons; a recorded zone seen from above with a timeline |

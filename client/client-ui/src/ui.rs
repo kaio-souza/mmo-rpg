@@ -69,7 +69,7 @@ pub enum UiAction {
     OpenCreate,
     Create {
         name: String,
-        look: [u8; 4],
+        look: base::Look,
     },
     BackToSelect,
     /// Deletes the character at `index`; `name` typed to confirm.

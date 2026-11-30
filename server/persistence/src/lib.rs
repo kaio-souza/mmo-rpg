@@ -239,7 +239,8 @@ pub struct CharacterRow {
     pub name: CharacterName,
     /// From the sheet, for the selection screen (phase 5).
     pub level: u8,
-    pub look: [String; 4],
+    /// `(part, option, colour)` by text id, as [`SavedSheet::look`].
+    pub look: Vec<(String, String, String)>,
 }
 
 /// A chat line kept with a report. Chat text has no control characters,

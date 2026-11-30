@@ -26,4 +26,8 @@
     "appearance.hair_color.white": "Bianchi",
     "appearance.hair_color.blue": "Blu",
     "appearance.hair_color.green": "Verdi",
+    "appearance.part.body": "Corporatura",
+    "appearance.part.hair_style": "Capelli",
+    "appearance.palette.skin": "Pelle",
+    "appearance.palette.hair_color": "Colore capelli",
 }

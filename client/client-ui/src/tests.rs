@@ -387,7 +387,7 @@ fn ime_composition_and_commit_in_a_field() {
         out.actions,
         vec![UiAction::Create {
             name: "Kai".into(),
-            look: [0; 4]
+            look: base::Look::default()
         }]
     );
 }
@@ -423,14 +423,21 @@ fn select_queue_and_random_look() {
         },
     );
     assert!(out.actions.is_empty());
-    let lists: [LookList; 4] = std::array::from_fn(|n| LookList {
-        names: vec!["x".into(); n + 2],
-        colors: vec![[0.0; 4]; n + 2],
-    });
+    let lists: Vec<LookList> = (0..4)
+        .map(|n| LookList {
+            part: n / 2,
+            color: n % 2 == 1,
+            names: vec!["x".into(); n + 2],
+            colors: vec![[0.0; 4]; n + 2],
+            ..LookList::default()
+        })
+        .collect();
     for seed in 0..50 {
         u.screens.randomize(&lists, seed);
-        for (n, v) in u.screens.look.iter().enumerate() {
-            assert!(usize::from(*v) < n + 2);
+        for (n, l) in lists.iter().enumerate() {
+            let p = u.screens.look.part(l.part);
+            let v = if l.color { p.color } else { p.option };
+            assert!(usize::from(v) < n + 2);
         }
     }
 }
@@ -1293,10 +1300,15 @@ fn grouped_numbers() {
 
 #[test]
 fn the_creator_shows_the_game_figure_and_only_lists_that_change_it() {
-    let lists: [LookList; 4] = std::array::from_fn(|_| LookList {
-        names: vec!["a".into(), "b".into()],
-        colors: vec![[1.0; 4], [0.5, 0.5, 0.5, 1.0]],
-    });
+    let lists: Vec<LookList> = (0..4)
+        .map(|n| LookList {
+            part: n / 2,
+            color: n % 2 == 1,
+            label: "part".into(),
+            names: vec!["a".into(), "b".into()],
+            colors: vec![[1.0; 4], [0.5, 0.5, 0.5, 1.0]],
+        })
+        .collect();
     // Sheet coordinates of images are shifted by 2 in `u`.
     let layer = FigureLayer {
         sprite: SheetSprite {
@@ -1312,23 +1324,22 @@ fn the_creator_shows_the_game_figure_and_only_lists_that_change_it() {
         hair: None,
         broad: false,
     };
-    let draw = |hidden: [bool; 4], preview: Option<Box<Figure>>| {
+    let draw = |rows: usize, preview: Option<Box<Figure>>| {
         let mut u = ui(Locale::EN);
         u.screen(
             &quiet(),
             &Screen::Create(CreateModel {
-                lists: lists.clone(),
+                lists: lists[..rows].to_vec(),
                 preview,
-                hidden,
                 ..CreateModel::default()
             }),
         );
         u.vertices().to_vec()
     };
     let image = |v: &[Vertex]| v.iter().any(|v| v.uv[0] >= 2.0);
-    assert!(image(&draw([false; 4], Some(Box::new(preview)))));
-    assert!(!image(&draw([false; 4], None)), "the placeholder is flat shapes");
-    let all = draw([false; 4], None).len();
-    let skins_only = draw([true, false, true, true], None).len();
+    assert!(image(&draw(4, Some(Box::new(preview)))));
+    assert!(!image(&draw(4, None)), "the placeholder is flat shapes");
+    let all = draw(4, None).len();
+    let skins_only = draw(1, None).len();
     assert!(skins_only < all, "{skins_only} < {all}");
 }

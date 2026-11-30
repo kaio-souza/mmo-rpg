@@ -36,7 +36,10 @@ mod sound;
 mod tame;
 mod zone;
 
-pub use appearance::{AppearanceDef, LOOK_LISTS, LookOption, MAX_LOOK_OPTIONS, look_name_key};
+pub use appearance::{
+    AppearanceDef, LookPartDef, MAX_LOOK_OPTIONS, Palette, PaletteColor, PartOption, SavedLook,
+    look_name_key, look_palette_key, look_part_key,
+};
 pub use assets::AssetNames;
 pub use catalog::{Catalog, ContentProblem, ValidatedCatalog};
 pub use craft::{
@@ -71,7 +74,7 @@ pub use progress::{
 };
 pub use quest::{MAX_OBJECTIVES, Objective, QuestDef, Rank, Reward, quest_desc_key, quest_name_key};
 pub use rank::{MAX_RANKING_SIZE, RankBy, RankingDef, ranking_name_key};
-pub use rules::{AFFINITY_MAX, Condition, Effect, KARMA_MAX, MAX_EFFECTS, QuestStatus};
+pub use rules::{AFFINITY_MAX, Condition, Effect, HAIR_PART, KARMA_MAX, MAX_EFFECTS, QuestStatus};
 pub use social::{
     BountyRules, ChatRules, FameCounter, FameRules, FriendRules, GuildRules, MAX_ATTACHMENTS, MAX_FRIENDS,
     MAX_GUILD_NAME, MAX_GUILD_TAG, MailRules, MarketRules, MarriageRules, MentorRules, PartyLoot, PartyRules,

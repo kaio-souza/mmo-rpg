@@ -181,6 +181,15 @@ fn router(app: Shared) -> Router {
             }),
         )
         .route(
+            "/character.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/character.js"),
+                )
+            }),
+        )
+        .route(
             "/effects.js",
             get(|| async {
                 (

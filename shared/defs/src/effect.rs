@@ -293,7 +293,11 @@ mod tests {
 
     #[test]
     fn the_shipped_files_are_good() {
-        for game in ["../../templates/new-game", "../../examples/riftara"] {
+        for game in [
+            "../../templates/new-game",
+            "../../examples/riftara",
+            "../../examples/everyday-system",
+        ] {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join(game)
                 .join("assets/effects.ron");

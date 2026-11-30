@@ -95,22 +95,27 @@ The whole server hears at 25, 50 and 75 % and when it is reached; then it is don
 
 ## Appearance
 
-`appearance/appearance.ron` lists bodies, skins, hair styles and hair colours offered at character creation, each with an id and a colour; names are text keys `appearance.<list>.<id>`. Append only: saved characters name these ids.
-
-A character is drawn in layers, bottom first, from sprites in `assets/sprites/creatures/`:
-
-| Layer | Field | Tinted by |
-|---|---|---|
-| body | `sprite` on a body | the skin's colour |
-| clothes | `clothes` on a body | nothing: drawn as it is |
-| hair | `sprite` on a hair style | the hair colour's colour |
+`appearance/appearance.ron` lists the **parts** of a look in drawing order, bottom first, and the **palettes** that tint them ([character parts](../character-parts.md), [D87](../decisions.md)). Edit it on the editor's **Character** screen. Append only: saved characters name these ids.
 
 ```ron
-bodies: [(id: "body_a", color: "#5b6b8c", sprite: "body_a", clothes: "clothes_a")],
-hair_styles: [(id: "short", sprite: "hair_short"), (id: "bald")],
+parts: [
+    (id: "body", palette: "skin", options: [(id: "body_a", sprite: "body_a"), (id: "body_b")]),
+    (id: "clothes", options: [(id: "clothes_a", sprite: "clothes_a")]),
+    (id: "hair_style", palette: "hair_color", options: [(id: "short", sprite: "hair_short"), (id: "bald")]),
+],
+palettes: [
+    (id: "skin", colors: [(id: "skin_1", color: "#f6d7c3")]),
+    (id: "hair_color", colors: [(id: "black", color: "#1b1b1f")]),
+],
 ```
 
-A tinted layer is drawn in light greys, so the colour shows true ([assets](../assets.md)). A body without `sprite` is drawn as the `player` sprite: in the skin colour when no body has a sprite (a placeholder figure), else as drawn, since a finished character tinted whole would recolour its clothes and hair; a hair style without one draws no hair (bald). Skins and hair colours have no sprite. The creation screen previews exactly these layers and offers only the lists that change them: bodies when one has a sprite, hair styles and colours when a hair style has one.
+| Field | Means |
+|---|---|
+| `parts` | 1 to 8 layers; each has an `id`, `options` (1 to 64, each an `id` and a `sprite` from `assets/sprites/creatures/`), an optional `palette` and `offered` (default `true`; `false` keeps the first option until a dialogue changes it) |
+| `palettes` | colours a part may take, each an `id` and a `#rrggbb` ([D44](../decisions.md)) |
+| names | text keys `appearance.part.<part>`, `appearance.<part>.<option>`, `appearance.palette.<palette>`, `appearance.<palette>.<colour>`; a palette and a part may not share an id |
+
+A tinted part is drawn in light greys, so the colour shows true ([assets](../assets.md)); a part without a palette is drawn as it is. An option without a `sprite` draws nothing (bald). When the first part's option has no sprite, the `player` sprite stands in: in the part's colour when no option of that part has art (a placeholder figure), else as drawn. The creation screen previews exactly these layers and offers only what changes them: a part's options when one has a sprite, its palette when the part is drawn (or is the first). Dialogues change a look with `SetPart("<part>", "<option>")` and `SetPartColor("<part>", "<colour>")`; `SetHairStyle` and `SetHairColor` change the part `hair_style`.
 
 ## Formulas
 

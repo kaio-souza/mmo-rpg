@@ -976,11 +976,10 @@ impl Catalog {
             .chain(nodes.iter().map(|n| (format!("nodes/{}.ron", n.id), &n.sprite)))
             .chain(
                 appearance
-                    .lists
+                    .parts
                     .iter()
-                    .flatten()
-                    .flat_map(|o| [&o.sprite, &o.clothes])
-                    .map(|s| ("appearance/appearance.ron".to_owned(), s)),
+                    .flat_map(|p| &p.options)
+                    .map(|o| ("appearance/appearance.ron".to_owned(), &o.sprite)),
             );
         for (path, name) in used_sprites {
             if name.is_empty() {

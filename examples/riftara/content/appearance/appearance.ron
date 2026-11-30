@@ -1,40 +1,46 @@
-// Character creation choices (phase 5). Append
-// only: saved characters name these ids. `color` is the palette tone (skin,
-// hair) and, until the sprites of phase 6, the placeholder figure's color.
-// Names: appearance.<list>.<id> in content/text/<locale>/appearance.ron.
+// A character's look: parts drawn in order, bottom first, each with its
+// options and, if tinted, a palette (light grey art takes the colour).
+// Append only: saved characters name these ids. No option has a sprite
+// yet: the game draws its `player` sprite in the skin colour.
+// Names: appearance.part.<part>, appearance.<part>.<option>,
+// appearance.palette.<palette>, appearance.<palette>.<colour>.
 (
-    bodies: [
-        (id: "body_a", color: "#5b6b8c"),
-        (id: "body_b", color: "#6b5b8c"),
+    parts: [
+        (id: "body", palette: "skin", options: [
+            (id: "body_a"),
+            (id: "body_b"),
+        ]),
+        (id: "hair_style", palette: "hair_color", options: [
+            (id: "short"),
+            (id: "long"),
+            (id: "ponytail"),
+            (id: "braid"),
+            (id: "curly"),
+            (id: "spiky"),
+            (id: "topknot"),
+            (id: "bald"),
+        ]),
     ],
-    skins: [
-        (id: "skin_1", color: "#f6d7c3"),
-        (id: "skin_2", color: "#e8b996"),
-        (id: "skin_3", color: "#c99471"),
-        (id: "skin_4", color: "#a8724f"),
-        (id: "skin_5", color: "#7d5038"),
-        (id: "skin_6", color: "#4f3224"),
-    ],
-    hair_styles: [
-        (id: "short"),
-        (id: "long"),
-        (id: "ponytail"),
-        (id: "braid"),
-        (id: "curly"),
-        (id: "spiky"),
-        (id: "topknot"),
-        (id: "bald"),
-    ],
-    hair_colors: [
-        (id: "black", color: "#1b1b1f"),
-        (id: "dark_brown", color: "#3b2619"),
-        (id: "chestnut", color: "#6e3f22"),
-        (id: "blonde", color: "#d9b46a"),
-        (id: "red", color: "#a8371f"),
-        (id: "auburn", color: "#7c2f24"),
-        (id: "gray", color: "#8d8d8d"),
-        (id: "white", color: "#e9e9e9"),
-        (id: "blue", color: "#2f5fb8"),
-        (id: "green", color: "#3a8a4a"),
+    palettes: [
+        (id: "skin", colors: [
+            (id: "skin_1", color: "#f6d7c3"),
+            (id: "skin_2", color: "#e8b996"),
+            (id: "skin_3", color: "#c99471"),
+            (id: "skin_4", color: "#a8724f"),
+            (id: "skin_5", color: "#7d5038"),
+            (id: "skin_6", color: "#4f3224"),
+        ]),
+        (id: "hair_color", colors: [
+            (id: "black", color: "#1b1b1f"),
+            (id: "dark_brown", color: "#3b2619"),
+            (id: "chestnut", color: "#6e3f22"),
+            (id: "blonde", color: "#d9b46a"),
+            (id: "red", color: "#a8371f"),
+            (id: "auburn", color: "#7c2f24"),
+            (id: "gray", color: "#8d8d8d"),
+            (id: "white", color: "#e9e9e9"),
+            (id: "blue", color: "#2f5fb8"),
+            (id: "green", color: "#3a8a4a"),
+        ]),
     ],
 )

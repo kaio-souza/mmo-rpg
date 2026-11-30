@@ -8,14 +8,15 @@ use crate::RepoError;
 use serde::{Deserialize, Serialize};
 
 /// Version written by this build.
-pub const SHEET_VERSION: u16 = 12;
+pub const SHEET_VERSION: u16 = 13;
 
 /// The current sheet. Name and position live in columns, not here.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct SavedSheet {
-    /// Look by text id of `content/appearance/` (v4): body, skin,
-    /// hairstyle, hair color. Empty ids (older sheets) are the first option.
-    pub look: [String; 4],
+    /// Look by text id of `content/appearance/` (v13): `(part, option,
+    /// colour)`, the colour empty for a part without a palette. A part not
+    /// here (older sheets, parts added later) is its first option.
+    pub look: Vec<(String, String, String)>,
     /// Copper.
     pub coins: u64,
     /// One entry per backpack slot.
@@ -232,6 +233,48 @@ struct SheetV12 {
     names: Vec<(u8, String)>,
 }
 
+/// Version 13: the look by part ([character parts](../../../docs/character-parts.md)).
+/// The four fields of v4 become the parts `body` (body, skin) and
+/// `hair_style` (hairstyle, hair colour) when read. Frozen.
+#[derive(Serialize, Deserialize)]
+struct SheetV13 {
+    v12: SheetV12,
+    look: Vec<(String, String, String)>,
+}
+
+impl From<SheetV13> for SavedSheet {
+    fn from(v: SheetV13) -> Self {
+        SavedSheet {
+            look: v.look,
+            ..SavedSheet::from(v.v12)
+        }
+    }
+}
+
+/// The v4 look as parts: `body` and `hair_style`; empty ids (sheets older
+/// than v4) leave the part out.
+fn parts_of_v4(look: [String; 4]) -> Vec<(String, String, String)> {
+    let [body, skin, style, color] = look;
+    [("body", body, skin), ("hair_style", style, color)]
+        .into_iter()
+        .filter(|(_, option, _)| !option.is_empty())
+        .map(|(part, option, color)| (part.to_owned(), option, color))
+        .collect()
+}
+
+/// The parts `body` and `hair_style` as the v4 fields, for older readers.
+fn v4_of_parts(parts: &[(String, String, String)]) -> [String; 4] {
+    let find = |part: &str| {
+        parts
+            .iter()
+            .find(|(p, _, _)| p == part)
+            .map(|(_, o, c)| (o.clone(), c.clone()))
+            .unwrap_or_default()
+    };
+    let ((body, skin), (style, color)) = (find("body"), find("hair_style"));
+    [body, skin, style, color]
+}
+
 impl From<SheetV12> for SavedSheet {
     fn from(v: SheetV12) -> Self {
         let mut s = SavedSheet::from(v.v11);
@@ -345,7 +388,7 @@ struct SheetV4 {
 impl From<SheetV4> for SavedSheet {
     fn from(v: SheetV4) -> Self {
         SavedSheet {
-            look: v.look,
+            look: parts_of_v4(v.look),
             ..SavedSheet::from(v.v3)
         }
     }
@@ -479,7 +522,7 @@ pub(crate) fn encode(sheet: &SavedSheet) -> Result<(u16, Vec<u8>), RepoError> {
     };
     let v4 = SheetV4 {
         v3,
-        look: sheet.look.clone(),
+        look: v4_of_parts(&sheet.look),
     };
     let v5 = SheetV5 {
         v4,
@@ -551,7 +594,11 @@ pub(crate) fn encode(sheet: &SavedSheet) -> Result<(u16, Vec<u8>), RepoError> {
             .filter_map(|(i, (_, _, n))| Some((u8::try_from(i).ok()?, n.clone()?)))
             .collect(),
     };
-    postcard::to_stdvec(&v12)
+    let v13 = SheetV13 {
+        v12,
+        look: sheet.look.clone(),
+    };
+    postcard::to_stdvec(&v13)
         .map(|b| (SHEET_VERSION, b))
         .map_err(|e| RepoError::Corrupt(e.to_string()))
 }
@@ -594,6 +641,9 @@ pub(crate) fn decode(version: u16, bytes: &[u8]) -> Result<SavedSheet, RepoError
         12 => postcard::from_bytes::<SheetV12>(bytes)
             .map(SavedSheet::from)
             .map_err(|e| RepoError::Corrupt(format!("sheet v12: {e}"))),
+        13 => postcard::from_bytes::<SheetV13>(bytes)
+            .map(SavedSheet::from)
+            .map_err(|e| RepoError::Corrupt(format!("sheet v13: {e}"))),
         v => Err(RepoError::Corrupt(format!("unknown sheet version {v}"))),
     }
 }
@@ -612,7 +662,11 @@ mod tests {
     #[test]
     fn v2_roundtrip() {
         let s = SavedSheet {
-            look: ["body_a".into(), "skin_3".into(), "short".into(), "black".into()],
+            look: vec![
+                ("body".into(), "body_a".into(), "skin_3".into()),
+                ("hair_style".into(), "short".into(), "black".into()),
+                ("cape".into(), "red".into(), String::new()),
+            ],
             coins: 150,
             backpack: vec![
                 None,
@@ -666,8 +720,13 @@ mod tests {
             summoned: Some(1),
         };
         let (v, bytes) = encode(&s).unwrap();
-        assert_eq!(v, 12);
+        assert_eq!(v, 13);
         assert_eq!(decode(v, &bytes).unwrap(), s);
+        // The same sheet as v12 wrote it: the look by part from its four
+        // fields; other parts (`cape`) are not in v12 and take their first.
+        let v12 = postcard::from_bytes::<SheetV13>(&bytes).unwrap().v12;
+        let old = decode(12, &postcard::to_stdvec(&v12).unwrap()).unwrap();
+        assert_eq!(old.look, s.look[..2].to_vec());
     }
 
     #[test]

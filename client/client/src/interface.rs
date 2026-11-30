@@ -279,75 +279,88 @@ fn rgb(c: u32) -> client_ui::Color {
     [ch(16), ch(8), ch(0), 1.0]
 }
 
-/// Creation lists as the screen shows them (names from the text pack).
-pub fn look_lists(state: &WorldState, texts: &Texts) -> [LookList; 4] {
-    std::array::from_fn(|i| {
-        let list = state.appearances().lists.get(i).cloned().unwrap_or_default();
-        LookList {
-            names: list.iter().map(|o| texts.show(&TextRef::new(o.name))).collect(),
-            colors: list.iter().map(|o| rgb(o.color)).collect(),
+/// The rows of the creation screen (names from the text pack): for each
+/// part offered, its options when one of them is drawn, and its palette
+/// when the part is drawn or is the first (it tints the placeholder). A
+/// row with one choice is left out.
+pub fn look_lists(state: &WorldState, texts: &Texts) -> Vec<LookList> {
+    let name = |id| texts.show(&TextRef::new(id));
+    let mut rows = Vec::new();
+    for (i, part) in state.appearances().parts.iter().enumerate() {
+        if !part.offered {
+            continue;
         }
-    })
+        let drawn = part.options.iter().any(|o| !o.sprite.is_empty());
+        if drawn && part.options.len() > 1 {
+            rows.push(LookList {
+                part: i,
+                color: false,
+                label: name(part.name),
+                names: part.options.iter().map(|o| name(o.name)).collect(),
+                colors: Vec::new(),
+            });
+        }
+        if let Some(palette) = part
+            .palette
+            .filter(|_| (drawn || i == 0) && part.colors.len() > 1)
+        {
+            rows.push(LookList {
+                part: i,
+                color: true,
+                label: name(palette),
+                names: part.colors.iter().map(|c| name(c.name)).collect(),
+                colors: part.colors.iter().map(|c| rgb(c.color)).collect(),
+            });
+        }
+    }
+    rows
 }
 
-/// Drawn for a player whose body has no sprite of its own (see `look_layers`).
+/// Drawn for a player whose first part has no sprite (see `look_layers`).
 pub const PLAYER_SPRITE: &str = "player";
 
+/// The tone a part of `look` takes (`None`: no palette).
+fn tone(part: &protocol::PartInfo, look: Look, i: usize) -> Option<u32> {
+    let at = usize::from(look.part(i).color);
+    part.colors.get(at).or(part.colors.first()).map(|c| c.color)
+}
+
 /// The sprites of a look, bottom first, each with the tone that tints it
-/// (`None`: as drawn): the body in the skin tone, the body's clothes, then
-/// the hairstyle in the hair color. A body without a sprite draws the
-/// game's `player` sprite: in the skin tone only when no body has layer art
-/// (the whole figure is then a placeholder), else as drawn, since it is a
-/// finished character (clothes and hair) a tint would recolor whole. Then
-/// the hairstyle
-/// in the hair color. The world view, the creation preview and the
+/// (`None`: as drawn): every part's chosen option in its colour; an option
+/// without a sprite draws nothing. When the first part's option has no
+/// sprite, the game's `player` sprite stands in: in the part's colour
+/// when no option of it has art (the whole figure is then a
+/// placeholder), else as drawn, since it is a finished character a tint
+/// would recolour whole. The world view, the creation preview and the
 /// character list all draw these, so the preview is the character.
 pub fn look_layers(state: &WorldState, look: Look) -> Vec<(&str, Option<u32>)> {
-    let lists = &state.appearances().lists;
-    let pick = |i: usize, at: u8| {
-        lists
-            .get(i)
-            .and_then(|l| l.get(usize::from(at)).or_else(|| l.first()))
-    };
-    let skin = pick(1, look.skin).map(|o| o.color);
-    let hair = pick(3, look.hair_color).map(|o| o.color);
-    let body = pick(0, look.body);
-    fn named(s: &str) -> Option<&str> {
-        (!s.is_empty()).then_some(s)
+    let parts = &state.appearances().parts;
+    let mut out = Vec::with_capacity(parts.len());
+    for (i, part) in parts.iter().enumerate() {
+        let at = usize::from(look.part(i).option);
+        let sprite = part
+            .options
+            .get(at)
+            .or(part.options.first())
+            .map_or("", |o| o.sprite.as_str());
+        let tone = tone(part, look, i);
+        if !sprite.is_empty() {
+            out.push((sprite, tone));
+        } else if i == 0 {
+            let layered = part.options.iter().any(|o| !o.sprite.is_empty());
+            out.push((PLAYER_SPRITE, tone.filter(|_| !layered)));
+        }
     }
-    let layered = lists
-        .first()
-        .is_some_and(|l| l.iter().any(|o| !o.sprite.is_empty()));
-    let mut out = vec![match body.and_then(|b| named(&b.sprite)) {
-        Some(sprite) => (sprite, skin),
-        None if layered => (PLAYER_SPRITE, None),
-        None => (PLAYER_SPRITE, skin),
-    }];
-    if let Some(clothes) = body.and_then(|b| named(&b.clothes)) {
-        out.push((clothes, None));
-    }
-    if let Some(style) = pick(2, look.hair_style).and_then(|o| named(&o.sprite)) {
-        out.push((style, hair));
+    if out.is_empty() {
+        out.push((PLAYER_SPRITE, None));
     }
     out
 }
 
-/// Creation lists that change nothing drawn, so the creation screen does
-/// not offer them: bodies when none has a sprite, hairstyles (and so hair
-/// colors) when none has one. Skins always tint the body.
-pub fn hidden_lists(state: &WorldState) -> [bool; 4] {
-    let lists = &state.appearances().lists;
-    let drawn = |i: usize| {
-        lists
-            .get(i)
-            .is_some_and(|l| l.iter().any(|o| !o.sprite.is_empty() || !o.clothes.is_empty()))
-    };
-    let hair = drawn(2);
-    [!drawn(0), false, !hair, !hair]
-}
-
-/// A look as the game draws it; `None` before the lists arrive.
+/// A look as the game draws it; `None` before the parts arrive.
 pub fn figure_of(state: &WorldState, gfx: &crate::graphics::Graphics, look: Look) -> Option<Figure> {
+    let parts = &state.appearances().parts;
+    let first = parts.first()?;
     let layers = look_layers(state, look)
         .into_iter()
         .filter_map(|(name, tone)| {
@@ -357,28 +370,28 @@ pub fn figure_of(state: &WorldState, gfx: &crate::graphics::Graphics, look: Look
             })
         })
         .collect();
-    let lists = &state.appearances().lists;
-    let color = |i: usize, at: u8| {
-        lists
-            .get(i)
-            .and_then(|l| l.get(usize::from(at)).or_else(|| l.first()))
-            .map(|o| rgb(o.color))
-    };
+    // The placeholder: the first part's colour is the skin, the next
+    // tinted part the hair.
+    let hair = parts
+        .iter()
+        .enumerate()
+        .skip(1)
+        .find(|(_, p)| p.palette.is_some())
+        .and_then(|(i, p)| tone(p, look, i))
+        .map(rgb);
     Some(Figure {
         layers,
-        body: color(0, look.body)?,
-        skin: color(1, look.skin)?,
-        hair: color(3, look.hair_color),
-        broad: look.body % 2 == 1,
+        body: client_ui::PLACEHOLDER_BODY,
+        skin: tone(first, look, 0).map_or([0.5, 0.5, 0.5, 1.0], rgb),
+        hair,
+        broad: look.part(0).option % 2 == 1,
     })
 }
 
-/// Skin tone of a look in the world view (`None`: lists not here yet).
+/// Colour of a look's first part (the skin) in the world view (`None`:
+/// parts not here yet, or no palette).
 pub fn skin_of(state: &WorldState, look: Look) -> Option<u32> {
-    let list = state.appearances().lists.get(1)?;
-    list.get(usize::from(look.skin))
-        .or_else(|| list.first())
-        .map(|o| o.color)
+    tone(state.appearances().parts.first()?, look, 0)
 }
 
 fn name_of(state: &WorldState, texts: &Texts, name: &EntityName) -> String {
@@ -1650,33 +1663,49 @@ fn defs_rank_letter(rank: u8) -> String {
 #[cfg(test)]
 mod layer_tests {
     use super::*;
-    use base::TextId;
-    use protocol::{AppearanceInfo, LookOptionInfo, ServerMsg};
+    use base::{LookPart, TextId};
+    use protocol::{AppearanceInfo, ColorInfo, PartInfo, PartOptionInfo, ServerMsg};
 
-    fn option(color: u32, sprite: &str, clothes: &str) -> LookOptionInfo {
-        LookOptionInfo {
+    fn part(sprites: &[&str], colors: &[u32]) -> PartInfo {
+        PartInfo {
             name: TextId::new(1),
-            color,
-            sprite: sprite.into(),
-            clothes: clothes.into(),
+            options: sprites
+                .iter()
+                .map(|s| PartOptionInfo {
+                    name: TextId::new(2),
+                    sprite: (*s).into(),
+                })
+                .collect(),
+            palette: (!colors.is_empty()).then(|| TextId::new(3)),
+            colors: colors
+                .iter()
+                .map(|c| ColorInfo {
+                    name: TextId::new(4),
+                    color: *c,
+                })
+                .collect(),
+            offered: true,
         }
     }
 
-    /// The state on the creation screen: the look lists have come with the
+    /// The state on the creation screen: the parts have come with the
     /// session, `Definitions` (sprite numbers) not yet.
-    fn world(lists: [Vec<LookOptionInfo>; 4]) -> WorldState {
+    fn world(parts: Vec<PartInfo>) -> WorldState {
         let mut w = WorldState::new();
-        w.apply(ServerMsg::Appearances(AppearanceInfo { lists }), 0.0);
+        w.apply(ServerMsg::Appearances(AppearanceInfo { parts }), 0.0);
         w
     }
 
+    fn texts() -> Texts {
+        Texts::new(base::Locale::EN)
+    }
+
     #[test]
-    fn a_look_is_body_clothes_and_hair_in_their_tones() {
-        let w = world([
-            vec![option(0, "body_a", "clothes_a"), option(0, "", "")],
-            vec![option(0x112233, "", "")],
-            vec![option(0, "hair_short", ""), option(0, "", "")],
-            vec![option(0x445566, "", "")],
+    fn a_look_is_its_parts_in_their_tones() {
+        let w = world(vec![
+            part(&["body_a", ""], &[0x112233, 0x223344]),
+            part(&["clothes_a"], &[]),
+            part(&["hair_short", ""], &[0x445566, 0x556677]),
         ]);
         let look = Look::default();
         assert_eq!(
@@ -1688,30 +1717,37 @@ mod layer_tests {
             ]
         );
         // The second hairstyle has no sprite: bald.
-        let bald = Look {
-            hair_style: 1,
-            ..look
-        };
+        let mut bald = look;
+        bald.parts[2] = LookPart { option: 1, color: 1 };
         assert_eq!(look_layers(&w, bald).len(), 2);
         // A body without art next to bodies with it: the finished `player`
         // sprite, not tinted by the skin.
-        let bare = Look { body: 1, ..look };
+        let mut bare = look;
+        bare.parts[0].option = 1;
         assert_eq!(look_layers(&w, bare)[0], (PLAYER_SPRITE, None));
-        assert_eq!(hidden_lists(&w), [false, false, false, false]);
+        // Rows: body options and skins, hair options and colours; the
+        // clothes have one option and no palette.
+        let rows: Vec<(usize, bool)> = look_lists(&w, &texts())
+            .iter()
+            .map(|l| (l.part, l.color))
+            .collect();
+        assert_eq!(rows, vec![(0, false), (0, true), (2, false), (2, true)]);
     }
 
     #[test]
     fn without_layer_art_the_player_sprite_and_only_skins() {
-        let w = world([
-            vec![option(0, "", ""), option(0, "", "")],
-            vec![option(0x112233, "", "")],
-            vec![option(0, "", "")],
-            vec![option(0x445566, "", "")],
+        let w = world(vec![
+            part(&["", ""], &[0x112233, 0x1]),
+            part(&[""], &[0x445566, 0x2]),
         ]);
         assert_eq!(
             look_layers(&w, Look::default()),
             vec![(PLAYER_SPRITE, Some(0x112233))]
         );
-        assert_eq!(hidden_lists(&w), [true, false, true, true]);
+        let rows: Vec<(usize, bool)> = look_lists(&w, &texts())
+            .iter()
+            .map(|l| (l.part, l.color))
+            .collect();
+        assert_eq!(rows, vec![(0, true)]);
     }
 }

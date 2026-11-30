@@ -1,6 +1,6 @@
-# Character parts (planned)
+# Character parts
 
-Today a character's look is four fixed lists: body, skin, hair style, hair colour ([appearance](content/characters.md#appearance)). Clothes come with the body and cannot be chosen. This page is the plan for a look the player builds from parts. Nothing here is in the engine yet; the [roadmap](roadmap.md) tracks it.
+Built ([D87](decisions.md)): a character's look is built from **parts**, each a layer with its options and, if tinted, a palette. The format is in [appearance](content/characters.md#appearance); this page keeps the design and what is still to come.
 
 ## 1. Parts as content
 
@@ -8,16 +8,16 @@ The game says in `content/appearance/appearance.ron` which parts a character has
 
 ```ron
 parts: [
-    (id: "body",  options: [(id: "body_a", sprite: "body_a")], palette: "skin"),
-    (id: "hair",  options: [(id: "short", sprite: "hair_short"), (id: "bald")], palette: "hair"),
-    (id: "top",   options: [(id: "tunic", sprite: "top_tunic")], palette: "cloth"),
-    (id: "legs",  options: [(id: "trousers_boots", sprite: "legs_trousers_boots")], palette: "cloth"),
+    (id: "body", palette: "skin", options: [(id: "body_a", sprite: "body_a")]),
+    (id: "hair_style", palette: "hair_color", options: [(id: "short", sprite: "hair_short"), (id: "bald")]),
+    (id: "top", palette: "cloth", options: [(id: "tunic", sprite: "top_tunic")]),
+    (id: "legs", palette: "cloth", options: [(id: "trousers_boots", sprite: "legs_trousers_boots")]),
 ],
-palettes: {
-    "skin":  ["#f6d7c3", "#c99471", "#4f3224"],
-    "hair":  ["#1b1b1f", "#d9b46a", "#a8371f"],
-    "cloth": ["#3a8a4a", "#a8371f", "#2f5fb8"],
-},
+palettes: [
+    (id: "skin", colors: [(id: "skin_1", color: "#f6d7c3"), (id: "skin_3", color: "#c99471")]),
+    (id: "hair_color", colors: [(id: "black", color: "#1b1b1f"), (id: "blonde", color: "#d9b46a")]),
+    (id: "cloth", colors: [(id: "green", color: "#3a8a4a"), (id: "red", color: "#a8371f")]),
+],
 ```
 
 - A part's sprite is drawn tinted by the chosen colour (light grey art, as today); a part without a palette is drawn as it is.
@@ -36,27 +36,28 @@ graph LR
 
 ## 2. The saved look
 
-A character keeps, for each part, the option id and the colour index: `part id → (option id, colour)`. This replaces `base::Look` (four `u8`). It needs:
+A character keeps, for each part, `(part id, option id, colour id)` (sheet v13). On the wire `base::Look` holds a position pair per part, up to eight (protocol 36). Done:
 
-- a migration of saved characters: the four old fields become the parts `body`, `hair` and their colours; clothes start from each part's first option;
-- a new protocol version: `Look` travels in entities, the character list and character creation;
-- the world view, the creation preview and the character list keep drawing the same layers through one function, as now ([decisions](decisions.md) D28).
+- saved characters migrate when read: the four old fields become the parts `body` (body, skin) and `hair_style` (hair style, hair colour); a part not saved starts on its first option;
+- the world view, the creation preview, the character list and the editor's replays draw the same layers (`defs::AppearanceDef::layers`, and the client's `look_layers` over the protocol), as before ([decisions](decisions.md) D28).
 
 ## 3. The "Character" screen in the editor
 
-A screen of its own, not the generic form under *Advanced*:
+Built: a screen of its own, beside *Floors and scenery*:
 
-- the preview built from the real layers, turning through the 4 directions and walking;
-- beside it, each layer (look part or equipment) with its options (sprite picker) and its palette (colour swatches);
-- **Random** to try combinations; drag to reorder parts (drawing order).
+- the preview built from the real layers, turning through the 4 directions (or held on one) and walking;
+- each part with its name, palette, "chosen at creation", its options (sprite picker and thumbnail; a click tries it) and its colour swatches; each palette with its colours;
+- **Random** to try combinations; ↑ ↓ to reorder parts (drawing order). Saved ids cannot be removed.
 
 ## 4. Art
 
-With parts apart, the tops, trousers and shoes already in `testes-arte/mvp/layers/` become choosable options. Art still goes to `testes-arte/` for review before any game's `assets/`.
+With parts apart, the tops, trousers and shoes already in `testes-arte/mvp/layers/` can become choosable options once made tintable and approved. Art still goes to `testes-arte/` for review before any game's `assets/`. The template keeps its body, its one outfit (`clothes`) and its hair as three parts until then.
 
 ## 5. Layers are content, equipment included
 
 There is no fixed rule for armour or any other item. Every layer drawn on a character, a look part or an equipped item, is a **layer** the game defines in the editor: its id, its place in the drawing order and its sprites. An item names the layer it draws on; an item drawn over the clothes is just a layer placed after them ([decisions](decisions.md) D31).
+
+Next: look parts are built; equipment still draws its own sprite over the whole figure (weapon, armour, off hand). Items naming a part to draw on comes after.
 
 - The designer adds, splits and reorders layers on the "Character" screen and manages each layer's sprites there.
 - The template starts with the parts it already has (body, hair, top, legs); any other layer is added from the editor, not from code.

@@ -2,7 +2,7 @@
 //! through the real binary over TLS.
 #![allow(clippy::unwrap_used, clippy::expect_used)] // test helpers
 
-use base::{AccountName, CharacterName, ChatText, Locale, Look, TextId};
+use base::{AccountName, CharacterName, ChatText, Locale, Look, LookPart, TextId};
 use persistence::{Repository, Role};
 use protocol::{
     AdminCommand, ChatChannel, ClientMsg, ErrorCode, MAX_SERVER_FRAME, PROTOCOL_VERSION, Password, ReasonId,
@@ -262,12 +262,9 @@ async fn chat_mute_report_and_admin_commands() {
     let _server = Server::start(&data, port);
     wait_ready(port).await;
 
-    let look = Look {
-        body: 1,
-        skin: 4,
-        hair_style: 7,
-        hair_color: 2,
-    };
+    let mut look = Look::default();
+    look.parts[0] = LookPart { option: 1, color: 4 };
+    look.parts[1] = LookPart { option: 7, color: 2 };
     Client::register(port, &cert, "boss", "Boss", look).await;
     Client::register(port, &cert, "ana", "Ana", Look::default()).await;
     // A look outside the lists is refused.
@@ -275,9 +272,10 @@ async fn chat_mute_report_and_admin_commands() {
     odd.login("ana").await;
     odd.send(&ClientMsg::CreateCharacter {
         name: name("Odd"),
-        look: Look {
-            body: 200,
-            ..Look::default()
+        look: {
+            let mut odd = look;
+            odd.parts[0].option = 200;
+            odd
         },
     })
     .await;

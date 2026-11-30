@@ -30,6 +30,6 @@ pub use locale::{Locale, ParseLocaleError};
 pub use rng::Rng64;
 pub use sound::SoundEvent;
 pub use space::{Direction, TilePos};
-pub use stats::{Attribute, Look, Resource};
+pub use stats::{Attribute, Look, LookPart, MAX_LOOK_PARTS, Resource};
 pub use text::{Arg, TextId, TextRef};
 pub use time::{STEP_TICKS, TICKS_PER_SECOND, Tick, WIDE_STEP_TICKS, hour_roll, world_hour};
