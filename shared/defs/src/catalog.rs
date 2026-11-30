@@ -40,6 +40,8 @@ pub struct Catalog {
     pub(crate) moderation: Option<String>,
     /// `content/appearance/appearance.ron` (phase 5).
     pub(crate) appearance: Option<String>,
+    /// `content/format.ron`; `None`: format 1.
+    pub(crate) format: Option<String>,
     /// `content/text/locales.ron`: the languages and which are
     /// required.
     pub(crate) locales: Option<String>,
@@ -358,6 +360,44 @@ impl Catalog {
 
     /// Runs every check. On success, warnings stay in `ValidatedCatalog::warnings`.
     pub fn validate(self) -> Result<ValidatedCatalog, Vec<ContentProblem>> {
+        // Content of another kit version is not read as this one's: the
+        // rest would only be confusing errors. Without `format.ron` the
+        // content is taken as current (in-memory content, tests); `mmo
+        // upgrade` adds the file, and its steps only touch what is old.
+        let format = self
+            .format
+            .as_ref()
+            .map(|t| (crate::FORMAT_FILE.to_owned(), t.clone()))
+            .into_iter()
+            .collect::<Vec<_>>();
+        match crate::format_of(&format) {
+            _ if format.is_empty() => {}
+            Ok(v) if v == crate::CONTENT_FORMAT => {}
+            Ok(v) if v < crate::CONTENT_FORMAT => {
+                return Err(vec![ContentProblem::File {
+                    path: crate::FORMAT_FILE.into(),
+                    message: format!(
+                        "content format {v}; this kit reads format {}: run `mmo upgrade` in the game folder",
+                        crate::CONTENT_FORMAT
+                    ),
+                }]);
+            }
+            Ok(v) => {
+                return Err(vec![ContentProblem::File {
+                    path: crate::FORMAT_FILE.into(),
+                    message: format!(
+                        "content format {v} was made by a newer kit; this kit reads format {}",
+                        crate::CONTENT_FORMAT
+                    ),
+                }]);
+            }
+            Err(message) => {
+                return Err(vec![ContentProblem::File {
+                    path: crate::FORMAT_FILE.into(),
+                    message,
+                }]);
+            }
+        }
         let files_of = |locale: Locale| -> Option<Vec<(&str, &str)>> {
             self.texts
                 .iter()

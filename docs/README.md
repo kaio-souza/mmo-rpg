@@ -10,6 +10,7 @@ Start here, then read only the page you need.
 | [Getting started](getting-started.md) | Make a game from the template, run it, edit it |
 | [Concepts](concepts.md) | Game folder, content as data, the isometric world, ticks, zones, regions |
 | [Content](content/README.md) | Every content file type, with its fields and an example to copy |
+| [Content format](content/format.md) | `format.ron` and `mmo upgrade`: a game keeps working when the kit is updated |
 | [Lore](content/lore.md) | Built: written pieces of the world in pages. Open: how players read them |
 | [Assets](assets.md) | Images, animation strips, tiles, icons, themes, fonts, sounds |
 | [Client](client.md) | Screens, controls, chat commands, what the client keeps |

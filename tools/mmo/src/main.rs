@@ -8,6 +8,7 @@
 //! mmo check                      validate this game's content and assets
 //! mmo play [--name NAME]         server (--dev) and client; --name skips the login
 //! mmo play --web [--port P]      server (--dev) and the browser client at http://127.0.0.1:P/
+//! mmo upgrade                    bring this game's content to this kit's format (a copy first)
 //! mmo publish [--out DIR]        check, then copy content, assets, the binaries and web/ to DIR
 //! ```
 //!
@@ -55,6 +56,9 @@ enum Cmd {
     Edit,
     /// Validate this game's content and assets.
     Check,
+    /// Bring this game's content to this kit's format; the old content is
+    /// kept in `content-format<N>/`.
+    Upgrade,
     /// Run the server (dev mode) and the client on this game.
     Play {
         /// Skip the screens and enter as this character (3 to 16 letters,
@@ -85,6 +89,7 @@ fn main() -> ExitCode {
         Cmd::New { folder, kit } => new_game(&folder, kit.as_deref()),
         Cmd::Edit => game_here().and_then(|()| run("editor", &[])),
         Cmd::Check => check(),
+        Cmd::Upgrade => game_here().and_then(|()| run("validate", &["content", "--upgrade"])),
         Cmd::Play { name, web: false, .. } => play(name.as_deref()),
         Cmd::Play {
             name,

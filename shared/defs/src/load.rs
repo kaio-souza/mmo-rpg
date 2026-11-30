@@ -40,7 +40,7 @@ impl std::error::Error for ContentErrors {}
 /// Reads every `.ron` file under `folder`. The only function in `shared/`
 /// allowed to touch the file system (rule 2).
 #[allow(clippy::disallowed_methods, clippy::disallowed_types)]
-pub fn load(folder: &Path) -> Result<Catalog, ContentErrors> {
+pub fn read_files(folder: &Path) -> Result<Vec<(String, String)>, ContentErrors> {
     fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, String)>) -> Result<(), ContentErrors> {
         let io = |error| ContentErrors::Io {
             path: dir.to_path_buf(),
@@ -71,6 +71,12 @@ pub fn load(folder: &Path) -> Result<Catalog, ContentErrors> {
     }
     let mut files = Vec::new();
     walk(folder, folder, &mut files)?;
+    Ok(files)
+}
+
+/// Reads every `.ron` file under `folder`, with the content's checks.
+pub fn load(folder: &Path) -> Result<Catalog, ContentErrors> {
+    let files = read_files(folder)?;
     let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
     from_text(&refs)
 }
@@ -97,6 +103,7 @@ pub fn from_text(files: &[(&str, &str)]) -> Result<Catalog, ContentErrors> {
                 }
             }
             ["appearance", "appearance.ron"] => cat.appearance = Some(text.to_owned()),
+            ["format.ron"] => cat.format = Some(text.to_owned()),
             ["text", "locales.ron"] => cat.locales = Some(text.to_owned()),
             ["moderation", "reasons.ron"] => {
                 cat.moderation = Some(text.to_owned());

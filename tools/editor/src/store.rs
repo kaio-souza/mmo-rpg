@@ -357,7 +357,8 @@ mod tests {
     #[test]
     fn every_content_file_has_a_kind() {
         for (path, _) in content().files().unwrap() {
-            let raw = path.starts_with("text/");
+            // `format.ron` is the kit's, written by `mmo upgrade`: no form.
+            let raw = path.starts_with("text/") || path == defs::FORMAT_FILE;
             assert!(
                 raw || defs::editor::kind_of(&path).is_some(),
                 "{path} has no form in the editor"

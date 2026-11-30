@@ -21,7 +21,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `damage_types/<id>.ron` | a damage type (fire, frost...) that blows carry and targets resist | [damage types](../damage-types.md) |
 | `goals/<id>.ron` | a server goal: one quest the whole server works on (`/goals`) | [characters](characters.md#server-goals) |
 | `dungeons/<id>.ron` | the rules of an instance zone | [world](world.md#dungeons) |
-| `appearance/appearance.ron` | bodies, skins, hair styles and colours offered at creation | [characters](characters.md#appearance) |
+| `appearance/appearance.ron` | the parts and palettes of a character's look | [characters](characters.md#appearance) |
 | `progression/formulas.ron`, `combat/formulas.ron` | level curve, points, death, day length; hit and crit numbers | [characters](characters.md#formulas) |
 | `items/<id>.ron` | an item | [items and economy](items-and-economy.md) |
 | `loot/<id>.ron` | a loot table shared by monsters or nodes | [items and economy](items-and-economy.md#loot) |
@@ -34,6 +34,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `emotes/<id>.ron` | an emote | [NPCs and quests](npcs-and-quests.md#emotes) |
 | `moderation/reasons.ron` | reasons a moderator can pick | [NPCs and quests](npcs-and-quests.md#moderation-reasons) |
 | `text/locales.ron`, `text/<language>/<file>.ron` | languages and every text | [text](text.md) |
+| `format.ron` | the content format this game is written in | [format](format.md) |
 
 Any other file is an error. Every formula file and field is optional; a missing value keeps the engine default.
 

@@ -12,7 +12,7 @@ The engine runs a complete game (the Riftara example: seven zones, combat, class
 | 2 | ✅ **Done: one client for any game**: interface texts and game title loaded from the game's `assets/` at runtime | no rebuild per game; `MMO_GAME_DIR` gone |
 | 3 | **Prebuilt binaries** for Linux and Windows in releases, with the template | users need no Rust |
 | 4 | **Generic release workflow**: package any game folder (server with `content/`, client with `assets/`) | publishing a game is one command |
-| 5 | **Content format version** and a migration path between kit versions | updating the kit never silently breaks a game |
+| 5 | ✅ **Done: content format version** and a migration path between kit versions: `content/format.ron`, `mmo upgrade` ([format](content/format.md), [D89](decisions.md)) | updating the kit never silently breaks a game |
 | 6 | ✅ **Done: editor buttons** for "New game" and "Play" (they run `mmo`; [tools](tools.md#editor)) | a designer never opens a terminal |
 | 7 | **Kit defaults as one package** (theme, fonts, interface icons, interface sounds, interface texts) that the template and the example share | defaults live in one place |
 | 8 | **Full world measured**: 2000 bots with combat spread over the example's zones | the targets in [performance](performance.md) are measured |
