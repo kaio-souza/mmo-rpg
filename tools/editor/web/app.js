@@ -213,6 +213,8 @@ async function boot() {
   });
   syncKeys();
   draw();
+  // A link to a file (`#/items/iron_sword.ron`) opens it.
+  if (location.hash.startsWith("#/")) await open(decodeURIComponent(location.hash.slice(2)));
 }
 
 // On a published game's server the editor asks for a game account with
@@ -805,6 +807,8 @@ async function open(path) {
   const zf = /^zones\/([^/]+)\/(zone|npcs|monsters|nodes)\.ron$/.exec(path || "");
   if (zf) path = `zones/${zf[1]}/map.ron`;
   if (path === S.sel) return;
+  // The look has its own screen: parts and palettes by name, with a preview.
+  if (path === "appearance/appearance.ron") return go("character");
   if (dirty() && !(await askLeave())) return;
   const f = await api("/api/file?path=" + encodeURIComponent(path));
   rememberRecent(path);
@@ -837,7 +841,8 @@ function dirty() {
 // ---------- creating ----------
 
 // A new piece of content starts from its name. The id is made from the
-// name and only shown; it can still be changed, and it is made unique.
+// name and only shown, never typed (a typed id is a typo waiting), and it
+// is made unique.
 // Copying an existing one gives a file that already passes the rules; an
 // empty one only has the fields the format requires, and the live check
 // says what is missing.
@@ -851,26 +856,14 @@ async function startNew(kind, fromId) {
     while (taken.has(`${base}_${n}`)) n++;
     return `${base}_${n}`;
   };
-  let manual = false;
   const name = el("input", { class: "big", autofocus: true, placeholder: t("editor.name") });
   const idCode = el("code", { class: "id-code" });
-  const idInput = el("input", { class: "mono id-input", hidden: true });
-  const idErr = el("span", { class: "err-text" });
-  const currentId = () => manual ? slug(idInput.value) : unique(slug(name.value) || `${kind}_${taken.size + 1}`);
+  const currentId = () => unique(slug(name.value) || `${kind}_${taken.size + 1}`);
   const refresh = () => {
-    const id = currentId();
-    idCode.textContent = id || "—";
-    const clash = !!id && taken.has(id);
-    idErr.textContent = clash ? t("editor.id_taken") : "";
-    idInput.classList.toggle("bad", clash || !id);
-    return !!id && !clash && (manual || name.value.trim() !== "");
+    idCode.textContent = currentId() || "—";
+    return name.value.trim() !== "";
   };
-  const edit = el("button", { class: "link", onclick: () => {
-    idInput.value = currentId(); manual = true;
-    idCode.hidden = true; edit.hidden = true; idInput.hidden = false; idInput.focus();
-  } }, t("editor.edit_id"));
   name.addEventListener("input", refresh);
-  idInput.addEventListener("input", refresh);
   const examples = [...taken].map((id) => ({ id, title: refTitle(kind, id) })).sort((a, b) => a.title.localeCompare(b.title));
   const from = el("select", {},
     el("option", { value: "" }, t("editor.new_empty")),
@@ -889,7 +882,7 @@ async function startNew(kind, fromId) {
   const body = [
     el("div", { class: "fld" }, el("label", {}, t("editor.name")), name,
       info.texts.length ? el("div", { class: "hint" }, t("editor.name_hint")) : null,
-      el("div", { class: "id-line" }, el("span", { class: "hint" }, t("editor.id")), idCode, idInput, edit, idErr)),
+      el("div", { class: "id-line" }, el("span", { class: "hint" }, t("editor.id")), idCode)),
     el("div", { class: "fld" }, el("label", {}, t("editor.new_from")), from),
     mapOpts?.box,
   ];
@@ -1552,6 +1545,13 @@ function structParts(root, r, value, set, top) {
         set(value); redraw();
       };
     }
+    // An id named by its texts (`x-named`: a gift): the designer writes the
+    // name and the description; the id comes from the name.
+    const named = R(root, ps)["x-named"];
+    if (named) {
+      grid.append(namedField(named, v, (nv) => { value[k] = nv; set(value); }));
+      continue;
+    }
     const ref = R(root, ps)["x-ref"];
     if (ref === "counter_family" && keyField) {
       sub = (nv) => { value[k] = nv; value[keyField] = ""; set(value); redraw(); };
@@ -1875,14 +1875,14 @@ function mapField(root, r, value, set) {
         delBtn(() => { delete map[key]; set(map); redraw(); })),
       ...body(root, r.additionalProperties, map[key], (nv) => { map[key] = nv; set(map); }, key)));
   }
-  const name = el("input", { class: "mono", placeholder: t("editor.id") });
+  const n = nameWithId("", t("editor.name"));
   const add = () => {
-    const key = name.value.trim();
-    if (!key || /\s/.test(key) || map[key] !== undefined) { name.classList.add("bad"); return; }
+    const key = n.id();
+    if (!key || map[key] !== undefined) { n.input.classList.add("bad"); return; }
     map[key] = defaultOf(root, r.additionalProperties); set(map); redraw();
   };
-  name.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
-  box.append(el("div", { class: "add-row" }, name, el("button", { class: "add inline", onclick: add }, icon("plus", 16), t("editor.add"))));
+  n.input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+  box.append(el("div", { class: "add-row" }, n.input, el("button", { class: "add inline", onclick: add }, icon("plus", 16), t("editor.add"))), n.line);
   return box;
 }
 
@@ -1974,8 +1974,62 @@ function newKey(prefix, text) {
   return k;
 }
 
+// A name field whose id is made from it and only shown below: every
+// place a designer names something new uses it, so nobody types an id.
+function nameWithId(value, placeholder) {
+  const input = el("input", { value: value || "", placeholder: placeholder || t("editor.name") });
+  const chip = el("code", { class: "id-code" });
+  const show = () => { chip.textContent = slug(input.value) || "—"; };
+  input.addEventListener("input", show);
+  show();
+  const line = el("div", { class: "id-line" }, el("span", { class: "hint" }, t("editor.id")), chip);
+  return { input, line, id: () => slug(input.value) };
+}
+
+// The name and description of an entry whose id comes from its name
+// (`x-named`: ["gift.{id}.name", "gift.{id}.desc"]). The id is shown, never
+// typed; once saved it stays (ids are forever) and only the texts change.
+function namedField(templates, id, setId) {
+  const keyOf = (tpl, i) => tpl.replace("{id}", i);
+  const saved = !!id && S.texts.some((r) => r.key === keyOf(templates[0], id));
+  const used = (i) => S.texts.some((r) => r.key === keyOf(templates[0], i)) || !!S.pendingTexts[keyOf(templates[0], i)];
+  const chip = el("code", { class: "id-code" }, id || "—");
+  let cur = id || "";
+  const write = (tpl, text) => {
+    S.pendingTexts[keyOf(tpl, cur)] = { ...S.pendingTexts[keyOf(tpl, cur)], text };
+    changed();
+  };
+  const name = el("input", { class: "big", value: cur ? textOf(keyOf(templates[0], cur)) : "", placeholder: t("editor.name"),
+    oninput: (e) => {
+      if (!saved) {
+        // A new entry follows its name until it is saved.
+        const base = slug(e.target.value) || "";
+        let next = base;
+        for (let n = 2; next && next !== cur && used(next); n++) next = `${base}_${n}`;
+        if (next !== cur) {
+          for (const tpl of templates) {
+            const old = S.pendingTexts[keyOf(tpl, cur)];
+            if (cur) delete S.pendingTexts[keyOf(tpl, cur)];
+            if (old && next) S.pendingTexts[keyOf(tpl, next)] = old;
+          }
+          cur = next;
+          chip.textContent = cur || "—";
+          setId(cur);
+        }
+      }
+      if (cur) write(templates[0], e.target.value);
+    } });
+  const desc = templates[1]
+    ? el("textarea", { rows: 2, placeholder: t("editor.description"),
+      oninput: (e) => { if (cur) write(templates[1], e.target.value); } }, cur ? textOf(keyOf(templates[1], cur)) : "")
+    : null;
+  return el("div", { class: "f wide" },
+    el("label", {}, t("editor.name")), name,
+    desc ? el("label", {}, t("editor.description")) : null, desc,
+    el("div", { class: "id-line" }, el("span", { class: "hint" }, t("editor.id")), chip));
+}
+
 function textRefInput(value, set, prefix) {
-  const listId = "dl-" + Math.random().toString(36).slice(2);
   const opts = S.texts.map((r) => r.key);
   const known = (v) => v === "" || opts.includes(v) || !!S.pendingTexts[v];
   // Typed into an empty line: the key is made once, then follows nothing.
@@ -1994,10 +2048,10 @@ function textRefInput(value, set, prefix) {
       key.classList.toggle("bad", !known(k));
       changed();
     } });
-  const key = el("input", { class: "mono key-input", value, list: listId, placeholder: t("editor.field.key"),
-    oninput: (e) => { set(e.target.value); key.classList.toggle("bad", !known(e.target.value)); en.value = textOf(e.target.value); } });
+  // The key is made from the text and only shown: nobody types a key.
+  const key = el("input", { class: "mono key-input", value, readonly: true, tabindex: -1, title: t("editor.field.key") });
   key.classList.toggle("bad", !known(value));
-  return el("div", { class: "textref" }, en, key, el("datalist", { id: listId }, opts.map((o) => el("option", { value: o }))));
+  return el("div", { class: "textref" }, en, key);
 }
 
 // ---------- pictures ----------
@@ -2164,12 +2218,13 @@ function pickFile() {
 // decides the name unless an existing card asked to be replaced. Resolves
 // with the saved name, or null.
 async function upload(kind, folder, file, replaceName) {
-  const name = el("input", { class: "mono", value: replaceName || slug(file.name.replace(/\.png$/i, "")) });
+  const named = nameWithId(replaceName || file.name.replace(/\.png$/i, "").replace(/[_-]+/g, " "));
+  const name = named.input;
   const replace = el("input", { type: "checkbox", checked: !!replaceName });
   const url = URL.createObjectURL(file);
   const body = [
     el("div", { class: "upload-top" }, el("div", { class: "frame" }, el("img", { src: url, alt: "" })),
-      el("div", { class: "fld grow" }, el("label", {}, t("editor.art.name")), name,
+      el("div", { class: "fld grow" }, el("label", {}, t("editor.art.name")), name, named.line,
         el("label", { class: "check" }, replace, t("editor.art.replace")))),
   ];
   // A sprite says what it is right here: still image or strip (phase 11).

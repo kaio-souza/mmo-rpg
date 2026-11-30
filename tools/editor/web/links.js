@@ -236,18 +236,28 @@ async function renameId() {
   const kind = S.kind, old = idOfPath(kind, S.sel), info = kindInfo(kind);
   if (dirty()) { await say(t("editor.rename"), t("editor.rename_save_first")); return; }
   const taken = new Set(S.content.ids[kind] || []);
-  const input = el("input", { class: "big mono", value: old, autofocus: true });
-  const err = el("div", { class: "err-text" });
+  // A new name gives the new id; nobody types an id.
+  const nameKey = info.texts.find((x) => x.endsWith(".name"));
+  const input = el("input", { class: "big", value: nameKey ? textOf(nameKey.replace("{id}", old)) : old, autofocus: true });
+  const chip = el("code", { class: "id-code" });
+  const idOf = () => {
+    const base = slug(input.value);
+    let v = base;
+    for (let n = 2; v && v !== old && taken.has(v); n++) v = `${base}_${n}`;
+    return v;
+  };
   const valid = () => {
-    const v = slug(input.value);
-    err.textContent = !v ? t("editor.rename_empty") : v !== old && taken.has(v) ? t("editor.id_taken") : "";
-    return !!v && v !== old && !taken.has(v);
+    const v = idOf();
+    chip.textContent = v || "—";
+    return !!v && v !== old;
   };
   input.addEventListener("input", valid);
-  const ok = await dialog(t("editor.rename"), [el("p", { class: "hint" }, t("editor.rename_hint")), input, err],
+  const ok = await dialog(t("editor.rename"), [el("p", { class: "hint" }, t("editor.rename_hint")),
+    el("label", {}, t("editor.name")), input,
+    el("div", { class: "id-line" }, el("span", { class: "hint" }, t("editor.id")), chip)],
     [{ label: t("editor.cancel"), value: false }, { label: t("editor.rename"), value: true, primary: true }], { validate: valid });
   if (!ok) return;
-  const nid = slug(input.value);
+  const nid = idOf();
   await linkIndex();
   const body = { files: [{ path: pathOf(kind, nid), json: clean(S.value) }], texts: [], remove: [S.sel], remove_texts: [] };
   // Every other file that names the old id.
@@ -266,6 +276,12 @@ async function renameId() {
       if (text) body.texts.push({ locale, key: nk, text, ...(locale === "en" ? { note: row.note || undefined, max_chars: row.max_chars || undefined } : {}) });
     }
     body.remove_texts.push(ok2);
+  }
+  // The name typed is the new English name.
+  if (nameKey) {
+    const k = nameKey.replace("{id}", nid);
+    const en = body.texts.find((x) => x.key === k && x.locale === "en");
+    if (en) en.text = input.value.trim(); else body.texts.push({ locale: "en", key: k, text: input.value.trim() });
   }
   const r = await api("/api/save", body);
   if (!r.ok) { S.saveReport = r.report; renderProblems(); toast(t("editor.fix_first"), "err"); return; }

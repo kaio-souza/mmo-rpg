@@ -267,33 +267,34 @@ function register(file, license = "") {
 async function uploadSound(use, folderHint, nameHint) {
   const file = el("input", { type: "file", accept: ".ogg,audio/ogg" });
   const folders = [...new Set([...SND.info.folders, "music", "combat", "ui", "technique"])];
-  const folder = el("input", { class: "mono", list: "sound-folders", value: folderHint || SND.info.folders[0] || "combat" });
-  const name = el("input", { class: "mono", value: nameHint || "" });
+  const folder = el("input", { list: "sound-folders", value: folderHint || SND.info.folders[0] || "combat" });
+  const named = nameWithId(nameHint || "", t("editor.name"));
+  const name = named.input;
   const license = el("select", {}, SND.info.licenses.map((l) => el("option", { value: l }, l)));
   const credit = el("input", { placeholder: t("editor.sounds.credit") });
   file.addEventListener("change", () => {
     const f = file.files[0];
-    if (f && !name.value) name.value = slug(f.name.replace(/\.[^.]+$/, ""));
+    if (f && !name.value) { name.value = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "); name.dispatchEvent(new Event("input")); }
   });
   const ok = await dialog(t("editor.sounds.upload"), [
     el("datalist", { id: "sound-folders" }, folders.map((f) => el("option", { value: f }))),
     el("div", { class: "fld" }, el("label", {}, t("editor.sounds.file")), file),
     el("div", { class: "fld" }, el("label", {}, t("editor.sounds.folder")), folder,
       el("p", { class: "hint" }, t("editor.sounds.folder_hint"))),
-    el("div", { class: "fld" }, el("label", {}, t("editor.sounds.name")), name),
+    el("div", { class: "fld" }, el("label", {}, t("editor.sounds.name")), name, named.line),
     el("div", { class: "fld" }, el("label", {}, t("editor.sounds.license")), license),
     el("div", { class: "fld" }, el("label", {}, t("editor.sounds.credit")), credit),
     el("p", { class: "hint" }, t("editor.sounds.convert_hint")),
   ], [
     { label: t("editor.cancel"), value: false },
     { label: t("editor.sounds.upload"), value: true, primary: true },
-  ], { validate: () => !!file.files[0] && /^[a-z0-9_]+$/.test(folder.value) && /^[a-z0-9_]+$/.test(name.value) });
+  ], { validate: () => !!file.files[0] && !!slug(folder.value) && !!slug(name.value) });
   if (!ok) return;
   const f = file.files[0];
   if (f.size > SND.info.max_bytes) { await say(t("editor.sounds.upload"), `> ${SND.info.max_bytes} bytes`); return; }
-  const replace = SND.info.files.includes(folder.value === "music" ? `music/${name.value}.ogg` : `sounds/${folder.value}/${name.value}.ogg`);
+  const replace = SND.info.files.includes(slug(folder.value) === "music" ? `music/${slug(name.value)}.ogg` : `sounds/${slug(folder.value)}/${slug(name.value)}.ogg`);
   try {
-    const r = await api(`/api/sound-file/${folder.value}/${name.value}${replace ? "?replace=true" : ""}`, f, true);
+    const r = await api(`/api/sound-file/${slug(folder.value)}/${slug(name.value)}${replace ? "?replace=true" : ""}`, f, true);
     const keep = SND.cfg;
     await loadSounds();
     SND.cfg = keep;

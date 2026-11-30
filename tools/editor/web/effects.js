@@ -149,17 +149,18 @@ function burstCard(name) {
 }
 
 async function addBurst() {
-  const name = el("input", { class: "mono" });
+  const named = nameWithId("", t("editor.name"));
   const ok = await dialog(t("editor.effects.add_burst"), [
-    el("div", { class: "fld" }, el("label", {}, t("editor.effects.new_name")), name),
+    el("div", { class: "fld" }, el("label", {}, t("editor.name")), named.input, named.line),
   ], [
     { label: t("editor.cancel"), value: false },
     { label: t("editor.effects.add_burst"), value: true, primary: true },
-  ], { validate: () => /^[a-z0-9_]+$/.test(name.value) && !FX.cfg.bursts[name.value] });
+  ], { validate: () => !!named.id() && !FX.cfg.bursts[named.id()] });
   if (!ok) return;
-  FX.cfg.bursts[name.value] = { count: 8, colors: ["#ffffff"], size: 3, speed: 150, rise: 60, gravity: 300, life: 400, glow: true };
+  const id = named.id();
+  FX.cfg.bursts[id] = { count: 8, colors: ["#ffffff"], size: 3, speed: 150, rise: 60, gravity: 300, life: 400, glow: true };
   draw();
-  jump("burst-" + name.value);
+  jump("burst-" + id);
 }
 
 function techniqueCard(id) {

@@ -63,6 +63,7 @@ fn one() -> u32 {
 #[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ChoiceFile {
+    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::GiftId"))]
     pub id: String,
     pub gift: GiftFile,
 }

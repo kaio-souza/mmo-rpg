@@ -241,7 +241,9 @@ async function addStep(fromOption) {
 
 async function askStepName(current) {
   const d = S.value;
-  const input = el("input", { class: "mono", value: current, autofocus: true, placeholder: "greeting" });
+  const named = nameWithId(current ? current.replace(/_/g, " ") : "", t("editor.name"));
+  const input = named.input;
+  input.autofocus = true;
   const err = el("span", { class: "err-text" });
   const ok = () => {
     const v = slug(input.value);
@@ -250,7 +252,7 @@ async function askStepName(current) {
   };
   input.addEventListener("input", ok);
   const res = await dialog(current ? t("editor.dlg.rename") : t("editor.dlg.add_step"),
-    [el("p", { class: "hint" }, t("editor.dlg.step_name_hint")), input, err],
+    [el("p", { class: "hint" }, t("editor.dlg.step_name_hint")), input, named.line, err],
     [{ label: t("editor.cancel"), value: false }, { label: t("editor.ok"), value: true, primary: true }], { validate: ok });
   return res ? slug(input.value) : null;
 }

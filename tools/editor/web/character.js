@@ -34,11 +34,6 @@ function characterDirty() {
 
 function chText(key) { return CH.texts[key] ?? textOf(key); }
 
-function chName(key, hint) {
-  return el("input", { value: chText(key), placeholder: hint || key,
-    onchange: (x) => { CH.texts[key] = x.target.value; draw(); } });
-}
-
 function paletteOf(part) { return CH.file.palettes.find((p) => p.id === part.palette); }
 
 // The layers of the look being previewed: [sprite, tint] bottom first, as
@@ -108,14 +103,40 @@ function newId(list, base) {
   return id;
 }
 
-function idInput(obj, list, savedKey, onRename) {
-  if (CH.savedIds.has(savedKey)) return el("code", {}, obj.id);
-  return el("input", { class: "mono", value: obj.id,
+// The id is shown, never typed: it comes from the name.
+function idChip(obj) {
+  return el("code", { class: "id-code" }, obj.id);
+}
+
+// The name of a part, option, palette or colour. A new one takes its id
+// from the name (unique in its list) until it is saved; a saved id stays.
+function namedInput(obj, list, savedKey, keyOf, onRename) {
+  return el("input", { value: chText(keyOf(obj.id)), placeholder: t("editor.name"),
     onchange: (x) => {
-      const v = x.target.value;
-      if (!/^[a-z0-9_]+$/.test(v) || list.some((o) => o !== obj && o.id === v)) { toast(t("editor.character.bad_id"), "err"); draw(); return; }
-      const old = obj.id; obj.id = v; if (onRename) onRename(old, v); draw();
+      const text = x.target.value;
+      if (!CH.savedIds.has(savedKey) && text.trim()) {
+        const base = slug(text) || obj.id;
+        let id = base;
+        for (let n = 2; list.some((o) => o !== obj && o.id === id); n++) id = `${base}_${n}`;
+        if (id !== obj.id) {
+          const old = obj.id;
+          delete CH.texts[keyOf(old)];
+          obj.id = id;
+          if (onRename) onRename(old, id);
+        }
+      }
+      CH.texts[keyOf(obj.id)] = text;
+      draw();
     } });
+}
+
+// A key's text moves with a renamed id.
+function moveText(from, to) {
+  if (from === to) return;
+  if (CH.texts[from] !== undefined) {
+    CH.texts[to] = CH.texts[from];
+    delete CH.texts[from];
+  }
 }
 
 function partCard(part, i) {
@@ -132,13 +153,15 @@ function partCard(part, i) {
   const fresh = !CH.savedIds.has("part:" + part.id);
   card.append(el("div", { class: "lang-head" },
     el("strong", { class: "grow" }, chText("appearance.part." + part.id) || part.id, " ",
-      idInput(part, CH.file.parts, "part:" + part.id)),
+      idChip(part)),
     el("button", { class: "ghost sm", disabled: i === 0, title: t("editor.character.up"), onclick: () => move(-1) }, "↑"),
     el("button", { class: "ghost sm", disabled: i === n - 1, title: t("editor.character.down"), onclick: () => move(1) }, "↓"),
     fresh ? el("button", { class: "ghost sm danger", title: t("editor.character.remove"),
       onclick: () => { CH.file.parts.splice(i, 1); CH.look.splice(i, 1); draw(); } }, "✕") : null));
   card.append(
-    el("div", { class: "fld" }, el("label", {}, t("editor.character.name")), chName("appearance.part." + part.id)),
+    el("div", { class: "fld" }, el("label", {}, t("editor.character.name")),
+      namedInput(part, CH.file.parts, "part:" + part.id, (id) => "appearance.part." + id,
+        (old, id) => part.options.forEach((o) => moveText(`appearance.${old}.${o.id}`, `appearance.${id}.${o.id}`)))),
     el("div", { class: "fld" }, el("label", {}, t("editor.character.palette")),
       el("select", { onchange: (x) => { part.palette = x.target.value; pick.color = 0; draw(); } },
         el("option", { value: "", selected: !part.palette }, "— " + t("editor.character.no_palette")),
@@ -155,7 +178,7 @@ function partCard(part, i) {
     } },
       o.sprite ? frameThumb(o.sprite, 40) : el("div", { class: "thumb letter", style: "--s:40px" }, "∅"),
       el("div", { class: "entry-txt grow" },
-        el("div", { class: "btnrow" }, idInput(o, part.options, `opt:${part.id}:${o.id}`), chName(`appearance.${part.id}.${o.id}`)),
+        el("div", { class: "btnrow" }, namedInput(o, part.options, `opt:${part.id}:${o.id}`, (id) => `appearance.${part.id}.${id}`), idChip(o)),
         spriteSelect(o.sprite, (v) => { o.sprite = v; draw(); })),
       fresh ? el("button", { class: "ghost sm danger", onclick: () => { part.options.splice(k, 1); pick.option = 0; draw(); } }, "✕") : null));
   });
@@ -175,15 +198,19 @@ function paletteCard(pal) {
   const users = CH.file.parts.filter((p) => p.palette === pal.id).map((p) => p.id);
   card.append(el("div", { class: "lang-head" },
     el("strong", { class: "grow" }, chText("appearance.palette." + pal.id) || pal.id, " ",
-      idInput(pal, CH.file.palettes, "pal:" + pal.id, (old, v) => CH.file.parts.forEach((p) => { if (p.palette === old) p.palette = v; }))),
+      idChip(pal)),
     el("span", { class: "hint" }, users.join(", "))));
-  card.append(el("div", { class: "fld" }, el("label", {}, t("editor.character.name")), chName("appearance.palette." + pal.id)));
+  card.append(el("div", { class: "fld" }, el("label", {}, t("editor.character.name")),
+    namedInput(pal, CH.file.palettes, "pal:" + pal.id, (id) => "appearance.palette." + id, (old, id) => {
+      CH.file.parts.forEach((p) => { if (p.palette === old) p.palette = id; });
+      pal.colors.forEach((c) => moveText(`appearance.${old}.${c.id}`, `appearance.${id}.${c.id}`));
+    })));
   pal.colors.forEach((c, k) => {
     const fresh = !CH.savedIds.has(`col:${pal.id}:${c.id}`);
     card.append(el("div", { class: "btnrow" },
       el("input", { type: "color", value: c.color, onchange: (x) => { c.color = x.target.value; draw(); } }),
-      idInput(c, pal.colors, `col:${pal.id}:${c.id}`),
-      chName(`appearance.${pal.id}.${c.id}`),
+      namedInput(c, pal.colors, `col:${pal.id}:${c.id}`, (id) => `appearance.${pal.id}.${id}`),
+      idChip(c),
       fresh ? el("button", { class: "ghost sm danger", onclick: () => { pal.colors.splice(k, 1); draw(); } }, "✕") : null));
   });
   card.append(el("button", { class: "ghost sm", onclick: () => { pal.colors.push({ id: newId(pal.colors, "color"), color: pal.colors.at(-1)?.color || "#808080" }); draw(); } },

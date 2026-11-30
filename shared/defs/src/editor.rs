@@ -413,6 +413,22 @@ macro_rules! refs {
     )*};
 }
 
+/// The id of a gift at creation: the form asks for its name and
+/// description and makes the id from the name (`x-named`); nobody types it.
+pub struct GiftId;
+
+impl JsonSchema for GiftId {
+    fn schema_name() -> Cow<'static, str> {
+        "GiftId".into()
+    }
+    fn inline_schema() -> bool {
+        true
+    }
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        json_schema!({ "type": "string", "x-named": ["gift.{id}.name", "gift.{id}.desc"] })
+    }
+}
+
 /// An RGB color `(r, g, b)` of 0..=255: the form shows a color picker.
 pub struct ColorRef;
 
