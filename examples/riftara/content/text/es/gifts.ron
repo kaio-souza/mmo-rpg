@@ -1,0 +1,13 @@
+// The gods' gifts at character creation (content/creation/gifts.ron).
+{
+    "gift.war_blessing.name": "Bendición de la Guerra",
+    "gift.war_blessing.desc": "Empieza sabiendo hender, un golpe barrido con arma.",
+    "gift.healing_light.name": "Luz Sanadora",
+    "gift.healing_light.desc": "Empieza sabiendo Curación menor, que cierra una herida con maná.",
+    "gift.hunters_eye.name": "Ojo del Cazador",
+    "gift.hunters_eye.desc": "Empieza sabiendo disparo apuntado, un tiro de arco cuidadoso.",
+    "gift.old_blade.name": "Hoja Antigua",
+    "gift.old_blade.desc": "Empieza con una espada de hierro en la mochila.",
+    "gift.herbalist_satchel.name": "Bolsa de la Herbolaria",
+    "gift.herbalist_satchel.desc": "Empieza con cinco pociones de vida menores.",
+}

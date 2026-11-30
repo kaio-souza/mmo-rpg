@@ -1268,4 +1268,8 @@
     "editor.live.test_open": "Jugar",
     "editor.live.test_reset": "Empezar de nuevo (mundo nuevo)",
     "editor.live.test_stop": "Detener",
+    "editor.kind.gifts": "Dones al crear",
+    "editor.field.enabled": "Ofrecido al crear el personaje",
+    "editor.field.choices": "Opciones",
+    "editor.field.gift": "Don",
 }

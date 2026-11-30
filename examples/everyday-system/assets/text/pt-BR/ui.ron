@@ -44,6 +44,7 @@
     "ui.select.create": "Novo personagem",
     "ui.select.empty": "Nenhum personagem ainda.",
     "ui.create.title": "Novo personagem",
+    "ui.create.gift": "Dom",
     "ui.create.name": "Nome",
     "ui.create.random": "Aleatório",
     "ui.create.confirm": "Criar",

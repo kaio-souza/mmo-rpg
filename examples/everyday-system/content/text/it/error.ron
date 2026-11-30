@@ -50,4 +50,5 @@
     "error.not_empty": "Prima prendi il contenuto della lettera.",
     "error.social_off": "Questo gioco non lo prevede.",
     "error.needs_tool": "Ti serve lo strumento giusto equipaggiato per raccogliere questo.",
+    "error.item_bound": "Questo oggetto è vincolato a te: non si può scambiare, spedire, mettere in vendita né vendere.",
 }

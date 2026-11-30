@@ -76,6 +76,8 @@ pub enum UiAction {
     Create {
         name: String,
         look: base::Look,
+        /// The gift picked; `None` when the game offers none.
+        gift: Option<u8>,
     },
     BackToSelect,
     /// Deletes the character at `index`; `name` typed to confirm.

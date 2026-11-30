@@ -28,10 +28,11 @@ pub use frame::{
 };
 pub use msg::{
     AdminCommand, AppearanceInfo, BestiaryInfo, ChatChannel, ClientMsg, ColorInfo, CombatEvent,
-    CompanionInfo, Diff, Entity, EntityKind, EntityName, EquipInfo, EquipSlot, ErrorCode, InstanceInfo,
-    InviteKind, ItemInfo, ItemSlot, LightInfo, NamedInfo, ObjectiveView, PartInfo, PartOptionInfo, PartyView,
-    QuestEntry, QuestMarker, QuestState, RankingId, ReasonId, RecipeInfo, ServerMsg, ShopLine, ShopView,
-    StatsInfo, TechniqueInfo, TechniqueUse, TitleBonusInfo, TradeView, UseInfo, ZoneInfo,
+    CompanionInfo, Diff, Entity, EntityKind, EntityName, EquipInfo, EquipSlot, ErrorCode, GiftInfo,
+    InstanceInfo, InviteKind, ItemInfo, ItemSlot, LightInfo, NamedInfo, ObjectiveView, PartInfo,
+    PartOptionInfo, PartyView, QuestEntry, QuestMarker, QuestState, RankingId, ReasonId, RecipeInfo,
+    ServerMsg, ShopLine, ShopView, StatsInfo, TechniqueInfo, TechniqueUse, TitleBonusInfo, TradeView,
+    UseInfo, ZoneInfo,
 };
 pub use social::{
     AskKind, GuildInfo, GuildName, GuildTag, ListingInfo, LootRule, MailInfo, MailKind, MailSubject,
@@ -39,7 +40,7 @@ pub use social::{
 };
 
 /// Incompatible changes bump this; the server refuses other versions.
-pub const PROTOCOL_VERSION: u16 = 36;
+pub const PROTOCOL_VERSION: u16 = 37;
 
 /// Client messages per second per connection (`server-net` enforces it).
 pub const MAX_CLIENT_MSGS_PER_SEC: u32 = 30;

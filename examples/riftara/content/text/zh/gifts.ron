@@ -1,0 +1,13 @@
+// The gods' gifts at character creation (content/creation/gifts.ron).
+{
+    "gift.war_blessing.name": "战争祝福",
+    "gift.war_blessing.desc": "一开始就会“劈砍”，用武器大幅挥砍。",
+    "gift.healing_light.name": "治愈之光",
+    "gift.healing_light.desc": "一开始就会“小治疗”，用法力愈合伤口。",
+    "gift.hunters_eye.name": "猎人之眼",
+    "gift.hunters_eye.desc": "一开始就会“瞄准射击”，一记精准的弓箭。",
+    "gift.old_blade.name": "旧剑",
+    "gift.old_blade.desc": "开局背包里有一把铁剑。",
+    "gift.herbalist_satchel.name": "草药师的挎包",
+    "gift.herbalist_satchel.desc": "开局带着五瓶小生命药水。",
+}

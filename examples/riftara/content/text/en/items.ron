@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": (text: "A flask of pale light taken from a fen wisp.", note: "Item description.", max_chars: 160),
     "item.torch.name": (text: "Torch", note: "Item name (held in the off hand).", max_chars: 40),
     "item.torch.desc": (text: "Pitch-soaked rags on a stick. Lights the dark while held, and burns down while it does.", note: "Item description.", max_chars: 160),
+    "item.blessed_blade.name": (text: "Blessed blade", note: "Item name: a gift at character creation, bound to its owner.", max_chars: 40),
+    "item.blessed_blade.desc": (text: "An iron sword given by the gods; it stays with you.", note: "Item description.", max_chars: 160),
+    "item.blessed_tonic.name": (text: "Blessed tonic", note: "Item name: a gift at character creation, bound to its owner.", max_chars: 40),
+    "item.blessed_tonic.desc": (text: "A minor health potion given by the gods; it stays with you.", note: "Item description.", max_chars: 160),
 }

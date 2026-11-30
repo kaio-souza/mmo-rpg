@@ -544,6 +544,10 @@ impl Zone {
                 if cat.item(item).is_none_or(|d| d.kind == ItemKind::Quest) {
                     return Err(Refusal::InvalidSlot);
                 }
+                // A bound item never changes hands.
+                if cat.item(item).is_some_and(|d| d.binding != defs::Binding::Free) {
+                    return Err(Refusal::ItemBound);
+                }
                 offers.push(Offer {
                     slot,
                     qty,

@@ -50,4 +50,5 @@
     "error.not_empty": "Ambil dulu isi surat itu.",
     "error.social_off": "Gim ini tidak memilikinya.",
     "error.needs_tool": "Kamu perlu memakai alat yang tepat untuk mengumpulkan ini.",
+    "error.item_bound": "Barang itu terikat padamu: tidak bisa ditukar, dikirim, dipasang, atau dijual.",
 }

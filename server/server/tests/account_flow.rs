@@ -94,6 +94,7 @@ impl Client {
                     ServerMsg::Chunk { .. }
                     | ServerMsg::Pong { .. }
                     | ServerMsg::Appearances(_)
+                    | ServerMsg::Gifts(_)
                     | ServerMsg::Challenge { .. } => continue,
                     m => return m,
                 }
@@ -188,6 +189,7 @@ async fn character_returns_where_it_stopped_after_restart() {
     c.send(&ClientMsg::CreateCharacter {
         look: base::Look::default(),
         name: CharacterName::try_from("Tester").unwrap(),
+        gift: Some(0),
     })
     .await;
     let ServerMsg::Characters { characters } = c.recv().await else {

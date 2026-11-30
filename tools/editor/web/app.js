@@ -291,7 +291,7 @@ const CATS = [
   { id: "gather_node", kinds: ["gather_node"] },
   { id: "emote", kinds: ["emote"] },
   { id: "loot_table", kinds: ["loot_table"] },
-  { id: "rules", kinds: ["progression_formulas", "combat_formulas", "economy_formulas", "social_rules", "counters"] },
+  { id: "rules", kinds: ["progression_formulas", "combat_formulas", "economy_formulas", "social_rules", "counters", "gifts"] },
   { id: "advanced", kinds: ["appearance", "moderation_reasons", "raw"] },
 ];
 

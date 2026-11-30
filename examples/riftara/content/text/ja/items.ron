@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": "沼の鬼火から採られた、淡い光の小瓶。",
     "item.torch.name": "松明",
     "item.torch.desc": "松脂に浸した布を棒に巻いたもの。手に持つ間は闇を照らし、その間に燃え尽きていく。",
+    "item.blessed_blade.name": "祝福の刃",
+    "item.blessed_blade.desc": "神々から授かった鉄の剣。あなたから離れません。",
+    "item.blessed_tonic.name": "祝福の薬",
+    "item.blessed_tonic.desc": "神々から授かった小さな回復薬。あなたから離れません。",
 }

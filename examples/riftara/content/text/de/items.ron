@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": "Ein Fläschchen blassen Lichts, einem Sumpfirrlicht entnommen.",
     "item.torch.name": "Fackel",
     "item.torch.desc": "Pechgetränkte Lumpen an einem Stock. Erhellt das Dunkel, solange man sie hält, und brennt dabei herunter.",
+    "item.blessed_blade.name": "Gesegnete Klinge",
+    "item.blessed_blade.desc": "Ein Eisenschwert, ein Geschenk der Götter; es bleibt bei dir.",
+    "item.blessed_tonic.name": "Gesegnetes Tonikum",
+    "item.blessed_tonic.desc": "Ein kleiner Heiltrank, ein Geschenk der Götter; er bleibt bei dir.",
 }

@@ -224,6 +224,8 @@ pub struct WorldState {
     /// arrive with `Session` and stay for drawing looks).
     chat: Vec<ChatLine>,
     appearances: AppearanceInfo,
+    /// Gifts a new character picks one from (protocol 37).
+    gifts: Vec<protocol::GiftInfo>,
     /// Phase 7: the open shop (`None` when closed) and whether it changed
     /// since the last frame.
     shop: Option<protocol::ShopView>,
@@ -562,6 +564,7 @@ impl WorldState {
                 self.chat.drain(..excess);
             }
             ServerMsg::Appearances(a) => self.appearances = a,
+            ServerMsg::Gifts(g) => self.gifts = g,
             ServerMsg::Shops { npcs } => self.shop_npcs = npcs.into_iter().collect(),
             ServerMsg::Shop(view) => {
                 self.shop = Some(*view);
@@ -1064,6 +1067,11 @@ impl WorldState {
     /// Creation lists of the content (empty until a `Session`).
     pub fn appearances(&self) -> &AppearanceInfo {
         &self.appearances
+    }
+
+    /// The gifts of character creation; empty: none offered.
+    pub fn gifts(&self) -> &[protocol::GiftInfo] {
+        &self.gifts
     }
 
     /// Last error and its arguments (seconds, reason...).

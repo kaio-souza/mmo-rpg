@@ -1268,4 +1268,8 @@
     "editor.live.test_open": "플레이",
     "editor.live.test_reset": "처음부터 (새 월드)",
     "editor.live.test_stop": "중지",
+    "editor.kind.gifts": "생성 시 가호",
+    "editor.field.enabled": "캐릭터 생성 때 제공",
+    "editor.field.choices": "선택지",
+    "editor.field.gift": "가호",
 }

@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": "Botol cahaya pucat yang diambil dari wisp rawa.",
     "item.torch.name": "Obor",
     "item.torch.desc": "Kain berlumur ter di sebatang kayu. Menerangi gelap selama dipegang, dan terbakar habis selama itu.",
+    "item.blessed_blade.name": "Pedang terberkati",
+    "item.blessed_blade.desc": "Pedang besi pemberian para dewa; tetap bersamamu.",
+    "item.blessed_tonic.name": "Tonik terberkati",
+    "item.blessed_tonic.desc": "Ramuan nyawa kecil pemberian para dewa; tetap bersamamu.",
 }

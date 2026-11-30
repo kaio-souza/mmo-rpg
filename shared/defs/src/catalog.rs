@@ -40,6 +40,8 @@ pub struct Catalog {
     pub(crate) moderation: Option<String>,
     /// `content/appearance/appearance.ron` (phase 5).
     pub(crate) appearance: Option<String>,
+    /// `content/creation/gifts.ron`: the gift at character creation.
+    pub(crate) gifts: Option<String>,
     /// `content/format.ron`; `None`: format 1.
     pub(crate) format: Option<String>,
     /// `content/text/locales.ron`: the languages and which are
@@ -137,6 +139,8 @@ pub struct ValidatedCatalog {
     dungeons: Vec<crate::DungeonDef>,
     /// Server goals, sorted by id.
     goals: Vec<crate::GoalDef>,
+    /// The gifts a new character picks from; empty: none offered.
+    gifts: Vec<crate::GiftDef>,
     /// Damage types, sorted by id.
     damage_types: Vec<crate::DamageTypeDef>,
     /// Sprite names used by NPCs, monsters and equipment, sorted; entity
@@ -939,6 +943,25 @@ impl Catalog {
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };
+        let gifts = {
+            let p = &mut problems;
+            crate::gift::validate_gifts(
+                self.gifts.as_deref(),
+                &keys,
+                &tech_ids,
+                |name| {
+                    let id = *item_ids.get(name)?;
+                    let def = items.get(id.index())?;
+                    Some((id, def.max_stack, def.unique, def.binding != crate::Binding::Free))
+                },
+                |message| {
+                    p.push(ContentProblem::File {
+                        path: "creation/gifts.ron".into(),
+                        message,
+                    });
+                },
+            )
+        };
         for zone in &zones {
             for (i, spawn) in zone.nodes.iter().enumerate() {
                 if !node_ids.contains_key(&spawn.node) {
@@ -1122,6 +1145,7 @@ impl Catalog {
             rankings,
             dungeons,
             goals,
+            gifts,
             damage_types,
             sprites: sprites.into_iter().collect(),
             icons: icons.into_iter().collect(),
@@ -1328,6 +1352,12 @@ impl ValidatedCatalog {
                 if let crate::Reward::Item { item, .. } = r {
                     mark(*item, &mut has);
                 }
+            }
+        }
+        // A gift at creation is a source.
+        for g in &self.gifts {
+            if let crate::Gift::Item { item, .. } = g.gift {
+                mark(item, &mut has);
             }
         }
         for d in &self.dialogues {
@@ -2049,6 +2079,11 @@ impl ValidatedCatalog {
     /// Server goals, sorted by id.
     pub fn goals(&self) -> &[crate::GoalDef] {
         &self.goals
+    }
+
+    /// The gifts a new character picks one from; empty: none offered.
+    pub fn gifts(&self) -> &[crate::GiftDef] {
+        &self.gifts
     }
 
     /// Damage types, sorted by id (a `DamageTypeId` is the position).

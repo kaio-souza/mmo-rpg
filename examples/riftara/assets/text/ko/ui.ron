@@ -44,6 +44,7 @@
     "ui.select.create": "새 캐릭터",
     "ui.select.empty": "아직 캐릭터가 없습니다.",
     "ui.create.title": "새 캐릭터",
+    "ui.create.gift": "가호",
     "ui.create.name": "이름",
     "ui.create.random": "무작위",
     "ui.create.confirm": "만들기",

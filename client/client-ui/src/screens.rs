@@ -129,11 +129,23 @@ impl LookList {
     }
 }
 
+/// A gift of character creation as the screen shows it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GiftRow {
+    pub name: String,
+    pub description: String,
+    /// Sheet coordinates of its icon.
+    pub icon: Option<[f32; 4]>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CreateModel {
     /// The rows offered, in the order of the parts; parts that change
     /// nothing the game draws (no art for them yet) have none.
     pub lists: Vec<LookList>,
+    /// The gifts a new character picks one from (a starting technique or
+    /// item); empty: the game offers none.
+    pub gifts: Vec<GiftRow>,
     /// The look being chosen as the game draws it (from the binary, which
     /// reads [`ScreenState::look`]); `None`: the placeholder.
     pub preview: Option<Box<Figure>>,
@@ -160,6 +172,8 @@ pub struct ScreenState {
     pub selected: usize,
     pub name: String,
     pub look: base::Look,
+    /// The gift picked, by position in `CreateModel::gifts`.
+    pub gift: usize,
     pub new_password: String,
     pub repeat_password: String,
     /// The selection asks for the name again before deleting.
@@ -696,7 +710,8 @@ impl ScreenState {
         if f.focus.is_none() {
             *f.focus = Some(CREATE_NAME);
         }
-        let shown = u32::try_from(m.lists.len()).unwrap_or(0);
+        let gift_rows = if m.gifts.is_empty() { 0 } else { 3 };
+        let shown = u32::try_from(m.lists.len()).unwrap_or(0) + gift_rows;
         let r = window(f, 560.0, 6 + shown);
         let (pad, lh) = metrics(f);
         let title = f.tr("ui.create.title");
@@ -761,6 +776,51 @@ impl ScreenState {
             f.label_center(Role::Text, f.theme.sizes.text, value, c.text, &name);
             y += field_h + pad / 2.0;
         }
+        // The gift: one of the game's list, with what it does below.
+        if !m.gifts.is_empty() {
+            let n = m.gifts.len();
+            self.gift %= n;
+            let c = f.theme.colors.clone();
+            let label = f.tr("ui.create.gift");
+            f.label_fit(
+                Role::Text,
+                f.theme.sizes.text,
+                (r.x + pad, y + pad),
+                left_w * 0.38 - pad,
+                c.highlight,
+                &label,
+            );
+            let bx = r.x + pad + left_w * 0.38;
+            let bw = field_h;
+            let value_w = left_w * 0.62 - 2.0 * bw - pad;
+            if f.button(Rect::new(bx, y, bw, field_h), "<") {
+                self.gift = (self.gift + n - 1) % n;
+            }
+            if f.button(Rect::new(bx + bw + value_w + pad, y, bw, field_h), ">") {
+                self.gift = (self.gift + 1) % n;
+            }
+            let value = Rect::new(bx + bw + pad / 2.0, y, value_w, field_h);
+            let g = m.gifts.get(self.gift).cloned().unwrap_or_default();
+            if let Some(uv) = g.icon {
+                let side = field_h - pad;
+                f.painter
+                    .image(Rect::new(value.x, value.y + pad / 2.0, side, side), uv, [1.0; 4]);
+            }
+            f.label_center(Role::Text, f.theme.sizes.text, value, c.text, &g.name);
+            y += field_h + pad / 2.0;
+            let px = f.px(f.theme.sizes.small);
+            let small = f.line_height(Role::Text, f.theme.sizes.small);
+            for line in f
+                .fonts
+                .wrap(Role::Text, px, &g.description, left_w)
+                .into_iter()
+                .take(3)
+            {
+                f.label(Role::Text, f.theme.sizes.small, (r.x + pad, y), c.dim_text, &line);
+                y += small;
+            }
+            y += pad / 2.0;
+        }
         let preview = Rect::new(
             r.x + r.w * 0.6 + pad / 2.0,
             r.y + 2.0 * pad + lh,
@@ -799,6 +859,7 @@ impl ScreenState {
             f.actions.push(UiAction::Create {
                 name: self.name.clone(),
                 look: self.look,
+                gift: (!m.gifts.is_empty()).then(|| u8::try_from(self.gift).unwrap_or(0)),
             });
         }
         y += field_h + pad;

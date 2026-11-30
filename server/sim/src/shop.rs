@@ -292,6 +292,9 @@ impl Zone {
             }
         };
         let idef = cat.item(item).ok_or(Refusal::NotTraded)?;
+        if idef.binding != defs::Binding::Free {
+            return Err(Refusal::ItemBound);
+        }
         // A quest item is not merchandise, and neither is a worthless one.
         if idef.value == 0 || idef.kind == base::ItemKind::Quest {
             return Err(Refusal::NotTraded);

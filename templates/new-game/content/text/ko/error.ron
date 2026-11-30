@@ -50,4 +50,5 @@
     "error.not_empty": "편지 내용물을 먼저 받으세요.",
     "error.social_off": "이 게임에는 없습니다.",
     "error.needs_tool": "이것을 채집하려면 알맞은 도구를 장착해야 합니다.",
+    "error.item_bound": "그 아이템은 귀속되어 있습니다: 거래, 우편, 등록, 판매가 불가합니다.",
 }

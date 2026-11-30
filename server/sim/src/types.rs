@@ -895,6 +895,9 @@ pub enum Refusal {
     TradeChanged,
     /// Phase 11: no tile of this zone to switch there.
     NothingToUse,
+    /// The item is bound to its owner (`binding` in its file): it never
+    /// changes hands, by trade, mail, market or sale.
+    ItemBound,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

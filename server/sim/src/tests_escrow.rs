@@ -285,3 +285,30 @@ fn waiting_deposits_survive_the_snapshot() {
     assert_eq!(copy.escrows.waiting(), 1);
     assert_eq!(copy.state_hash(), r.zone.state_hash());
 }
+
+/// A bound item never leaves its owner: no letter, no listing.
+#[test]
+fn a_bound_item_is_refused() {
+    let mut r = Run::new();
+    r.enter();
+    let mut hero = r.sheet(P1);
+    hero.backpack[1] = Some(SavedStack {
+        item: "seal".into(),
+        qty: 2,
+    });
+    hero.items.clear();
+    r.tick(&[Command::Leave { player: P1 }]);
+    r.tick(&[Command::Enter {
+        player: P1,
+        sheet: Box::new(hero),
+        pos: Some(TilePos::new(1, 1)),
+    }]);
+    r.out.refused.clear();
+    r.deposit(vec![(1, 1)], 0, "friend");
+    assert!(
+        r.out.refused.iter().any(|(_, why)| *why == Refusal::ItemBound),
+        "{:?}",
+        r.out.refused
+    );
+    assert!(r.out.escrows.is_empty());
+}

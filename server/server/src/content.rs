@@ -35,6 +35,9 @@ pub struct ContentFrames {
     pub definitions: Bytes,
     /// `Appearances`, sent with `Session` (phase 5).
     pub appearances: Bytes,
+    /// `Gifts`, sent with `Session`, and what each gives a new character.
+    pub gifts_frame: Bytes,
+    pub gifts: Vec<translation::StartGift>,
     /// Creation lists: checks `CreateCharacter` and maps saved ids.
     pub appearance: defs::AppearanceDef,
     /// Full reason keys an admin may use (`moderation.reason.*`).
@@ -95,12 +98,15 @@ pub fn frames_with_part(content: &Content, part_size: usize) -> Result<ContentFr
         }
         text_packs.insert(locale, parts);
     }
+    let gifts = translation::gifts(catalog).map_err(|e| format!("gifts: {e}"))?;
     Ok(ContentFrames {
         hash: catalog.content_hash(),
         keys: catalog.keys().clone(),
         text_packs,
         definitions: translation::definitions(catalog).map_err(|e| format!("definitions: {e}"))?,
         appearances: translation::appearances(catalog).map_err(|e| format!("appearances: {e}"))?,
+        gifts_frame: gifts.0,
+        gifts: gifts.1,
         appearance: catalog.appearance().clone(),
         reasons: catalog.moderation_reasons().to_vec(),
         rankings: catalog.rankings().to_vec(),

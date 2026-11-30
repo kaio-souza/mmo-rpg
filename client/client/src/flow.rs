@@ -421,13 +421,13 @@ impl Flow {
         self.stage = Stage::Entering;
     }
 
-    pub fn create(&mut self, t: &UiText, name: &str, look: Look) {
+    pub fn create(&mut self, t: &UiText, name: &str, look: Look, gift: Option<u8>) {
         let Ok(name) = CharacterName::try_from(name) else {
             self.error = Some(t.t("ui.create.invalid_name"));
             return;
         };
         self.error = None;
-        self.send(&ClientMsg::CreateCharacter { name, look });
+        self.send(&ClientMsg::CreateCharacter { name, look, gift });
         self.stage = Stage::Creating;
     }
 
@@ -605,6 +605,7 @@ impl Flow {
             self.send(&ClientMsg::CreateCharacter {
                 name,
                 look: Look::default(),
+                gift: None,
             });
             self.stage = Stage::Creating;
             return;

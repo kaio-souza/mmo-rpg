@@ -44,6 +44,7 @@
     "ui.select.create": "Новый персонаж",
     "ui.select.empty": "Персонажей пока нет.",
     "ui.create.title": "Новый персонаж",
+    "ui.create.gift": "Дар",
     "ui.create.name": "Имя",
     "ui.create.random": "Случайно",
     "ui.create.confirm": "Создать",

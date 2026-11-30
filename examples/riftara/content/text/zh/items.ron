@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": "一小瓶从沼泽鬼火身上提取的苍白光芒。",
     "item.torch.name": "火把",
     "item.torch.desc": "缠着浸油破布的木棍。握在手中可照亮黑暗，同时会慢慢燃尽。",
+    "item.blessed_blade.name": "神佑之刃",
+    "item.blessed_blade.desc": "众神赐予的铁剑，永远跟随着你。",
+    "item.blessed_tonic.name": "神佑药剂",
+    "item.blessed_tonic.desc": "众神赐予的小生命药水，永远跟随着你。",
 }

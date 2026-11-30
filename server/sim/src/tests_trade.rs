@@ -18,7 +18,7 @@ pub(crate) const MAP: &str = r#####"(
     ],
 )"#####;
 
-const KEYS: [&str; 40] = [
+const KEYS: [&str; 42] = [
     "proficiency.light.name",
     "technique.heal.name",
     "technique.heal.desc",
@@ -37,6 +37,8 @@ const KEYS: [&str; 40] = [
     "item.bread.desc",
     "item.pelt.name",
     "item.pelt.desc",
+    "item.seal.name",
+    "item.seal.desc",
     "monster.dummy.name",
     "npc.smith.name",
     "node.vein.name",
@@ -118,6 +120,11 @@ fn content_with_vein(dummy: &str, vein: &str) -> Arc<Content> {
             "(kind: Consumable, max_stack: 5, value: 50, use: Some((revive_permille: 300, cooldown_ticks: 100)))",
         ),
         ("items/pelt.ron", "(kind: Material, max_stack: 20, value: 40)"),
+        // A gift: bound to its owner.
+        (
+            "items/seal.ron",
+            "(kind: Material, binding: Character, max_stack: 5, value: 40)",
+        ),
         (
             "items/sword.ron",
             "(kind: Weapon, value: 1000, durability: 40, equip: Some(Weapon(damage: (5, 8), attack_ticks: 20, attribute: Str, proficiency: \"smithing\")))",

@@ -1268,4 +1268,8 @@
     "editor.live.test_open": "Играть",
     "editor.live.test_reset": "Начать заново (новый мир)",
     "editor.live.test_stop": "Остановить",
+    "editor.kind.gifts": "Дары при создании",
+    "editor.field.enabled": "Предлагается при создании персонажа",
+    "editor.field.choices": "Варианты",
+    "editor.field.gift": "Дар",
 }

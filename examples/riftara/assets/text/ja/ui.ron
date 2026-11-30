@@ -44,6 +44,7 @@
     "ui.select.create": "新しいキャラクター",
     "ui.select.empty": "キャラクターはまだいません。",
     "ui.create.title": "新しいキャラクター",
+    "ui.create.gift": "加護",
     "ui.create.name": "名前",
     "ui.create.random": "ランダム",
     "ui.create.confirm": "作成",

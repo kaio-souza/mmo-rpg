@@ -671,6 +671,23 @@ impl App {
                 lists: interface::look_lists(&self.state, &self.texts),
                 preview: interface::figure_of(&self.state, &self.graphics, self.ui.screens.look)
                     .map(Box::new),
+                gifts: self
+                    .state
+                    .gifts()
+                    .iter()
+                    .map(|g| client_ui::GiftRow {
+                        name: self.texts.show(&base::TextRef::new(g.name)),
+                        description: self.texts.show(&base::TextRef::new(g.description)),
+                        icon: self.graphics.icon_uv(
+                            (!g.icon.is_empty()).then_some(g.icon.as_str()),
+                            if g.technique {
+                                "generic_technique"
+                            } else {
+                                "generic_item"
+                            },
+                        ),
+                    })
+                    .collect(),
                 error,
                 busy: self.flow.stage == Stage::Creating,
             }),
@@ -727,9 +744,10 @@ impl App {
             }
             UiAction::OpenCreate => {
                 self.ui.screens.look = Look::default();
+                self.ui.screens.gift = 0;
                 self.flow.open(Stage::Create);
             }
-            UiAction::Create { name, look } => self.flow.create(t, &name, look),
+            UiAction::Create { name, look, gift } => self.flow.create(t, &name, look, gift),
             UiAction::BackToSelect => self.flow.open(Stage::Select),
             UiAction::OpenChangePassword => self.flow.open(Stage::Password { required: false }),
             UiAction::ChangePassword { new } => self.flow.change_password(t, &new),

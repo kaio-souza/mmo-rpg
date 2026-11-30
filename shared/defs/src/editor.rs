@@ -233,6 +233,11 @@ pub const KINDS: &[Kind] = &[
         path: "social/rules.ron",
         texts: &[],
     },
+    Kind {
+        name: "gifts",
+        path: "creation/gifts.ron",
+        texts: &[],
+    },
 ];
 
 /// Files the editor shows as raw text (no form): the text tables, which
@@ -306,6 +311,7 @@ macro_rules! by_kind {
             "damage_type" => Some($f::<crate::damage::DamageTypeFile>($($arg),*)),
             "dungeon" => Some($f::<crate::dungeon::DungeonFile>($($arg),*)),
             "appearance" => Some($f::<AppearanceFile>($($arg),*)),
+            "gifts" => Some($f::<crate::gift::GiftsFile>($($arg),*)),
             "progression_formulas" => Some($f::<ProgressionFormulas>($($arg),*)),
             "combat_formulas" => Some($f::<CombatFormulas>($($arg),*)),
             "economy_formulas" => Some($f::<EconomyFormulas>($($arg),*)),

@@ -108,6 +108,7 @@ impl Gateway {
                     },
                 );
                 self.net.send(c, self.cfg.content.appearances.clone());
+                self.net.send(c, self.cfg.content.gifts_frame.clone());
             }
             // The try was counted when it arrived; here only the
             // shield hears of it, and the line is what fail2ban reads.

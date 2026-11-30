@@ -29,7 +29,7 @@ impl fmt::Display for ContentErrors {
             }
             Self::BadPath { path } => write!(
                 f,
-                "{path}: unexpected file (expected text/<locale>/<file>.ron, text/locales.ron, zones/<zone>/zone.ron|map.ron|npcs.ron, npcs/<id>.ron, npcs/dialogues/<id>.ron or moderation/reasons.ron, appearance/appearance.ron, items/<id>.ron, quests/<id>.ron, monsters|classes|proficiencies|techniques|titles|special_attributes|loot|shops|recipes|nodes|emotes|lore|rankings|dungeons|goals|damage_types/<id>.ron, counters.ron, progression/formulas.ron, combat/formulas.ron, economy/formulas.ron or social/rules.ron; zones may have monsters.ron and nodes.ron)"
+                "{path}: unexpected file (expected text/<locale>/<file>.ron, text/locales.ron, zones/<zone>/zone.ron|map.ron|npcs.ron, npcs/<id>.ron, npcs/dialogues/<id>.ron or moderation/reasons.ron, appearance/appearance.ron, creation/gifts.ron, items/<id>.ron, quests/<id>.ron, monsters|classes|proficiencies|techniques|titles|special_attributes|loot|shops|recipes|nodes|emotes|lore|rankings|dungeons|goals|damage_types/<id>.ron, counters.ron, progression/formulas.ron, combat/formulas.ron, economy/formulas.ron or social/rules.ron; zones may have monsters.ron and nodes.ron)"
             ),
         }
     }
@@ -104,6 +104,7 @@ pub fn from_text(files: &[(&str, &str)]) -> Result<Catalog, ContentErrors> {
             }
             ["appearance", "appearance.ron"] => cat.appearance = Some(text.to_owned()),
             ["format.ron"] => cat.format = Some(text.to_owned()),
+            ["creation", "gifts.ron"] => cat.gifts = Some(text.to_owned()),
             ["text", "locales.ron"] => cat.locales = Some(text.to_owned()),
             ["moderation", "reasons.ron"] => {
                 cat.moderation = Some(text.to_owned());

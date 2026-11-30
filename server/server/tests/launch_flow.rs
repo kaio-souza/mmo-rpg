@@ -98,6 +98,7 @@ impl Client {
                     ServerMsg::Chunk { .. }
                     | ServerMsg::Pong { .. }
                     | ServerMsg::Appearances(_)
+                    | ServerMsg::Gifts(_)
                     | ServerMsg::Challenge { .. } => continue,
                     m => return m,
                 }
@@ -189,6 +190,7 @@ impl Client {
         self.send(&ClientMsg::CreateCharacter {
             look: base::Look::default(),
             name: name(n),
+            gift: Some(0),
         })
         .await;
         match self.recv().await {

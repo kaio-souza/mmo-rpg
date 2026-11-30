@@ -111,7 +111,10 @@ impl Client {
             {
                 self.buf.drain(..used);
                 match m {
-                    ServerMsg::Chunk { .. } | ServerMsg::Pong { .. } | ServerMsg::Appearances(_) => continue,
+                    ServerMsg::Chunk { .. }
+                    | ServerMsg::Pong { .. }
+                    | ServerMsg::Appearances(_)
+                    | ServerMsg::Gifts(_) => continue,
                     m => return Some(m),
                 }
             }

@@ -1268,4 +1268,8 @@
     "editor.live.test_open": "游玩",
     "editor.live.test_reset": "重新开始（新世界）",
     "editor.live.test_stop": "停止",
+    "editor.kind.gifts": "创建时的恩赐",
+    "editor.field.enabled": "在创建角色时提供",
+    "editor.field.choices": "选项",
+    "editor.field.gift": "恩赐",
 }

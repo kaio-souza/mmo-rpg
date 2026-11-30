@@ -117,6 +117,22 @@ palettes: [
 
 A tinted part is drawn in light greys, so the colour shows true ([assets](../assets.md)); a part without a palette is drawn as it is. An option without a `sprite` draws nothing (bald). When the first part's option has no sprite, the `player` sprite stands in: in the part's colour when no option of that part has art (a placeholder figure), else as drawn. The creation screen previews exactly these layers and offers only what changes them: a part's options when one has a sprite, its palette when the part is drawn (or is the first). Dialogues change a look with `SetPart("<part>", "<option>")` and `SetPartColor("<part>", "<colour>")`; `SetHairStyle` and `SetHairColor` change the part `hair_style`.
 
+## Gifts at creation
+
+`creation/gifts.ron` (optional) adds a **gift** to character creation, beside the look: the player picks one from a list, a starting technique or item ([D91](../decisions.md)). Turn it on and off in the editor (*Game rules → Gifts at creation*).
+
+```ron
+(
+    enabled: true,
+    choices: [
+        (id: "war_blessing", gift: Technique("cleave")),
+        (id: "old_blade", gift: Item(item: "iron_sword", qty: 1)),
+    ],
+)
+```
+
+A technique is learned at level 1; an item lands in the first backpack slot (1 up to its stack; never an item unique per server). A gift item must be **bound** (`binding: Character` or `Account`): otherwise one player with many accounts could mail every gift to one character. Up to 16 choices; names and descriptions are `gift.<id>.name` and `gift.<id>.desc`. Without the file, or with `enabled: false`, creation shows no gift; with it on, the server refuses a character without one. Ids only grow: a character's gift is never taken back.
+
 ## Formulas
 
 `progression/formulas.ron` (all optional): `max_level`, `level_xp_base`, `level_xp_exponent`, `start_attribute`, `free_points`, `free_points_without_class`, `fallen_ticks` (time down before death), `newbie_level` (no death penalty up to it), `death_lock_secs` (character locked after dying), `day_secs`.

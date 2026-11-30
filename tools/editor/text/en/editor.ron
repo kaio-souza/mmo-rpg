@@ -1268,4 +1268,8 @@
     "editor.live.test_open": (text: "Play", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.live.test_reset": (text: "Start over (new world)", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.live.test_stop": (text: "Stop", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.kind.gifts": (text: "Gifts at creation", note: "Label of the content editor (a tool for game designers): the gifts a new character picks from.", max_chars: 80),
+    "editor.field.enabled": (text: "Offered at character creation", note: "Label of the content editor (a tool for game designers): the gifts a new character picks from.", max_chars: 80),
+    "editor.field.choices": (text: "Choices", note: "Label of the content editor (a tool for game designers): the gifts a new character picks from.", max_chars: 80),
+    "editor.field.gift": (text: "Gift", note: "Label of the content editor (a tool for game designers): the gifts a new character picks from.", max_chars: 80),
 }

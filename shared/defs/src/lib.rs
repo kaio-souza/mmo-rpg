@@ -21,6 +21,7 @@ mod effect;
 mod emote;
 mod format;
 mod formulas;
+mod gift;
 mod goal;
 mod item;
 mod load;
@@ -58,6 +59,7 @@ pub use effect::{
 pub use emote::{DEFAULT_EMOTE_COOLDOWN_TICKS, EmoteDef, emote_name_key};
 pub use format::{CONTENT_FORMAT, FORMAT_FILE, Upgraded, format_of, format_text, upgrade};
 pub use formulas::{Attributes, CombatFormulas, EconomyFormulas, Formulas, ProgressionFormulas};
+pub use gift::{Gift, GiftDef, MAX_GIFTS, gift_desc_key, gift_name_key};
 pub use goal::{GoalDef, goal_desc_key, goal_name_key};
 pub use item::{
     Binding, Equip, HiddenRoll, ItemDef, ItemLight, MAX_LIGHT_RADIUS, MAX_STACK, UseEffect, item_desc_key,

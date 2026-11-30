@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": "늪의 도깨비불에서 뽑아낸 창백한 빛이 든 병.",
     "item.torch.name": "횃불",
     "item.torch.desc": "송진을 먹인 천을 막대에 감은 것. 들고 있는 동안 어둠을 밝히고, 그동안 타들어 간다.",
+    "item.blessed_blade.name": "축복받은 검",
+    "item.blessed_blade.desc": "신들이 준 철검. 당신에게서 떠나지 않습니다.",
+    "item.blessed_tonic.name": "축복받은 물약",
+    "item.blessed_tonic.desc": "신들이 준 작은 체력 물약. 당신에게서 떠나지 않습니다.",
 }

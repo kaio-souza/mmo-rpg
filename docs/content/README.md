@@ -34,6 +34,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `emotes/<id>.ron` | an emote | [NPCs and quests](npcs-and-quests.md#emotes) |
 | `moderation/reasons.ron` | reasons a moderator can pick | [NPCs and quests](npcs-and-quests.md#moderation-reasons) |
 | `text/locales.ron`, `text/<language>/<file>.ron` | languages and every text | [text](text.md) |
+| `creation/gifts.ron` | the gifts a new character picks one from (a starting technique or item) | [characters](characters.md#gifts-at-creation) |
 | `format.ron` | the content format this game is written in | [format](format.md) |
 
 Any other file is an error. Every formula file and field is optional; a missing value keeps the engine default.

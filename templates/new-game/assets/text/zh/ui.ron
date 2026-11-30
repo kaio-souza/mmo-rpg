@@ -44,6 +44,7 @@
     "ui.select.create": "新建角色",
     "ui.select.empty": "还没有角色。",
     "ui.create.title": "新建角色",
+    "ui.create.gift": "恩赐",
     "ui.create.name": "名字",
     "ui.create.random": "随机",
     "ui.create.confirm": "创建",

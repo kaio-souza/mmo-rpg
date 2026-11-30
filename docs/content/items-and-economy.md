@@ -20,7 +20,7 @@ Examples to copy: [`templates/new-game/content/items/`](../../templates/new-game
 |---|---|
 | `kind` | `Material`, `Consumable`, `Quest`, `Weapon`, `Armor`, `Offhand` |
 | `max_stack`, `weight`, `value` | stack size, weight, base price in copper |
-| `binding` | `Free` (default), `Character`, `Account` |
+| `binding` | `Free` (default), `Character`, `Account`: a bound item never changes hands: trade, mail, market and selling to a shop refuse it (`error.item_bound`, [D92](../decisions.md)); `Account` is treated like `Character` for now |
 | `rarity` | `Common`, `Rare`, `Epic`, `Unique`, `Legendary`, `Mythic`; crafted pieces roll it |
 | `durability` | 0 for items that do not wear; equipment loses it with use and breaks at zero |
 | `use` | `hp`, `vigor`, `mp`, `revive_permille` (revives a fallen ally), `cooldown_ticks` |

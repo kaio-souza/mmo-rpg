@@ -1268,4 +1268,8 @@
     "editor.live.test_open": "遊ぶ",
     "editor.live.test_reset": "やり直す（新しいワールド）",
     "editor.live.test_stop": "停止",
+    "editor.kind.gifts": "作成時の加護",
+    "editor.field.enabled": "キャラクター作成時に提示する",
+    "editor.field.choices": "選択肢",
+    "editor.field.gift": "加護",
 }

@@ -50,4 +50,5 @@
     "error.not_empty": "Nimm zuerst den Inhalt des Briefs.",
     "error.social_off": "Dieses Spiel hat das nicht.",
     "error.needs_tool": "Du brauchst das passende Werkzeug angelegt, um das zu sammeln.",
+    "error.item_bound": "Dieser Gegenstand ist an dich gebunden: kein Handel, Versand, Angebot oder Verkauf.",
 }

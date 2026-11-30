@@ -1,0 +1,5 @@
+// A god's gift at creation (creation/gifts.ron): an iron sword bound to
+// whoever chose it, so it never leaves them.
+(kind: Weapon, binding: Character, weight: 3000, rarity: Common, value: 1200, durability: 150,
+ equip: Some(Weapon(damage: (5, 10), attack_ticks: 28, attribute: Str, proficiency: "sword", visual: "rusty_sword", vigor: 3)),
+ hidden: [(attribute: Str, min: 0, max: 4)], icon: "iron_sword")

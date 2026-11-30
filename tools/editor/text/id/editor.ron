@@ -1268,4 +1268,8 @@
     "editor.live.test_open": "Main",
     "editor.live.test_reset": "Mulai ulang (dunia baru)",
     "editor.live.test_stop": "Hentikan",
+    "editor.kind.gifts": "Anugerah saat pembuatan",
+    "editor.field.enabled": "Ditawarkan saat membuat karakter",
+    "editor.field.choices": "Pilihan",
+    "editor.field.gift": "Anugerah",
 }

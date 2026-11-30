@@ -1,0 +1,13 @@
+// The gods' gifts at character creation (content/creation/gifts.ron).
+{
+    "gift.war_blessing.name": "Segen des Krieges",
+    "gift.war_blessing.desc": "Beginnt mit Spalten, einem weiten Hieb mit der Waffe.",
+    "gift.healing_light.name": "Heilendes Licht",
+    "gift.healing_light.desc": "Beginnt mit Kleiner Heilung, die eine Wunde mit Mana schließt.",
+    "gift.hunters_eye.name": "Auge des Jägers",
+    "gift.hunters_eye.desc": "Beginnt mit Gezieltem Schuss, einem sorgfältigen Bogenschuss.",
+    "gift.old_blade.name": "Alte Klinge",
+    "gift.old_blade.desc": "Beginnt mit einem Eisenschwert im Rucksack.",
+    "gift.herbalist_satchel.name": "Tasche der Kräuterkundigen",
+    "gift.herbalist_satchel.desc": "Beginnt mit fünf kleinen Heiltränken.",
+}

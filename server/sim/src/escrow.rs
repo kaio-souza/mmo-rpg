@@ -105,6 +105,10 @@ impl Zone {
                 if cat.item(item).is_none_or(|d| d.kind == ItemKind::Quest) {
                     return Err(Refusal::InvalidSlot);
                 }
+                // A bound item is its owner's: no letter, no listing.
+                if cat.item(item).is_some_and(|d| d.binding != defs::Binding::Free) {
+                    return Err(Refusal::ItemBound);
+                }
                 match s {
                     Slot::Stack { qty: have, .. } => {
                         *have = (*have).saturating_sub(qty);

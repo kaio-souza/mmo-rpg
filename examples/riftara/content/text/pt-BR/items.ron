@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": "Um frasco de luz pálida tirado de uma fátua do pântano.",
     "item.torch.name": "Tocha",
     "item.torch.desc": "Trapos com piche num pau. Ilumina o escuro enquanto empunhada, e queima enquanto isso.",
+    "item.blessed_blade.name": "Lâmina abençoada",
+    "item.blessed_blade.desc": "Uma espada de ferro dada pelos deuses; fica com você.",
+    "item.blessed_tonic.name": "Tônico abençoado",
+    "item.blessed_tonic.desc": "Uma poção de vida menor dada pelos deuses; fica com você.",
 }

@@ -37,6 +37,49 @@ pub fn entity(s: &EntityState) -> Entity {
     }
 }
 
+/// What a gift puts on a new sheet, by text id.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StartGift {
+    Technique(String),
+    Item(String, u32),
+}
+
+/// `Gifts` (sent with `Session`) and what each one gives.
+pub fn gifts(catalog: &defs::ValidatedCatalog) -> Result<(Bytes, Vec<StartGift>), protocol::ProtocolError> {
+    let mut infos = Vec::new();
+    let mut gives = Vec::new();
+    for g in catalog.gifts() {
+        let (icon, technique, give) = match g.gift {
+            defs::Gift::Technique(t) => {
+                let def = catalog.technique(t);
+                (
+                    def.map(|d| d.icon.clone()).unwrap_or_default(),
+                    true,
+                    StartGift::Technique(def.map(|d| d.id.clone()).unwrap_or_default()),
+                )
+            }
+            defs::Gift::Item { item, qty } => {
+                let def = catalog.item(item);
+                (
+                    def.map(|d| d.icon.clone()).unwrap_or_default(),
+                    false,
+                    StartGift::Item(def.map(|d| d.id.clone()).unwrap_or_default(), qty),
+                )
+            }
+        };
+        infos.push(protocol::GiftInfo {
+            name: g.name,
+            description: g.description,
+            icon,
+            technique,
+        });
+        gives.push(give);
+    }
+    let mut buf = Vec::new();
+    protocol::encode(&ServerMsg::Gifts(infos), &mut buf)?;
+    Ok((Bytes::from(buf), gives))
+}
+
 /// `Appearances`: the parts of a look, sent with `Session`.
 pub fn appearances(catalog: &defs::ValidatedCatalog) -> Result<Bytes, protocol::ProtocolError> {
     let a = catalog.appearance();
@@ -164,6 +207,7 @@ fn refusal(reason: Refusal) -> ServerMsg {
             Refusal::CannotCraft => ErrorCode::CannotCraft,
             Refusal::NothingToGather => ErrorCode::NothingToGather,
             Refusal::NeedsTool => ErrorCode::NeedsTool,
+            Refusal::ItemBound => ErrorCode::ItemBound,
             Refusal::NoParty => ErrorCode::NoParty,
             Refusal::PartyFull => ErrorCode::PartyFull,
             Refusal::NoTrade => ErrorCode::NoTrade,

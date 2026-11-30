@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": "Un frasco de luz pálida sacado de un fuego fatuo del pantano.",
     "item.torch.name": "Antorcha",
     "item.torch.desc": "Trapos empapados en brea sobre un palo. Ilumina la oscuridad mientras se empuña, y se consume mientras tanto.",
+    "item.blessed_blade.name": "Hoja bendita",
+    "item.blessed_blade.desc": "Una espada de hierro dada por los dioses; se queda contigo.",
+    "item.blessed_tonic.name": "Tónico bendito",
+    "item.blessed_tonic.desc": "Una poción de vida menor dada por los dioses; se queda contigo.",
 }

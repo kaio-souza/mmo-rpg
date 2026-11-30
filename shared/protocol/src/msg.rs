@@ -59,6 +59,9 @@ pub enum ClientMsg {
     CreateCharacter {
         name: CharacterName,
         look: Look,
+        /// Protocol 37: the position of the gift picked in `Gifts`; `None`
+        /// when the game offers none.
+        gift: Option<u8>,
     },
     Enter {
         character: CharacterId,
@@ -551,6 +554,9 @@ pub enum ServerMsg {
         /// The guild's name for `Guild`; empty otherwise.
         what: String,
     },
+    /// Protocol 37: the gifts a new character picks one from, sent with
+    /// `Session` like `Appearances`; empty when the game offers none.
+    Gifts(Vec<GiftInfo>),
 }
 
 /// One support technique used (protocol 23).
@@ -634,6 +640,17 @@ pub enum QuestMarker {
     Talk,
     /// A quest to hand in (`?`).
     Ready,
+}
+
+/// A gift of character creation (protocol 37): its name, what it does,
+/// and its icon by name (`a-z0-9_`; empty: the generic one).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GiftInfo {
+    pub name: TextId,
+    pub description: TextId,
+    pub icon: String,
+    /// A technique (else an item).
+    pub technique: bool,
 }
 
 /// One option of a look part (protocol 36): its name and the sprite of
@@ -1135,10 +1152,13 @@ pub enum ErrorCode {
     /// Protocol 35: gathering this node needs a tool the player does not
     /// wear.
     NeedsTool,
+    /// Protocol 37: the item is bound to its owner: no trade, mail,
+    /// market or sale.
+    ItemBound,
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 51] = [
+    pub const ALL: [ErrorCode; 52] = [
         ErrorCode::IncompatibleVersion,
         ErrorCode::NotAllowed,
         ErrorCode::InvalidName,
@@ -1190,6 +1210,7 @@ impl ErrorCode {
         ErrorCode::NotEmpty,
         ErrorCode::SocialOff,
         ErrorCode::NeedsTool,
+        ErrorCode::ItemBound,
     ];
 
     /// Text key the client translates: `error.<code>`.
@@ -1246,6 +1267,7 @@ impl ErrorCode {
             ErrorCode::NotEmpty => "error.not_empty",
             ErrorCode::SocialOff => "error.social_off",
             ErrorCode::NeedsTool => "error.needs_tool",
+            ErrorCode::ItemBound => "error.item_bound",
         }
     }
 }

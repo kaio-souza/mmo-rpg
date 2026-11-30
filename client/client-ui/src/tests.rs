@@ -387,7 +387,8 @@ fn ime_composition_and_commit_in_a_field() {
         out.actions,
         vec![UiAction::Create {
             name: "Kai".into(),
-            look: base::Look::default()
+            look: base::Look::default(),
+            gift: None
         }]
     );
 }

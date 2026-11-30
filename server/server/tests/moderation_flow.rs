@@ -96,6 +96,7 @@ impl Client {
                     ServerMsg::Chunk { .. }
                     | ServerMsg::Pong { .. }
                     | ServerMsg::Appearances(_)
+                    | ServerMsg::Gifts(_)
                     | ServerMsg::Challenge { .. } => continue,
                     m => return m,
                 }
@@ -206,6 +207,7 @@ async fn temporary_password_and_sanctions() {
     c.send(&ClientMsg::CreateCharacter {
         look: base::Look::default(),
         name: CharacterName::try_from("Tester").unwrap(),
+        gift: Some(0),
     })
     .await;
     let ServerMsg::Characters { characters } = c.recv().await else {
@@ -248,6 +250,7 @@ async fn temporary_password_and_sanctions() {
     c.send(&ClientMsg::CreateCharacter {
         look: base::Look::default(),
         name: CharacterName::try_from("Other").unwrap(),
+        gift: Some(0),
     })
     .await;
     assert!(matches!(

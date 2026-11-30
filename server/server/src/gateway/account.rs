@@ -231,11 +231,13 @@ impl Gateway {
         account: AccountId,
         name: CharacterName,
         look: defs::SavedLook,
+        gift: Option<crate::translation::StartGift>,
     ) {
         let (repo, done) = (self.repo.clone(), self.done_tx.clone());
         tokio::spawn(async move {
             let result = async {
-                let sheet = new_sheet(look);
+                let mut sheet = new_sheet(look);
+                give(&mut sheet, gift);
                 repo.create_character(account, &name, CHARACTERS_PER_ACCOUNT, &sheet, login::now_unix())
                     .await?;
                 Ok(Done::Characters {
@@ -453,7 +455,7 @@ impl Gateway {
         };
         let peer = conn.peer;
         match (&conn.phase, msg) {
-            (Phase::Authenticated, ClientMsg::CreateCharacter { name, look }) => {
+            (Phase::Authenticated, ClientMsg::CreateCharacter { name, look, gift }) => {
                 let Some(account) = conn.account else { return };
                 if conn.must_change {
                     return self.reply_error(c, ErrorCode::PasswordChangeRequired, Vec::new());
@@ -462,8 +464,15 @@ impl Gateway {
                 let Some(ids) = self.cfg.content.appearance.ids_of(look) else {
                     return self.reply_error(c, ErrorCode::InvalidMessage, Vec::new());
                 };
+                // With gifts on, one of them; without, none.
+                let gifts = &self.cfg.content.gifts;
+                let gift = match gift.map(usize::from) {
+                    None if gifts.is_empty() => None,
+                    Some(i) if i < gifts.len() => gifts.get(i).cloned(),
+                    _ => return self.reply_error(c, ErrorCode::InvalidMessage, Vec::new()),
+                };
                 conn.phase = Phase::Busy;
-                self.spawn_create_character(c, account, name, ids);
+                self.spawn_create_character(c, account, name, ids, gift);
             }
             // Only from the selection screen, never a character in
             // the game or still being saved, and with its name typed again.
@@ -537,6 +546,21 @@ pub(super) fn new_sheet(look: defs::SavedLook) -> SavedSheet {
     SavedSheet {
         look,
         ..SavedSheet::default()
+    }
+}
+
+/// The gift picked at creation on a new sheet: a technique learned at
+/// level 1, or a stack in the first backpack slot.
+pub(super) fn give(sheet: &mut SavedSheet, gift: Option<crate::translation::StartGift>) {
+    use crate::translation::StartGift;
+    match gift {
+        Some(StartGift::Technique(id)) => sheet.progress.techniques.push((id, 1, 0)),
+        Some(StartGift::Item(item, qty)) => {
+            sheet
+                .backpack
+                .insert(0, Some(persistence::SavedStack { item, qty }));
+        }
+        None => {}
     }
 }
 

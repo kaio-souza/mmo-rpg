@@ -49,4 +49,8 @@
     "item.wisp_essence.desc": "Una fiaschetta di luce pallida tratta da un fuoco fatuo della palude.",
     "item.torch.name": "Torcia",
     "item.torch.desc": "Stracci impregnati di pece su un bastone. Illumina il buio finché la impugni, e intanto si consuma.",
+    "item.blessed_blade.name": "Lama benedetta",
+    "item.blessed_blade.desc": "Una spada di ferro donata dagli dèi; resta con te.",
+    "item.blessed_tonic.name": "Tonico benedetto",
+    "item.blessed_tonic.desc": "Una pozione di vita minore donata dagli dèi; resta con te.",
 }

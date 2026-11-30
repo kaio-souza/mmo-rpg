@@ -44,6 +44,7 @@
     "ui.select.create": (text: "New character", note: "Button: go to character creation.", max_chars: 20),
     "ui.select.empty": (text: "No characters yet.", note: "The account has no character yet.", max_chars: 40),
     "ui.create.title": (text: "New character", note: "Character creation title.", max_chars: 24),
+    "ui.create.gift": (text: "Gift", note: "Character creation: label of the row where the player picks a starting gift (technique or item).", max_chars: 14),
     "ui.create.name": (text: "Name", note: "Field label: character name.", max_chars: 14),
     "ui.create.random": (text: "Random", note: "Button: random look.", max_chars: 14),
     "ui.create.confirm": (text: "Create", note: "Button: create the character.", max_chars: 14),

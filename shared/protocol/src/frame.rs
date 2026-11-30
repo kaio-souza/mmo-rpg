@@ -216,6 +216,7 @@ mod tests {
             ClientMsg::CreateCharacter {
                 name: CharacterName::try_from("Kai_99").unwrap(),
                 look: base::Look::default(),
+                gift: None,
             },
             ClientMsg::Enter {
                 character: CharacterId::new(u32::MAX),

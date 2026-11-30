@@ -98,6 +98,7 @@ impl Client {
                     ServerMsg::Chunk { .. }
                     | ServerMsg::Pong { .. }
                     | ServerMsg::Appearances(_)
+                    | ServerMsg::Gifts(_)
                     | ServerMsg::Challenge { .. } => continue,
                     m => return m,
                 }
@@ -204,6 +205,7 @@ impl Client {
         c.send(&ClientMsg::CreateCharacter {
             name: name(character),
             look,
+            gift: Some(0),
         })
         .await;
         let ServerMsg::Characters { characters } = c.recv().await else {
@@ -277,6 +279,7 @@ async fn chat_mute_report_and_admin_commands() {
             odd.parts[0].option = 200;
             odd
         },
+        gift: Some(0),
     })
     .await;
     assert_eq!(odd.error_within(10).await, Some(ErrorCode::InvalidMessage));

@@ -1,0 +1,14 @@
+// A god's gift at character creation: the player picks one, a starting
+// technique or item. Turn it off with `enabled: false`. Names and what
+// each does: gift.<id>.name and gift.<id>.desc (text/<language>/gifts.ron).
+// A gift item must be bound (binding: Character), so it stays with who chose it.
+(
+    enabled: true,
+    choices: [
+        (id: "war_blessing", gift: Technique("cleave")),
+        (id: "healing_light", gift: Technique("minor_heal")),
+        (id: "hunters_eye", gift: Technique("aimed_shot")),
+        (id: "old_blade", gift: Item(item: "blessed_blade", qty: 1)),
+        (id: "herbalist_satchel", gift: Item(item: "blessed_tonic", qty: 5)),
+    ],
+)
