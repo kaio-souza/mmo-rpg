@@ -83,7 +83,7 @@ Optional: `range` (attacks from a distance and keeps it), `weapon_prof`, `loot_t
 phases: [
     (below_hp_permille: 600, damage_permille: 1200, area: 1),
     (below_hp_permille: 250, damage_permille: 1500, attack_ticks: Some(45),
-     status: Some((kind: Stun, duration_ticks: 20))),
+     status: Some((status: "stun", duration_ticks: 20))),
 ],
 ```
 

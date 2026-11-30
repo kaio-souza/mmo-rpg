@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 /// The format this kit reads and writes.
-pub const CONTENT_FORMAT: u32 = 2;
+pub const CONTENT_FORMAT: u32 = 3;
 /// `content/format.ron`. Without it, [`upgrade`] starts from format 1 (a
 /// game made before the file existed) and loading takes the content as
 /// current; so every step finds what is old by itself and leaves the rest.
@@ -68,6 +68,7 @@ pub fn upgrade(files: &mut Vec<(String, String)>) -> Result<Upgraded, String> {
     for version in from..CONTENT_FORMAT {
         match version {
             1 => v1_parts(files, &mut out)?,
+            2 => v2_statuses(files, &mut out),
             v => return Err(format!("no migration from format {v}")),
         }
     }
@@ -261,6 +262,200 @@ fn v1_parts(files: &mut Vec<(String, String)>, out: &mut Upgraded) -> Result<(),
         set(files, &format!("text/{locale}/appearance_parts.ron"), text, out);
     }
     Ok(())
+}
+
+// ---------- 2 → 3: statuses by name ----------
+
+/// The three statuses a game had as fixed kinds, with their names and
+/// descriptions in the kit's languages.
+const STATUSES: [(&str, &str); 3] = [("poison", "Poison"), ("stun", "Stun"), ("slow", "Slow")];
+/// A language, the name and description of each status, and the message.
+type StatusTexts = (&'static str, [(&'static str, &'static str); 3], &'static str);
+const STATUS_TEXTS: [StatusTexts; 10] = [
+    (
+        "en",
+        [
+            ("Poisoned", "Loses health every second."),
+            ("Stunned", "Cannot act or move."),
+            ("Slowed", "Strikes come slower."),
+        ],
+        "{status} for {seconds} s.",
+    ),
+    (
+        "pt-BR",
+        [
+            ("Envenenado", "Perde vida a cada segundo."),
+            ("Atordoado", "Não pode agir nem andar."),
+            ("Lento", "Os golpes saem mais devagar."),
+        ],
+        "{status} por {seconds} s.",
+    ),
+    (
+        "es",
+        [
+            ("Envenenado", "Pierde vida cada segundo."),
+            ("Aturdido", "No puede actuar ni moverse."),
+            ("Ralentizado", "Los golpes salen más despacio."),
+        ],
+        "{status} durante {seconds} s.",
+    ),
+    (
+        "de",
+        [
+            ("Vergiftet", "Verliert jede Sekunde Leben."),
+            ("Betäubt", "Kann weder handeln noch gehen."),
+            ("Verlangsamt", "Schläge kommen langsamer."),
+        ],
+        "{status} für {seconds} s.",
+    ),
+    (
+        "it",
+        [
+            ("Avvelenato", "Perde vita ogni secondo."),
+            ("Stordito", "Non può agire né muoversi."),
+            ("Rallentato", "I colpi arrivano più lenti."),
+        ],
+        "{status} per {seconds} s.",
+    ),
+    (
+        "id",
+        [
+            ("Teracuni", "Kehilangan nyawa setiap detik."),
+            ("Pingsan", "Tidak bisa bertindak atau bergerak."),
+            ("Melambat", "Serangan datang lebih lambat."),
+        ],
+        "{status} selama {seconds} dtk.",
+    ),
+    (
+        "ru",
+        [
+            ("Отравление", "Теряет здоровье каждую секунду."),
+            ("Оглушение", "Не может действовать и двигаться."),
+            ("Замедление", "Удары наносятся медленнее."),
+        ],
+        "{status}: {seconds} с.",
+    ),
+    (
+        "ja",
+        [
+            ("毒", "毎秒体力を失う。"),
+            ("気絶", "行動も移動もできない。"),
+            ("鈍足", "攻撃が遅くなる。"),
+        ],
+        "{status}（{seconds}秒）",
+    ),
+    (
+        "ko",
+        [
+            ("중독", "매초 체력을 잃습니다."),
+            ("기절", "행동하거나 움직일 수 없습니다."),
+            ("둔화", "공격이 느려집니다."),
+        ],
+        "{status} ({seconds}초)",
+    ),
+    (
+        "zh",
+        [
+            ("中毒", "每秒失去生命。"),
+            ("眩晕", "无法行动或移动。"),
+            ("减速", "攻击变慢。"),
+        ],
+        "{status}，持续 {seconds} 秒。",
+    ),
+];
+
+/// Statuses become content: `statuses/poison|stun|slow.ron` (with names
+/// and the new message in every language), and every `kind: Poison` of a
+/// technique or a monster phase names its status instead.
+fn v2_statuses(files: &mut Vec<(String, String)>, out: &mut Upgraded) {
+    let mut changed = Vec::new();
+    for (path, text) in files.iter_mut() {
+        if !(path.starts_with("techniques/") || path.starts_with("monsters/")) {
+            continue;
+        }
+        let mut new = text.clone();
+        for (id, kind) in STATUSES {
+            new = new.replace(&format!("Some((kind: {kind}"), &format!("Some((status: \"{id}\""));
+        }
+        if new != *text {
+            *text = new;
+            changed.push(path.clone());
+        }
+    }
+    for p in changed {
+        if !out.changed.contains(&p) {
+            out.changed.push(p);
+        }
+    }
+    for (id, kind) in STATUSES {
+        let path = format!("statuses/{id}.ron");
+        if !files.iter().any(|(p, _)| *p == path) {
+            set(
+                files,
+                &path,
+                format!("// A status blows may leave (format 3).\n(effect: {kind})\n"),
+                out,
+            );
+        }
+    }
+    let locales: Vec<String> = {
+        let mut l: Vec<String> = files
+            .iter()
+            .filter_map(|(p, _)| {
+                let rest = p.strip_prefix("text/")?;
+                let (loc, file) = rest.split_once('/')?;
+                (!file.contains('/')).then(|| loc.to_owned())
+            })
+            .collect();
+        l.sort();
+        l.dedup();
+        l
+    };
+    for locale in locales {
+        let row = STATUS_TEXTS
+            .iter()
+            .find(|(l, _, _)| *l == locale)
+            .unwrap_or_else(|| {
+                out.notes.push(format!(
+                    "text/{locale}/statuses.ron: written in English, translate it"
+                ));
+                &STATUS_TEXTS[0]
+            });
+        let q = |s: &str| format!("{s:?}");
+        let mut text = String::from("// Statuses by name (format 3).\n{\n");
+        let mut line = |k: String, v: &str, note: &str| {
+            if locale == "en" {
+                let _ = writeln!(
+                    text,
+                    "    {}: (text: {}, note: {}, max_chars: 60),",
+                    q(&k),
+                    q(v),
+                    q(note)
+                );
+            } else {
+                let _ = writeln!(text, "    {}: {},", q(&k), q(v));
+            }
+        };
+        for ((id, _), (name, desc)) in STATUSES.iter().zip(row.1.iter()) {
+            line(
+                format!("status.{id}.name"),
+                name,
+                "Name of a status a blow leaves on its target.",
+            );
+            line(
+                format!("status.{id}.desc"),
+                desc,
+                "What the status does, one short sentence.",
+            );
+        }
+        line(
+            "system.status_applied".into(),
+            row.2,
+            "The character got a status. {status}: its name; {seconds}: how long.",
+        );
+        text.push_str("}\n");
+        set(files, &format!("text/{locale}/statuses.ron"), text, out);
+    }
 }
 
 #[cfg(test)]

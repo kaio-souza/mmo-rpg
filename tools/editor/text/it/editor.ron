@@ -1280,4 +1280,6 @@
     "editor.delete_published": "I contenuti pubblicati non si possono eliminare: personaggi e altri contenuti possono usarli.",
     "editor.delete_confirm": "Eliminare «{name}»? Nome e descrizione se ne vanno con esso.",
     "editor.deleted": "Eliminato",
+    "editor.kind.status": "Stati",
+    "editor.field.effect": "Effetto",
 }

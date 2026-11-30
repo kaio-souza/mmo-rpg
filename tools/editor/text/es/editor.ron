@@ -1280,4 +1280,6 @@
     "editor.delete_published": "El contenido publicado no se puede borrar: personajes y otro contenido pueden usarlo.",
     "editor.delete_confirm": "¿Borrar «{name}»? Su nombre y descripción se van también.",
     "editor.deleted": "Borrado",
+    "editor.kind.status": "Estados",
+    "editor.field.effect": "Efecto",
 }

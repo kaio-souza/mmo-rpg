@@ -33,7 +33,11 @@ Optional: `specials` (special attributes the class grows per level: `(special: "
 
 Unlocked when the proficiency reaches `unlock_at`; levels 1 to 10 by use; usable only with a weapon of that proficiency in hand (support magic such as healing needs no weapon). Optional: `mp` (cost), `range`, `heal_permille`, `revive_permille`, `buff: Some((stat: Defense, permille: 250, flat: 3, duration_ticks: 600))`, `requires_special: [("faith", 5)]`, `taught_only: true` (only an NPC, a quest or a class teaches it), `damage_type: "fire"` (a blow's [damage type](../damage-types.md); empty: the weapon's).
 
-A blow (`damage_permille` above 0) may also carry `area: 2` (every monster within 2 tiles of the target takes the same blow, up to 8) and `status: Some((kind: Poison, duration_ticks: 100, power: 3))`, left on whoever it hits: `Poison` (`power` HP a second), `Stun` (no blows, techniques or steps) or `Slow` (blows wait `power` thousandths longer). A status of the same kind replaces the old one; the player hears of it in the log.
+A blow (`damage_permille` above 0) may also carry `area: 2` (every monster within 2 tiles of the target takes the same blow, up to 8) and `status: Some((status: "poison", duration_ticks: 100, power: 3))`, left on whoever it hits: one of the [statuses](#statuses), for how long and how strong.
+
+## Statuses
+
+`statuses/<id>.ron` names what a blow may leave ([D93](../decisions.md)): `(effect: Poison)`, with the texts `status.<id>.name` and `status.<id>.desc`. The effect is the engine's: `Poison` (loses `power` HP a second), `Stun` (no blows, techniques or steps) or `Slow` (blows wait `power` thousandths longer). So "Burning" and "Poisoned" can both be `Poison`, each with its own name. Techniques and monster phases pick a status from the list and set `duration_ticks` and `power`. A status replaces another of the same effect on a target; the player hears "{status} for {seconds} s." (`system.status_applied`). Edit them on the editor's *Statuses* screen.
 
 ## Titles
 

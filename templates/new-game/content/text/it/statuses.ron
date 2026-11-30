@@ -1,0 +1,10 @@
+// Statuses by name (format 3).
+{
+    "status.poison.name": "Avvelenato",
+    "status.poison.desc": "Perde vita ogni secondo.",
+    "status.stun.name": "Stordito",
+    "status.stun.desc": "Non può agire né muoversi.",
+    "status.slow.name": "Rallentato",
+    "status.slow.desc": "I colpi arrivano più lenti.",
+    "system.status_applied": "{status} per {seconds} s.",
+}

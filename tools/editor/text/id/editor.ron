@@ -1280,4 +1280,6 @@
     "editor.delete_published": "Konten terbit tidak bisa dihapus: karakter dan konten lain mungkin memakainya.",
     "editor.delete_confirm": "Hapus “{name}”? Nama dan deskripsinya ikut terhapus.",
     "editor.deleted": "Dihapus",
+    "editor.kind.status": "Status",
+    "editor.field.effect": "Efek",
 }

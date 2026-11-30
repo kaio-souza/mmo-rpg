@@ -18,6 +18,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `special_attributes/<id>.ron` | an attribute earned by deeds or a class | [characters](characters.md#special-attributes) |
 | `counters.ron` | the event families counted per character | [characters](characters.md#counters) |
 | `rankings/<id>.ron` | a public ranking (`/ranking`) | [characters](characters.md#rankings) |
+| `statuses/<id>.ron` | a status a blow leaves (burning, stunned...), built on an engine effect | [characters](characters.md#statuses) |
 | `damage_types/<id>.ron` | a damage type (fire, frost...) that blows carry and targets resist | [damage types](../damage-types.md) |
 | `goals/<id>.ron` | a server goal: one quest the whole server works on (`/goals`) | [characters](characters.md#server-goals) |
 | `dungeons/<id>.ron` | the rules of an instance zone | [world](world.md#dungeons) |

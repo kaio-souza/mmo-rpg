@@ -1280,4 +1280,6 @@
     "editor.delete_published": "公開済みの内容は削除できません：キャラクターや他の内容が参照している可能性があります。",
     "editor.delete_confirm": "「{name}」を削除しますか？名前と説明も消えます。",
     "editor.deleted": "削除しました",
+    "editor.kind.status": "状態異常",
+    "editor.field.effect": "効果",
 }

@@ -1280,4 +1280,6 @@
     "editor.delete_published": "已发布的内容不能删除：角色和其他内容可能会引用它。",
     "editor.delete_confirm": "删除“{name}”？名称和描述也会一起删除。",
     "editor.deleted": "已删除",
+    "editor.kind.status": "状态",
+    "editor.field.effect": "效果",
 }

@@ -35,6 +35,7 @@ mod rank;
 mod rules;
 mod social;
 mod sound;
+mod statuses;
 mod tame;
 mod zone;
 
@@ -89,6 +90,7 @@ pub use sound::{
     SOUND_SAMPLE_RATE, ScreenMusic, SoundConfig, SoundEvent, SoundFile, ZoneMusic,
     valid_file as valid_sound_file,
 };
+pub use statuses::{StatusDef, status_desc_key, status_name_key};
 pub use tame::{Tame, TameReq};
 pub use zone::{
     DENSE_SPAWN, HANDOFF_DEPTH, InstanceRule, MAX_FLOOR, MAX_VIEW_RADIUS, MAX_ZONE_SIDE, Moment,

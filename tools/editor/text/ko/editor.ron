@@ -1280,4 +1280,6 @@
     "editor.delete_published": "게시된 콘텐츠는 삭제할 수 없습니다: 캐릭터나 다른 콘텐츠가 사용할 수 있습니다.",
     "editor.delete_confirm": "“{name}”을(를) 삭제할까요? 이름과 설명도 함께 지워집니다.",
     "editor.deleted": "삭제됨",
+    "editor.kind.status": "상태 이상",
+    "editor.field.effect": "효과",
 }

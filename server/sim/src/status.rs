@@ -43,14 +43,8 @@ impl Fighter {
     }
 }
 
-/// System line key told to a player who gets a status.
-fn told(kind: StatusKind) -> &'static str {
-    match kind {
-        StatusKind::Poison => "system.status_poison",
-        StatusKind::Stun => "system.status_stun",
-        StatusKind::Slow => "system.status_slow",
-    }
-}
+/// System line told to a player who gets a status: its name and how long.
+const TOLD: &str = "system.status_applied";
 
 /// Leaves `status` on `tgt` (the same kind is replaced, never stacked).
 /// A typed blow's status lasts as the blow hurts: resistance shortens it,
@@ -64,7 +58,7 @@ pub(crate) fn apply(
     out: &mut TickOutput,
 ) {
     let now = z.tick.0;
-    let mut status = *status;
+    let mut status = status.clone();
     if let Some(r) = resist {
         status.duration_ticks = combat::resisted(status.duration_ticks, r);
         if status.duration_ticks == 0 {
@@ -97,12 +91,14 @@ pub(crate) fn apply(
     }
     if let Some(player) = z.world.get::<&PlayerComp>(h).ok().map(|p| p.player) {
         let secs = i64::from(status.duration_ticks.div_ceil(20));
-        z.note(
-            out,
-            player,
-            told(status.kind),
-            smallvec::smallvec![Arg::Int(secs)],
-        );
+        if let Some(name) = status.name {
+            z.note(
+                out,
+                player,
+                TOLD,
+                smallvec::smallvec![Arg::Ref(Box::new(TextRef::new(name))), Arg::Int(secs)],
+            );
+        }
     }
 }
 

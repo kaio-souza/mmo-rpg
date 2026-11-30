@@ -72,6 +72,8 @@ pub struct Catalog {
     pub(crate) goals: BTreeMap<String, String>,
     /// `damage_types/`.
     pub(crate) damage_types: BTreeMap<String, String>,
+    /// `statuses/`: what blows leave, by name.
+    pub(crate) statuses: BTreeMap<String, String>,
     /// `counters.ron` and the three formula files.
     pub(crate) counters: Option<String>,
     pub(crate) progression_formulas: Option<String>,
@@ -143,6 +145,7 @@ pub struct ValidatedCatalog {
     gifts: Vec<crate::GiftDef>,
     /// Damage types, sorted by id.
     damage_types: Vec<crate::DamageTypeDef>,
+    statuses: Vec<crate::StatusDef>,
     /// Sprite names used by NPCs, monsters and equipment, sorted; entity
     /// `appearance` and equipment visuals are the position + 1 (0: none).
     sprites: Vec<String>,
@@ -764,7 +767,37 @@ impl Catalog {
             }
         }
 
-        let phase4 = self.validate_phase4(&keys, &item_ids, &table_ids, &class_ids, &prof_ids, &mut problems);
+        let mut phase4 =
+            self.validate_phase4(&keys, &item_ids, &table_ids, &class_ids, &prof_ids, &mut problems);
+        // Statuses by name: techniques and monster phases take theirs.
+        let statuses = {
+            let p = &mut problems;
+            crate::statuses::validate_statuses(&self.statuses, &keys, |path, message| {
+                p.push(ContentProblem::File { path, message });
+            })
+        };
+        for t in &mut phase4.techniques {
+            if let Some(s) = &mut t.status
+                && let Err(message) = crate::progress::resolve_status(s, &statuses)
+            {
+                problems.push(ContentProblem::File {
+                    path: format!("techniques/{}.ron", t.id),
+                    message,
+                });
+            }
+        }
+        for m in &mut phase4.monsters {
+            for ph in &mut m.phases {
+                if let Some(s) = &mut ph.status
+                    && let Err(message) = crate::progress::resolve_status(s, &statuses)
+                {
+                    problems.push(ContentProblem::File {
+                        path: format!("monsters/{}.ron", m.id),
+                        message,
+                    });
+                }
+            }
+        }
         // A weapon's technique power needs that weapon in hand to be used.
         for i in &items {
             let Some(Equip::Weapon { proficiency, .. }) = &i.equip else {
@@ -1147,6 +1180,7 @@ impl Catalog {
             goals,
             gifts,
             damage_types,
+            statuses,
             sprites: sprites.into_iter().collect(),
             icons: icons.into_iter().collect(),
             hash: hash.finish(),
@@ -2079,6 +2113,11 @@ impl ValidatedCatalog {
     /// Server goals, sorted by id.
     pub fn goals(&self) -> &[crate::GoalDef] {
         &self.goals
+    }
+
+    /// Statuses by name, sorted by id.
+    pub fn statuses(&self) -> &[crate::StatusDef] {
+        &self.statuses
     }
 
     /// The gifts a new character picks one from; empty: none offered.

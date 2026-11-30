@@ -1280,4 +1280,6 @@
     "editor.delete_published": "Veröffentlichte Inhalte können nicht gelöscht werden: Charaktere und andere Inhalte können sie nennen.",
     "editor.delete_confirm": "„{name}“ löschen? Name und Beschreibung gehen mit.",
     "editor.deleted": "Gelöscht",
+    "editor.kind.status": "Zustände",
+    "editor.field.effect": "Wirkung",
 }

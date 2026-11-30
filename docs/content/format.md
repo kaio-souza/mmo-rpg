@@ -41,6 +41,7 @@ Saved characters migrate on their own when read (sheet versions, [operations](..
 
 | From → to | Change |
 |---|---|
+| 2 → 3 | statuses by name ([D93](../decisions.md)): `statuses/poison|stun|slow.ron` with their names and `system.status_applied` in `text/<language>/statuses.ron`; every `status: Some((kind: Poison, ...))` names its status instead |
 | 1 → 2 | the look by parts ([D87](../decisions.md)): `bodies`, `skins`, `hair_styles`, `hair_colors` become the parts `body`, `clothes` (one option per body's clothes) and `hair_style` with the palettes `skin` and `hair_color`; their names go to `text/<language>/appearance_parts.ron` in the kit's languages (English, with a note, for any other) |
 
 ## Rules for the kit

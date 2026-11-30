@@ -35,11 +35,13 @@ pub struct LootDef {
     pub qty: (u16, u16),
 }
 
-/// A timed effect a blow leaves on its target. New kinds are appended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+/// The engine's effect behind a status (`statuses/`). New kinds are
+/// appended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Deserialize, Serialize)]
 #[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
 pub enum StatusKind {
     /// Loses `power` HP every second.
+    #[default]
     Poison,
     /// Cannot attack, use techniques or walk.
     Stun,
@@ -47,12 +49,21 @@ pub enum StatusKind {
     Slow,
 }
 
-/// A status a technique or a monster's blow leaves on whoever it hits.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+/// A status a technique or a monster's blow leaves on whoever it hits: one
+/// of `statuses/` by id, how long and how strong.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Status {
+    /// A status of `statuses/`.
+    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::StatusRef"))]
+    pub status: String,
+    /// Its effect, filled from `statuses/` when the content is checked.
+    #[serde(skip)]
     pub kind: StatusKind,
+    /// Its name (`status.<id>.name`), filled the same way.
+    #[serde(skip)]
+    pub name: Option<base::TextId>,
     /// How long it lasts (20 ticks = 1 s).
     pub duration_ticks: u32,
     /// Poison: HP per second. Slow: thousandths added to the wait between
@@ -68,8 +79,19 @@ fn check_status(s: &Status) -> Result<(), String> {
     if s.duration_ticks == 0 || s.duration_ticks > MAX_STATUS_TICKS {
         return Err(format!("status duration_ticks must be 1 to {MAX_STATUS_TICKS}"));
     }
+    Ok(())
+}
+
+/// Fills a status's effect and name from `statuses/`; the power a
+/// poison or a slow needs is checked here, once the effect is known.
+pub(crate) fn resolve_status(s: &mut Status, statuses: &[crate::StatusDef]) -> Result<(), String> {
+    let Some(def) = statuses.iter().find(|d| d.id == s.status) else {
+        return Err(format!("status `{}` not found in statuses/", s.status));
+    };
+    s.kind = def.effect;
+    s.name = Some(def.name);
     if matches!(s.kind, StatusKind::Poison | StatusKind::Slow) && s.power == 0 {
-        return Err("a Poison or Slow status needs power >= 1".into());
+        return Err(format!("status `{}` ({:?}) needs power >= 1", s.status, s.kind));
     }
     Ok(())
 }

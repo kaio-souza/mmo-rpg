@@ -1280,4 +1280,6 @@
     "editor.delete_published": "Опубликованное нельзя удалить: на него могут ссылаться персонажи и другое содержимое.",
     "editor.delete_confirm": "Удалить «{name}»? Название и описание удалятся тоже.",
     "editor.deleted": "Удалено",
+    "editor.kind.status": "Состояния",
+    "editor.field.effect": "Эффект",
 }

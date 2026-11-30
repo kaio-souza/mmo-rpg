@@ -284,6 +284,7 @@ const CATS = [
   { id: "title", kinds: ["title"] },
   { id: "special_attribute", kinds: ["special_attribute"] },
   { id: "damage_type", kinds: ["damage_type"] },
+  { id: "status", kinds: ["status"] },
   { id: "ranking", kinds: ["ranking"] },
   { id: "dungeon", kinds: ["dungeon"] },
   { id: "goal", kinds: ["goal"] },
@@ -466,7 +467,7 @@ function railBtn(ic, label, on, onclick, badge) {
 const SECTIONS = [
   ["world", ["map", "npc", "monster", "gather_node", "shop", "dungeon"]],
   ["items", ["item", "recipe", "loot_table"]],
-  ["progress", ["technique", "proficiency", "class", "title", "special_attribute", "damage_type", "ranking"]],
+  ["progress", ["technique", "proficiency", "class", "title", "special_attribute", "damage_type", "status", "ranking"]],
   ["story", ["quest", "dialogue", "emote", "goal"]],
   ["system", ["rules", "advanced"]],
 ];

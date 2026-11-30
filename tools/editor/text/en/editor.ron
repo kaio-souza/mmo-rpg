@@ -1280,4 +1280,6 @@
     "editor.delete_published": (text: "Published content cannot be deleted: characters and other content may name it.", note: "Label of the content editor (a tool for game designers). Placeholders in braces are filled by the editor.", max_chars: 200),
     "editor.delete_confirm": (text: "Delete “{name}”? Its name and description go too.", note: "Label of the content editor (a tool for game designers). Placeholders in braces are filled by the editor.", max_chars: 200),
     "editor.deleted": (text: "Deleted", note: "Label of the content editor (a tool for game designers). Placeholders in braces are filled by the editor.", max_chars: 200),
+    "editor.kind.status": (text: "Statuses", note: "Label of the content editor (a tool for game designers): statuses a blow leaves (poison, stun, slow) and the engine effect behind one.", max_chars: 80),
+    "editor.field.effect": (text: "Effect", note: "Label of the content editor (a tool for game designers): statuses a blow leaves (poison, stun, slow) and the engine effect behind one.", max_chars: 80),
 }

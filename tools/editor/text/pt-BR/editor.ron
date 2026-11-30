@@ -1280,4 +1280,6 @@
     "editor.delete_published": "Conteúdo publicado não pode ser apagado: personagens e outros conteúdos podem usá-lo.",
     "editor.delete_confirm": "Apagar “{name}”? O nome e a descrição vão junto.",
     "editor.deleted": "Apagado",
+    "editor.kind.status": "Status",
+    "editor.field.effect": "Efeito",
 }

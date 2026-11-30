@@ -5,5 +5,5 @@
     aggro_radius: 4, leash: 12, respawn_ticks: 900, xp: 160, sprite: "frost_wolf", icon: "wolf",
     coins: (10, 25),
     loot: [(item: "wolf_pelt", chance: 1000), (item: "silver_ore", chance: 300)],
-    phases: [(below_hp_permille: 1000, status: Some((kind: Slow, duration_ticks: 60, power: 300)))],
+    phases: [(below_hp_permille: 1000, status: Some((status: "slow", duration_ticks: 60, power: 300)))],
 )

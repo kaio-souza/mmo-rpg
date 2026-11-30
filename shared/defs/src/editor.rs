@@ -234,6 +234,11 @@ pub const KINDS: &[Kind] = &[
         texts: &[],
     },
     Kind {
+        name: "status",
+        path: "statuses/{id}.ron",
+        texts: &["status.{id}.name", "status.{id}.desc"],
+    },
+    Kind {
         name: "gifts",
         path: "creation/gifts.ron",
         texts: &[],
@@ -312,6 +317,7 @@ macro_rules! by_kind {
             "dungeon" => Some($f::<crate::dungeon::DungeonFile>($($arg),*)),
             "appearance" => Some($f::<AppearanceFile>($($arg),*)),
             "gifts" => Some($f::<crate::gift::GiftsFile>($($arg),*)),
+            "status" => Some($f::<crate::statuses::StatusFile>($($arg),*)),
             "progression_formulas" => Some($f::<ProgressionFormulas>($($arg),*)),
             "combat_formulas" => Some($f::<CombatFormulas>($($arg),*)),
             "economy_formulas" => Some($f::<EconomyFormulas>($($arg),*)),
@@ -479,6 +485,7 @@ refs! {
     ProficiencyRef => "proficiency",
     ClassRef => "class",
     TechniqueRef => "technique",
+    StatusRef => "status",
     TitleRef => "title",
     SpecialAttributeRef => "special_attribute",
     MonsterRef => "monster",

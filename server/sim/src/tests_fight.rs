@@ -20,7 +20,7 @@ const MAP: &str = r#####"(
     ],
 )"#####;
 
-const KEYS: [&str; 56] = [
+const KEYS: [&str; 59] = [
     "item.bread.name",
     "item.bread.desc",
     "item.tonic.name",
@@ -59,8 +59,11 @@ const KEYS: [&str; 56] = [
     "monster.brute.name",
     "technique.quake.name",
     "technique.quake.desc",
-    "system.status_poison",
-    "system.status_slow",
+    "system.status_applied",
+    "status.poison.name",
+    "status.poison.desc",
+    "status.slow.name",
+    "status.slow.desc",
     "system.boss_phase",
     "technique.slash.name",
     "technique.slash.desc",
@@ -102,6 +105,8 @@ fn content_with(extra: &[(&str, &str)]) -> Arc<Content> {
             "(origin: (x: 0, y: 0), view_radius: 20, spawn: (x: 1, y: 1), regions: [(kind: Safe, min: (x: 0, y: 0), max: (x: 3, y: 8))])",
         ),
         ("zones/f/map.ron", MAP),
+        ("statuses/poison.ron", "(effect: Poison)"),
+        ("statuses/slow.ron", "(effect: Slow)"),
         (
             "zones/f/monsters.ron",
             "[(monster: \"wolf\", pos: (x: 12, y: 4)), (monster: \"dummy\", pos: (x: 6, y: 1)), (monster: \"ogre\", pos: (x: 18, y: 8)), (monster: \"post\", pos: (x: 6, y: 6)), (monster: \"post\", pos: (x: 8, y: 6)), (monster: \"brute\", pos: (x: 17, y: 0)), (monster: \"owl\", pos: (x: 10, y: 2), when: Some(Night)), (monster: \"lark\", pos: (x: 11, y: 2), when: Some(Day))]",
@@ -129,7 +134,7 @@ fn content_with(extra: &[(&str, &str)]) -> Arc<Content> {
         // Brute: below half HP its blows slow whoever they hit.
         (
             "monsters/brute.ron",
-            "(level: 1, hp: 100, damage: (1, 1), attributes: (dex: 500), xp: 1, attack_ticks: 5, aggro_radius: 1, leash: 30, phases: [(below_hp_permille: 500, status: Some((kind: Slow, duration_ticks: 200, power: 500)))])",
+            "(level: 1, hp: 100, damage: (1, 1), attributes: (dex: 500), xp: 1, attack_ticks: 5, aggro_radius: 1, leash: 30, phases: [(below_hp_permille: 500, status: Some((status: \"slow\", duration_ticks: 200, power: 500)))])",
         ),
         // Out only at night, and only by day.
         (
@@ -174,7 +179,7 @@ fn content_with(extra: &[(&str, &str)]) -> Arc<Content> {
         // A punch that hits everything around the target and poisons it.
         (
             "techniques/quake.ron",
-            "(proficiency: \"unarmed\", unlock_at: 100, cooldown_ticks: 10, damage_permille: 1, area: 3, status: Some((kind: Poison, duration_ticks: 200, power: 5)))",
+            "(proficiency: \"unarmed\", unlock_at: 100, cooldown_ticks: 10, damage_permille: 1, area: 3, status: Some((status: \"poison\", duration_ticks: 200, power: 5)))",
         ),
         (
             "techniques/costly.ron",
@@ -915,7 +920,7 @@ fn a_typed_status_lasts_as_the_blow_hurts() {
             ),
             (
                 "monsters/ember.ron",
-                r#"(level: 1, hp: 100, damage: (1, 1), attributes: (dex: 500), xp: 1, attack_ticks: 5, aggro_radius: 2, leash: 30, damage_type: "fire", phases: [(below_hp_permille: 1000, status: Some((kind: Slow, duration_ticks: 200, power: 500)))])"#,
+                r#"(level: 1, hp: 100, damage: (1, 1), attributes: (dex: 500), xp: 1, attack_ticks: 5, aggro_radius: 2, leash: 30, damage_type: "fire", phases: [(below_hp_permille: 1000, status: Some((status: "slow", duration_ticks: 200, power: 500)))])"#,
             ),
             ("titles/warded.ron", title.as_str()),
         ];

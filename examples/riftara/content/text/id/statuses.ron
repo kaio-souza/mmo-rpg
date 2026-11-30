@@ -1,0 +1,10 @@
+// Statuses by name (format 3).
+{
+    "status.poison.name": "Teracuni",
+    "status.poison.desc": "Kehilangan nyawa setiap detik.",
+    "status.stun.name": "Pingsan",
+    "status.stun.desc": "Tidak bisa bertindak atau bergerak.",
+    "status.slow.name": "Melambat",
+    "status.slow.desc": "Serangan datang lebih lambat.",
+    "system.status_applied": "{status} selama {seconds} dtk.",
+}

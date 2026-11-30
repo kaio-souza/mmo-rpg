@@ -1,0 +1,10 @@
+// Statuses by name (format 3).
+{
+    "status.poison.name": "中毒",
+    "status.poison.desc": "每秒失去生命。",
+    "status.stun.name": "眩晕",
+    "status.stun.desc": "无法行动或移动。",
+    "status.slow.name": "减速",
+    "status.slow.desc": "攻击变慢。",
+    "system.status_applied": "{status}，持续 {seconds} 秒。",
+}
