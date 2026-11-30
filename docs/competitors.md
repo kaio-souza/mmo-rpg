@@ -27,6 +27,10 @@ Who competes with the kit for **creators** (other tools for making MMOs), and wi
 
 **To compete with Intersect, the direct rival:** prebuilt binaries and the web client in releases (roadmap 3 and 11), a showcase game playable from a link, a larger default art pack, and more condition/effect hooks to cover what events give, without scripts.
 
+## Monetization
+
+⚠ Open ([roadmap](roadmap.md#open-questions)). The kit has no shop, premium currency or subscription. Competing platforms (not verified, from the team's knowledge): uMMORPG ships an item mall with a paid currency and coupons; Canary and rAthena ship the cash shops of the games they emulate, which private servers fund through donations; Intersect and the RPG Maker plugins have none built in ⚠. None of them handles real payments: the owner credits the currency after taking payment on their own site. Most games in the table below are free with a subscription or a shop.
+
 ## Games (the player's choice)
 
 | Game | Why it competes | What it has that a kit game lacks |

@@ -19,7 +19,7 @@ The engine runs a complete game (the Riftara example: seven zones, combat, class
 | 9 | **`pack`**: grid and palette checks, cut CJK fonts, `assets.pak` | releases ship one checked file |
 | 11 | **Browser client in releases**: `mmo publish` writes the web folder (page, `.wasm`, `game.bundle`) beside the desktop package. *The client already builds for the browser ([web](web.md))* | a game is playable from a link |
 | 12 | **Touch and phones**: gestures, touch sizes in the theme, on-screen buttons, small-screen layout, steps T1 to T4 ([touch](touch.md)) | the template is playable on a phone in the browser |
-| 10 | **Layered characters**: body, hair and clothes recoloured by palette keys. *Engine done (body, clothes and hair layers tinted by skin and hair colours); first art in review in `testes-arte/layers-v1/`. Next: [character parts](character-parts.md), a look built from parts (body, hair, clothes) each with its options and palette, a "Character" screen in the editor, and the MVP tops, trousers and shoes as options* | a character's look is combinations, not one sprite each |
+| 10 | ✅ **Done: layered characters** ([character parts](character-parts.md), [D87](decisions.md)): a look built from parts and palettes, sheets and protocol by part, the editor's Character screen. *Next: tintable tops, trousers and shoes from `testes-arte/` as options once approved; equipment drawn on a part* | a character's look is combinations, not one sprite each |
 
 ### The editor on a published game
 
@@ -108,3 +108,4 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 | ⚠ Open: army companions that grow; group commands in the first version ([necromancy](necromancy.md#open)) | G14 |
 | ⚠ Open: spam filters for the World and Trade channels beyond level and pace ([social](social.md#next)) | busy servers |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
+| ⚠ Open: monetization. The kit is free and the template sells nothing; should the kit offer an optional, off-by-default mechanism (a premium currency as data credited by an admin command, never real money in the kit; cosmetic-only or convenience limits the creator picks; supporter rewards or account subscription)? Competing platforms ship one ([competitors](competitors.md#monetization)) | creators who need income |
