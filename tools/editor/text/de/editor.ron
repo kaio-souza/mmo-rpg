@@ -1272,4 +1272,7 @@
     "editor.field.enabled": "Bei der Charaktererstellung angeboten",
     "editor.field.choices": "Auswahl",
     "editor.field.gift": "Gabe",
+    "editor.raw.hint": "Diese Datei hat in diesem Editor kein Formular: Sie stammt vielleicht aus einem neueren Kit. Aktualisiere das Kit (cargo build --release oder eine neue Version) und öffne sie erneut; den Text von Hand zu bearbeiten ist für Fachleute.",
+    "editor.format.newer": "Der Inhalt dieses Spiels hat Format {content}, neuer als dieser Editor (Format {kit}): aktualisiere das Kit, sonst erscheinen Dateien als Text und Speichern kann fehlschlagen.",
+    "editor.format.older": "Der Inhalt dieses Spiels hat Format {content}, älter als dieses Kit (Format {kit}): führe `mmo upgrade` im Spielordner aus.",
 }

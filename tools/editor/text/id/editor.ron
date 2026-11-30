@@ -1272,4 +1272,7 @@
     "editor.field.enabled": "Ditawarkan saat membuat karakter",
     "editor.field.choices": "Pilihan",
     "editor.field.gift": "Anugerah",
+    "editor.raw.hint": "Berkas ini tidak punya formulir di editor ini: mungkin berasal dari kit yang lebih baru. Perbarui kit (cargo build --release, atau rilis baru) lalu buka lagi; menyunting teks secara langsung hanya untuk ahli.",
+    "editor.format.newer": "Konten game ini berformat {content}, lebih baru dari editor ini (format {kit}): perbarui kit, atau berkas tampil sebagai teks dan menyimpan bisa gagal.",
+    "editor.format.older": "Konten game ini berformat {content}, lebih lama dari kit ini (format {kit}): jalankan `mmo upgrade` di folder game.",
 }

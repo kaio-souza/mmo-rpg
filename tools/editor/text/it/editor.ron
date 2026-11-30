@@ -1272,4 +1272,7 @@
     "editor.field.enabled": "Offerto alla creazione del personaggio",
     "editor.field.choices": "Scelte",
     "editor.field.gift": "Dono",
+    "editor.raw.hint": "Questo file non ha un modulo in questo editor: potrebbe venire da un kit più recente. Aggiorna il kit (cargo build --release, o una nuova versione) e riaprilo; modificare il testo a mano è per esperti.",
+    "editor.format.newer": "Il contenuto di questo gioco è nel formato {content}, più recente di questo editor (formato {kit}): aggiorna il kit, altrimenti i file appaiono come testo e il salvataggio può fallire.",
+    "editor.format.older": "Il contenuto di questo gioco è nel formato {content}, più vecchio di questo kit (formato {kit}): esegui `mmo upgrade` nella cartella del gioco.",
 }

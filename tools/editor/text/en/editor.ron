@@ -1272,4 +1272,7 @@
     "editor.field.enabled": (text: "Offered at character creation", note: "Label of the content editor (a tool for game designers): the gifts a new character picks from.", max_chars: 80),
     "editor.field.choices": (text: "Choices", note: "Label of the content editor (a tool for game designers): the gifts a new character picks from.", max_chars: 80),
     "editor.field.gift": (text: "Gift", note: "Label of the content editor (a tool for game designers): the gifts a new character picks from.", max_chars: 80),
+    "editor.raw.hint": (text: "This file has no form in this editor: it may come from a newer kit. Update the kit (cargo build --release, or a new release) and open it again; editing the text by hand is for experts.", note: "Label of the content editor (a tool for game designers). Placeholders in braces are filled by the editor.", max_chars: 300),
+    "editor.format.newer": (text: "This game's content is format {content}, newer than this editor (format {kit}): update the kit, or files show as text and saves may fail.", note: "Label of the content editor (a tool for game designers). Placeholders in braces are filled by the editor.", max_chars: 300),
+    "editor.format.older": (text: "This game's content is format {content}, older than this kit (format {kit}): run `mmo upgrade` in the game folder.", note: "Label of the content editor (a tool for game designers). Placeholders in braces are filled by the editor.", max_chars: 300),
 }

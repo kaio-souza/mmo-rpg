@@ -665,6 +665,13 @@ async fn meta(State(app): State<Shared>) -> Json<Value> {
         "ticks_per_second": defs::editor::TICKS_PER_SECOND,
         // What the key of a counter family names (`kills` -> `monster`).
         "counter_keys": defs::COUNTER_KEYS.iter().map(|(f, k)| (*f, *k)).collect::<BTreeMap<_, _>>(),
+        // The content's format against this editor's: another kit's content
+        // has files this editor cannot show as forms.
+        "format": {
+            "content": defs::format_of(&files).ok(),
+            "kit": defs::CONTENT_FORMAT,
+            "file": files.iter().any(|(p, _)| p == defs::FORMAT_FILE),
+        },
     }))
 }
 

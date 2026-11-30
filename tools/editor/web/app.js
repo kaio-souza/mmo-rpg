@@ -315,7 +315,8 @@ function catLabel(c) {
 }
 
 function filesOfKind(k) {
-  return S.content.files.filter((f) => !f.path.startsWith("text/") && (f.kind ?? "raw") === k);
+  // `format.ron` is the kit's, kept by `mmo upgrade`: not a designer's file.
+  return S.content.files.filter((f) => !f.path.startsWith("text/") && f.path !== "format.ron" && (f.kind ?? "raw") === k);
 }
 function filesOf(c) { return c.kinds.flatMap(filesOfKind); }
 
@@ -1037,6 +1038,8 @@ function drawPanel() {
   const keep = p.dataset.sel === (S.sel || "") ? p.scrollTop : 0;
   p.replaceChildren();
   p.dataset.sel = S.sel || "";
+  const banner = formatBanner();
+  if (banner) p.append(banner);
   if (!S.sel) { p.append(emptyState()); return; }
   const info = kindInfo(S.kind);
   const id = idOfPath(S.kind, S.sel);
@@ -1049,6 +1052,8 @@ function drawPanel() {
     else if (S.kind === "dialogue") page.append(...dialogueEditor());
     else page.append(el("div", { class: "formcols" }, ...formOf(s, S.value)));
   } else {
+    // A file with no form: the editor says why before showing its text.
+    page.append(el("div", { class: "alert warn" }, el("div", { class: "alert-head" }, icon("alert", 16), t("editor.raw.hint"))));
     page.append(el("section", { class: "card" },
       el("textarea", { class: "code", spellcheck: "false", oninput: (e) => { S.raw = e.target.value; changed(); } }, S.raw ?? "")));
   }
@@ -1112,6 +1117,16 @@ async function openUse(r, id) {
 function entryOf2(r) {
   const f = S.content.files.find((x) => x.path === r.path);
   return f ? entryOf(f) : { path: r.path, kind: r.kind, id: r.id, title: r.id || r.path, pic: null, state: "ok" };
+}
+
+// The content of another kit version: a newer one has files this editor
+// does not know (they would show as text), an older one needs `mmo upgrade`.
+function formatBanner() {
+  const f = S.meta?.format;
+  if (!f || f.content === null || f.content === f.kit) return null;
+  const key = f.content > f.kit ? "editor.format.newer" : "editor.format.older";
+  return el("div", { class: "alert err" }, el("div", { class: "alert-head" }, icon("alert", 16),
+    fmt(key, { content: f.content, kit: f.kit })));
 }
 
 function pageHead(id) {

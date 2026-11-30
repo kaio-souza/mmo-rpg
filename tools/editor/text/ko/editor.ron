@@ -1272,4 +1272,7 @@
     "editor.field.enabled": "캐릭터 생성 때 제공",
     "editor.field.choices": "선택지",
     "editor.field.gift": "가호",
+    "editor.raw.hint": "이 파일은 이 에디터에 양식이 없습니다. 더 새로운 키트에서 온 것일 수 있습니다. 키트를 업데이트하고(cargo build --release 또는 새 릴리스) 다시 여세요. 텍스트를 직접 고치는 것은 전문가용입니다.",
+    "editor.format.newer": "이 게임의 콘텐츠는 형식 {content}로, 이 에디터(형식 {kit})보다 새롭습니다. 키트를 업데이트하지 않으면 파일이 텍스트로 보이고 저장이 실패할 수 있습니다.",
+    "editor.format.older": "이 게임의 콘텐츠는 형식 {content}로, 이 키트(형식 {kit})보다 오래되었습니다. 게임 폴더에서 `mmo upgrade`를 실행하세요.",
 }
