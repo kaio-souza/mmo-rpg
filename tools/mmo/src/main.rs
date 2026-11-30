@@ -7,10 +7,13 @@
 //! mmo edit                       the editor on this game
 //! mmo check                      validate this game's content and assets
 //! mmo play [--name NAME]         server (--dev) and client; --name skips the login
-//! mmo publish [--out DIR]        check, then copy content, assets and the binaries to DIR
+//! mmo play --web [--port P]      server (--dev) and the browser client at http://127.0.0.1:P/
+//! mmo publish [--out DIR]        check, then copy content, assets, the binaries and web/ to DIR
 //! ```
 //!
 //! Every command but `new` runs from the game folder.
+
+mod web;
 
 use clap::{Parser, Subcommand};
 use std::fmt::Display;
@@ -21,6 +24,11 @@ use std::time::{Duration, Instant};
 
 /// The address `mmo play` uses: the server's default in `--dev`.
 const PLAY_ADDR: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7000);
+/// The server's WebSocket port for browsers in `mmo play --web`.
+const WEB_WS_ADDR: &str = "127.0.0.1:7001";
+/// The kit's browser client: these files, made by
+/// `client/client/web/build-kit.sh` into `web/` next to `mmo`.
+const WEB_FILES: [&str; 3] = ["index.html", "client.js", "client_bg.wasm"];
 /// How long `mmo play` waits for the server to answer.
 const SERVER_WAIT: Duration = Duration::from_secs(20);
 
@@ -53,12 +61,21 @@ enum Cmd {
         /// digits or `_`); without it the login screen opens.
         #[arg(long)]
         name: Option<String>,
+        /// Play in the browser instead: the page is served on `--port`.
+        #[arg(long)]
+        web: bool,
+        /// The page's port with `--web`.
+        #[arg(long, default_value_t = 8080)]
+        port: u16,
     },
     /// Check, then copy content, assets and the server and client binaries to a folder.
     Publish {
         /// Where the package goes; it must not exist yet.
         #[arg(long, default_value = "dist")]
         out: PathBuf,
+        /// Leave out the browser client (`web/`).
+        #[arg(long)]
+        no_web: bool,
     },
 }
 
@@ -68,8 +85,13 @@ fn main() -> ExitCode {
         Cmd::New { folder, kit } => new_game(&folder, kit.as_deref()),
         Cmd::Edit => game_here().and_then(|()| run("editor", &[])),
         Cmd::Check => check(),
-        Cmd::Play { name } => play(name.as_deref()),
-        Cmd::Publish { out } => publish(&out),
+        Cmd::Play { name, web: false, .. } => play(name.as_deref()),
+        Cmd::Play {
+            name,
+            web: true,
+            port,
+        } => play_web(name.as_deref(), port),
+        Cmd::Publish { out, no_web } => publish(&out, !no_web),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -120,7 +142,7 @@ fn play(name: Option<&str>) -> Outcome {
     result
 }
 
-fn publish(out: &Path) -> Outcome {
+fn publish(out: &Path, web: bool) -> Outcome {
     game_here()?;
     run("validate", &["content", "--assets", "assets"])?;
     let mut binaries = Vec::new();
@@ -143,8 +165,92 @@ fn publish(out: &Path) -> Outcome {
     for (from, file) in &binaries {
         at(std::fs::copy(from, out.join(file)), from)?;
     }
-    println!("package in {}: content, assets, server, client", out.display());
+    if web {
+        write_web(&out.join("web"))?;
+        println!(
+            "package in {}: content, assets, server, client, web/ (serve it as static files; the server takes browsers with --ws-address)",
+            out.display()
+        );
+    } else {
+        println!("package in {}: content, assets, server, client", out.display());
+    }
     Ok(())
+}
+
+/// The kit's browser client: `web/` next to `mmo`; from the kit's source,
+/// built on first use.
+fn kit_web() -> Outcome<PathBuf> {
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    let dir = me.parent().map(|d| d.join("web")).unwrap_or_default();
+    let ready = |d: &Path| WEB_FILES.iter().all(|f| d.join(f).is_file());
+    if ready(&dir) {
+        return Ok(dir);
+    }
+    let script = me
+        .ancestors()
+        .map(|a| a.join("client/client/web/build-kit.sh"))
+        .find(|s| s.is_file())
+        .ok_or_else(|| {
+            format!(
+                "the browser client is not in {}: use a kit release, or build it with client/client/web/build-kit.sh (or pass --no-web)",
+                dir.display()
+            )
+        })?;
+    println!("building the browser client (once)...");
+    let status = Command::new("sh")
+        .arg(&script)
+        .arg(&dir)
+        .status()
+        .map_err(|e| format!("cannot run {}: {e}", script.display()))?;
+    if status.success() && ready(&dir) {
+        Ok(dir)
+    } else {
+        Err(format!("{} stopped: {status}", script.display()))
+    }
+}
+
+/// The browser client of this game in `to`: the kit's page and code, and
+/// the game's `content/` and `assets/` as `game.bundle`.
+fn write_web(to: &Path) -> Outcome {
+    let kit = kit_web()?;
+    at(std::fs::create_dir_all(to), to)?;
+    for f in WEB_FILES {
+        at(std::fs::copy(kit.join(f), to.join(f)), &kit.join(f))?;
+    }
+    let bundle = to.join("game.bundle");
+    run("web-bundle", &["content", "assets", &bundle.to_string_lossy()])
+}
+
+/// The server and the browser client: the page on `port`, the server's
+/// WebSocket on 7001; stops with Ctrl+C.
+fn play_web(name: Option<&str>, port: u16) -> Outcome {
+    game_here()?;
+    if TcpStream::connect_timeout(&PLAY_ADDR, Duration::from_millis(200)).is_ok() {
+        return Err(format!("something already listens on {PLAY_ADDR}: stop it first"));
+    }
+    let page = std::env::temp_dir().join(format!("mmo-web-{}", std::process::id()));
+    write_web(&page)?;
+    let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, port))
+        .map_err(|e| format!("cannot serve the page on port {port}: {e}"))?;
+    let mut server = Command::new(tool("server"))
+        .args(["--dev", "--ws-address", WEB_WS_ADDR])
+        .spawn()
+        .map_err(|e| format!("cannot start the server: {e}"))?;
+    if let Err(e) = wait_for_server(&mut server) {
+        let _ = server.kill();
+        return Err(e);
+    }
+    let mut link = format!("http://127.0.0.1:{port}/?server={WEB_WS_ADDR}&dev");
+    if let Some(n) = name {
+        link.push_str(&format!("&name={n}"));
+    }
+    println!("open: {link}");
+    println!("a second player: the same link in another window (with &name=...). Ctrl+C stops.");
+    let served = web::serve(listener, &page);
+    let _ = server.kill();
+    let _ = server.wait();
+    let _ = std::fs::remove_dir_all(&page);
+    served
 }
 
 /// A kit tool: next to `mmo` (both are in `target/release`), else on PATH.

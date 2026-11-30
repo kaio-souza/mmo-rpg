@@ -12,7 +12,8 @@ One command for a game. It runs the kit's other tools, which must sit in the sam
 | `mmo edit` | the editor on this game |
 | `mmo check` | `validate content --assets assets` |
 | `mmo play [--name NAME]` | `server --dev`, then `client --dev` on it (the login screen; `--name` enters directly as that character); the server stops with the client |
-| `mmo publish [--out DIR]` | checks the game, then copies `content/`, `assets/`, `server` and `client` to `dist/` (or `DIR`); it refuses to overwrite a folder |
+| `mmo play --web [--name NAME] [--port P]` | `server --dev` with browsers on `127.0.0.1:7001`, and the browser client served at `http://127.0.0.1:P/` (8080) by `mmo` itself; it prints the link; Ctrl+C stops both |
+| `mmo publish [--out DIR] [--no-web]` | checks the game, then copies `content/`, `assets/`, `server` and `client` to `dist/` (or `DIR`), and writes `web/` (page, `client.js`, `client_bg.wasm`, `game.bundle`) to serve as static files; it refuses to overwrite a folder |
 
 ## `editor`
 

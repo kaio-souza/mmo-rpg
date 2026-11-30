@@ -17,7 +17,7 @@ The engine runs a complete game (the Riftara example: seven zones, combat, class
 | 7 | **Kit defaults as one package** (theme, fonts, interface icons, interface sounds, interface texts) that the template and the example share | defaults live in one place |
 | 8 | **Full world measured**: 2000 bots with combat spread over the example's zones | the targets in [performance](performance.md) are measured |
 | 9 | **`pack`**: grid and palette checks, cut CJK fonts, `assets.pak` | releases ship one checked file |
-| 11 | **Browser client in releases**: `mmo publish` writes the web folder (page, `.wasm`, `game.bundle`) beside the desktop package. *The client already builds for the browser ([web](web.md))* | a game is playable from a link |
+| 11 | ✅ **Done: browser client in releases**: `mmo publish` writes `web/` (page, `.wasm`, `game.bundle`) beside the desktop package, and `mmo play --web` plays it locally ([web](web.md)). *Next: the kit's `web/` in the prebuilt releases (item 3)* | a game is playable from a link |
 | 12 | ✅ **Done: touch and phones** ([touch](touch.md), [D88](decisions.md)): gestures, the floating stick, touch sizes in the theme, on-screen keys, the phone's keyboard in the browser, one window at a time, interface size. *Next: windows that fill a phone's screen, minimap and log for small screens* | the template is playable on a phone in the browser |
 | 10 | ✅ **Done: layered characters** ([character parts](character-parts.md), [D87](decisions.md)): a look built from parts and palettes, sheets and protocol by part, the editor's Character screen. *Next: tintable tops, trousers and shoes from `testes-arte/` as options once approved; equipment drawn on a part* | a character's look is combinations, not one sprite each |
 

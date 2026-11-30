@@ -12,6 +12,15 @@ graph LR
 
 ## Play locally (one command)
 
+From a game folder, with the kit built:
+
+```sh
+mmo play --web          # the server, and the page at http://127.0.0.1:8080/
+mmo publish             # dist/ with web/ to serve as static files
+```
+
+`mmo` takes the kit's browser client from `web/` next to it; from the kit's source it builds it the first time with `client/client/web/build-kit.sh` (the wasm target and `wasm-bindgen-cli` installed when missing), then adds the game's `game.bundle` (`web-bundle`). `mmo play --web` serves the page itself, so nothing else is needed. From the kit's folder, the script does the same for any game:
+
 ```sh
 ./client/client/web/play.sh                      # templates/new-game
 ./client/client/web/play.sh examples/riftara     # the example game
@@ -86,5 +95,5 @@ The page's `#status` line shows a failure (bundle missing, no graphics adapter) 
 
 ## Next
 
-- `mmo publish` writing the web folder next to the desktop package ([roadmap](roadmap.md)).
+- The kit's `web/` in the prebuilt releases, so a game needs no Rust to publish it ([roadmap](roadmap.md)).
 - Decided ([D47](decisions.md)): the browser mixer moves to an `AudioWorklet`; the script node stays only as a fallback where worklets are missing.
