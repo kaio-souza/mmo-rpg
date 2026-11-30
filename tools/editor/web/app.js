@@ -1149,6 +1149,14 @@ function headTools(kind, id) {
   if (info?.per_id && id && !S.isNew && kind !== "map") {
     box.append(el("button", { class: "ghost sm", onclick: () => startNew(kind, id) }, t("editor.duplicate")));
     if (isNewFile(S.sel)) box.append(el("button", { class: "ghost sm", title: t("editor.rename_hint"), onclick: renameId }, t("editor.rename")));
+    // Made by mistake: gone while nobody has it yet. Once published, never
+    // (characters and other content may name it), and the button says so.
+    if (S.sel && !S.isNew) {
+      const fresh = isNewFile(S.sel);
+      box.append(el("button", { class: "ghost sm danger", disabled: !fresh,
+        title: fresh ? t("editor.delete_hint") : t("editor.delete_published"), onclick: deleteFile },
+      icon("trash", 14), t("editor.delete")));
+    }
   }
   return box;
 }

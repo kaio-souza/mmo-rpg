@@ -128,10 +128,10 @@ fn main() -> std::process::ExitCode {
     }
     let app = Arc::new(App {
         // A published game is edited in its draft, never in place.
-        store: Store::new(
-            live.as_ref()
-                .map_or_else(|| args.content.clone(), |l| l.draft.clone()),
-        ),
+        store: match &live {
+            Some(l) => Store::draft(l.draft.clone(), l.content.clone()),
+            None => Store::new(args.content.clone()),
+        },
         assets: args.assets.clone(),
         lock: Mutex::new(()),
         content: args.content.clone(),
@@ -1019,7 +1019,7 @@ async fn run(app: Shared, c: Changes, write: bool) -> Response {
         if !removed.is_empty() {
             let tracked = app2.store.tracked().unwrap_or_default();
             if let Some(p) = removed.iter().find(|p| tracked.contains(*p)) {
-                return Err(format!("{p}: already in git; a published id is never removed"));
+                return Err(format!("{p}: already published; a published id is never removed"));
             }
         }
         let changes = render(&app2.store, &files, c)?;

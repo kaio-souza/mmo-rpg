@@ -1275,4 +1275,9 @@
     "editor.raw.hint": "Este arquivo não tem formulário neste editor: ele pode vir de um kit mais novo. Atualize o kit (cargo build --release, ou um release novo) e abra de novo; editar o texto à mão é para especialistas.",
     "editor.format.newer": "O conteúdo deste jogo é do formato {content}, mais novo que este editor (formato {kit}): atualize o kit, senão arquivos aparecem como texto e salvar pode falhar.",
     "editor.format.older": "O conteúdo deste jogo é do formato {content}, mais antigo que este kit (formato {kit}): rode `mmo upgrade` na pasta do jogo.",
+    "editor.delete": "Apagar",
+    "editor.delete_hint": "Apagar isto: nunca foi publicado, então ninguém tem ainda.",
+    "editor.delete_published": "Conteúdo publicado não pode ser apagado: personagens e outros conteúdos podem usá-lo.",
+    "editor.delete_confirm": "Apagar “{name}”? O nome e a descrição vão junto.",
+    "editor.deleted": "Apagado",
 }

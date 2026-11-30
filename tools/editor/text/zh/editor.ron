@@ -1275,4 +1275,9 @@
     "editor.raw.hint": "此文件在这个编辑器中没有表单：它可能来自更新的工具包。请更新工具包（cargo build --release 或新版本）后重新打开；手动编辑文本只适合专家。",
     "editor.format.newer": "本游戏的内容格式为 {content}，比这个编辑器（格式 {kit}）新：请更新工具包，否则文件会显示为文本，保存也可能失败。",
     "editor.format.older": "本游戏的内容格式为 {content}，比这个工具包（格式 {kit}）旧：请在游戏文件夹中运行 `mmo upgrade`。",
+    "editor.delete": "删除",
+    "editor.delete_hint": "删除：它从未发布，所以还没有人拥有它。",
+    "editor.delete_published": "已发布的内容不能删除：角色和其他内容可能会引用它。",
+    "editor.delete_confirm": "删除“{name}”？名称和描述也会一起删除。",
+    "editor.deleted": "已删除",
 }

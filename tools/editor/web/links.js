@@ -227,6 +227,31 @@ async function placeOnMap(kind, id) {
   toast(t("editor.links.place_hint"));
 }
 
+// ---------- deleting what was made by mistake ----------
+
+// Only a file nobody has yet (not published). Its name and description go
+// with it; a file still named elsewhere is refused by the check, which
+// lists where.
+async function deleteFile() {
+  const kind = S.kind, id = idOfPath(kind, S.sel), info = kindInfo(kind);
+  const title = (id && titleOf(kind, id)) || id || S.sel;
+  const ok = await dialog(t("editor.delete"), [el("p", { class: "hint" }, fmt("editor.delete_confirm", { name: title }))],
+    [{ label: t("editor.cancel"), value: false }, { label: t("editor.delete"), value: true, primary: true }]);
+  if (!ok) return;
+  const texts = id && info ? info.texts.map((x) => x.replace("{id}", id)) : [];
+  try {
+    const r = await api("/api/save", { files: [], texts: [], remove: [S.sel], remove_texts: texts });
+    if (!r.ok) { S.saveReport = r.report; renderProblems(); toast(t("editor.fix_first"), "err"); return; }
+  } catch (e) {
+    await say(t("editor.delete"), e.message);
+    return;
+  }
+  S.sel = null; S.value = null; S.raw = null; S.pendingTexts = {};
+  await Promise.all([loadTexts(), reloadContent()]);
+  toast(t("editor.deleted"));
+  draw();
+}
+
 // ---------- changing a new id ----------
 
 // Only for a file git does not have yet: nobody has the old id. The file

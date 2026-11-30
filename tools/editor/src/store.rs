@@ -9,6 +9,12 @@ use std::path::{Component, Path, PathBuf};
 
 pub struct Store {
     root: PathBuf,
+    /// A published game (`editor --live`): what runs. Without it, what git
+    /// has counts as published.
+    published: Option<PathBuf>,
+    /// Without git nor a published game: the files there when the editor
+    /// started (only what was made since may still go).
+    at_start: Option<std::collections::BTreeSet<String>>,
 }
 
 /// Result of checking the content with one change applied.
@@ -46,7 +52,25 @@ impl Report {
 
 impl Store {
     pub fn new(root: PathBuf) -> Store {
-        Store { root }
+        let mut s = Store {
+            root,
+            published: None,
+            at_start: None,
+        };
+        if s.git_files().is_none() {
+            s.at_start = s.files().ok().map(|f| f.into_iter().map(|(p, _)| p).collect());
+        }
+        s
+    }
+
+    /// The draft of a published game: what runs in `published` is the
+    /// content that can no longer be removed.
+    pub fn draft(root: PathBuf, published: PathBuf) -> Store {
+        Store {
+            root,
+            published: Some(published),
+            at_start: None,
+        }
     }
 
     /// `path` relative to the content folder, never leaving it.
@@ -95,9 +119,20 @@ impl Store {
         }
     }
 
-    /// Paths git already has, relative to the content folder. `None` when
-    /// git cannot tell (no repository, no git): then nothing counts as new.
+    /// What counts as published, which is never removed: what the game
+    /// runs (`--live`), else what git has, else what was there at start.
     pub fn tracked(&self) -> Option<std::collections::BTreeSet<String>> {
+        if let Some(live) = &self.published {
+            return defs::read_files(live)
+                .ok()
+                .map(|f| f.into_iter().map(|(p, _)| p).collect());
+        }
+        self.git_files().or_else(|| self.at_start.clone())
+    }
+
+    /// Paths git already has, relative to the content folder; `None` when
+    /// git cannot tell (no repository, no git).
+    fn git_files(&self) -> Option<std::collections::BTreeSet<String>> {
         let out = std::process::Command::new("git")
             .arg("-C")
             .arg(&self.root)
@@ -122,7 +157,11 @@ impl Store {
         let full = self.resolve(path)?;
         match self.tracked() {
             Some(t) if !t.contains(path) => {}
-            _ => return Err(format!("{path}: already in git; a published id is never removed")),
+            _ => {
+                return Err(format!(
+                    "{path}: already published; a published id is never removed"
+                ));
+            }
         }
         match std::fs::remove_file(&full) {
             Ok(()) => Ok(()),

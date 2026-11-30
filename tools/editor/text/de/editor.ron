@@ -1275,4 +1275,9 @@
     "editor.raw.hint": "Diese Datei hat in diesem Editor kein Formular: Sie stammt vielleicht aus einem neueren Kit. Aktualisiere das Kit (cargo build --release oder eine neue Version) und öffne sie erneut; den Text von Hand zu bearbeiten ist für Fachleute.",
     "editor.format.newer": "Der Inhalt dieses Spiels hat Format {content}, neuer als dieser Editor (Format {kit}): aktualisiere das Kit, sonst erscheinen Dateien als Text und Speichern kann fehlschlagen.",
     "editor.format.older": "Der Inhalt dieses Spiels hat Format {content}, älter als dieses Kit (Format {kit}): führe `mmo upgrade` im Spielordner aus.",
+    "editor.delete": "Löschen",
+    "editor.delete_hint": "Dies löschen: es wurde nie veröffentlicht, also hat es noch niemand.",
+    "editor.delete_published": "Veröffentlichte Inhalte können nicht gelöscht werden: Charaktere und andere Inhalte können sie nennen.",
+    "editor.delete_confirm": "„{name}“ löschen? Name und Beschreibung gehen mit.",
+    "editor.deleted": "Gelöscht",
 }
