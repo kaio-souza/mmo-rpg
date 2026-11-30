@@ -1228,4 +1228,5 @@
     "editor.character.layers_hint": "预览绘制真实的图层。点击选项或颜色即可试穿。",
     "editor.dlg.e.part": "{part}变为{id}",
     "editor.dlg.e.part_color": "{part}的颜色变为{id}",
+    "editor.theme.group.touch_sizes": "触屏尺寸",
 }

@@ -1228,4 +1228,5 @@
     "editor.character.layers_hint": "Превью рисует настоящие слои. Нажмите вариант или цвет, чтобы примерить.",
     "editor.dlg.e.part": "{part} становится {id}",
     "editor.dlg.e.part_color": "цвет {part} становится {id}",
+    "editor.theme.group.touch_sizes": "Размеры на сенсорных экранах",
 }

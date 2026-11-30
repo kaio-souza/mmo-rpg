@@ -36,6 +36,12 @@ pub struct Input {
     pub escape: bool,
     pub tab: bool,
     pub now_ms: u64,
+    /// Touch mode: the last input was a finger. The theme's touch sizes
+    /// apply and the on-screen buttons show ([touch](../../../docs/touch.md)).
+    pub touch: bool,
+    /// The floating stick while a thumb holds it: where it landed and where
+    /// it is now, in physical pixels.
+    pub stick: Option<((f32, f32), (f32, f32))>,
 }
 
 /// Everything the player can do on the interface.
@@ -164,6 +170,14 @@ pub enum UiAction {
     SoundTest,
     /// Friends, mail, market, guild and relations (protocol 33).
     Social(SocialAct),
+    /// An on-screen button that stands for a key (touch mode).
+    Press(crate::Action),
+    /// Options window: one 10% step of the interface size.
+    UiScaleStep {
+        up: bool,
+    },
+    /// Options window: the floating stick on or off.
+    ToggleStick,
 }
 
 /// What the social, mail and market windows ask for. The server checks
@@ -281,6 +295,8 @@ pub struct Frame<'a> {
     /// Windows and HUD parts drawn this frame, by name: what the layout
     /// tests check for overlaps.
     pub(crate) placed: Vec<(&'static str, Rect)>,
+    /// Every panel drawn this frame: where a finger lands on the interface.
+    pub(crate) panels: Vec<Rect>,
 }
 
 impl Frame<'_> {
@@ -311,6 +327,7 @@ impl Frame<'_> {
             ime_area: self.ime_area,
             tip: self.tip.take(),
             placed: std::mem::take(&mut self.placed),
+            panels: std::mem::take(&mut self.panels),
         };
         let out = body(&mut sub);
         self.over_ui = sub.over_ui;
@@ -319,6 +336,7 @@ impl Frame<'_> {
         self.ime_area = sub.ime_area;
         self.tip = sub.tip;
         self.placed = sub.placed;
+        self.panels = sub.panels;
         out
     }
 
@@ -369,6 +387,7 @@ impl Frame<'_> {
         if r.contains(self.input.mouse) {
             self.over_ui = true;
         }
+        self.panels.push(r);
         self.painter.panel(self.theme, r, strong);
     }
 

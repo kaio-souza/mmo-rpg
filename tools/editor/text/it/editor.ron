@@ -1228,4 +1228,5 @@
     "editor.character.layers_hint": "L'anteprima disegna i livelli veri. Clicca un'opzione o un colore per provarlo.",
     "editor.dlg.e.part": "{part} diventa {id}",
     "editor.dlg.e.part_color": "il colore di {part} diventa {id}",
+    "editor.theme.group.touch_sizes": "Dimensioni su schermi touch",
 }

@@ -158,3 +158,32 @@ impl RenderSlot {
         self.0.borrow_mut().take()
     }
 }
+
+/// The phone's keyboard (touch mode): the page shows it for its hidden text
+/// field while a field of the game has the keys (`mmoKeyboard` in
+/// `index.html`), so autocorrect and every alphabet work.
+pub fn keyboard(on: bool) {
+    let Some(w) = web_sys::window() else { return };
+    if let Ok(f) = js_sys::Reflect::get(&w, &"mmoKeyboard".into())
+        && let Ok(f) = f.dyn_into::<js_sys::Function>()
+    {
+        let _ = f.call1(&w, &on.into());
+    }
+}
+
+/// What was typed in the page's hidden field since the last frame:
+/// `\u{8}` is a backspace, `\n` Enter.
+pub fn take_typed() -> String {
+    let Some(w) = web_sys::window() else {
+        return String::new();
+    };
+    let key = wasm_bindgen::JsValue::from("mmoTyped");
+    let text = js_sys::Reflect::get(&w, &key)
+        .ok()
+        .and_then(|v| v.as_string())
+        .unwrap_or_default();
+    if !text.is_empty() {
+        let _ = js_sys::Reflect::set(&w, &key, &"".into());
+    }
+    text
+}

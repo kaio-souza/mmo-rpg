@@ -1228,4 +1228,5 @@
     "editor.character.layers_hint": (text: "The preview draws the real layers. Click an option or a colour to try it.", note: "Label of the content editor (a tool for game designers).", max_chars: 160),
     "editor.dlg.e.part": (text: "{part} becomes {id}", note: "Label of the content editor (a tool for game designers). A dialogue effect sentence. {part}: look part id; {id}: option or colour id.", max_chars: 80),
     "editor.dlg.e.part_color": (text: "{part} colour becomes {id}", note: "Label of the content editor (a tool for game designers). A dialogue effect sentence. {part}: look part id; {id}: option or colour id.", max_chars: 80),
+    "editor.theme.group.touch_sizes": (text: "Sizes on touch screens", note: "Label of the content editor (a tool for game designers): theme sizes used when the player plays with a finger.", max_chars: 80),
 }

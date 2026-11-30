@@ -14,7 +14,7 @@ Start here, then read only the page you need.
 | [Assets](assets.md) | Images, animation strips, tiles, icons, themes, fonts, sounds |
 | [Client](client.md) | Screens, controls, chat commands, what the client keeps |
 | [Browser client](web.md) | Build the client for the browser, serve it, and the server's WebSocket port |
-| [Touch and phones](touch.md) | Planned: gestures, touch sizes, on-screen buttons and a small-screen layout |
+| [Touch and phones](touch.md) | Built: gestures, the thumb stick, touch sizes, on-screen keys, the phone keyboard, one window at a time |
 | [Character parts](character-parts.md) | Built: a look built from parts and palettes, and the editor's Character screen |
 | [Mechanics](mechanics.md) | What the engine does today, and the mechanics a game could add later |
 | [Game feel](game-feel.md) | Built: camera shake, hit flash, gliding health bars, damage numbers, particle effects as data |

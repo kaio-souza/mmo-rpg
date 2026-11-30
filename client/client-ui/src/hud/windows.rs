@@ -401,7 +401,12 @@ pub(super) fn window(f: &mut Frame<'_>, r: Rect, title_key: &'static str, key: O
     let mut closed = false;
     let mut room = r.w - 2.0 * pad;
     if key.is_some() {
-        let side = th.min(f.px(22.0));
+        // A finger needs a bigger target than the mouse.
+        let side = if f.input.touch {
+            f.px(44.0)
+        } else {
+            th.min(f.px(22.0))
+        };
         let x = Rect::new(r.x + r.w - pad - side, r.y + pad + (th - side) / 2.0, side, side);
         let hover = x.contains(f.input.mouse);
         f.panel(x, hover);
@@ -1361,7 +1366,13 @@ pub(super) fn tracker(f: &mut Frame<'_>, m: &HudModel) -> bool {
     let h = (rows.len() as f32 * lh + 2.0 * pad)
         .min(f.input.screen.1 / 2.0 - top)
         .max(lh + 2.0 * pad);
-    let r = Rect::new(f.input.screen.0 - w - pad, top, w, h);
+    // Touch mode: left of the on-screen keys down the right edge.
+    let keys = if f.input.touch {
+        f.px(TOUCH_BUTTON) + pad
+    } else {
+        0.0
+    };
+    let r = Rect::new(f.input.screen.0 - w - pad - keys, top, w, h);
     f.place("tracker", r);
     let hover = r.contains(f.input.mouse);
     f.panel(r, hover);
@@ -1401,7 +1412,7 @@ pub(super) fn options(f: &mut Frame<'_>, m: &HudModel) -> bool {
     let w = f.px(380.0).min(f.input.screen.0 - 2.0 * pad);
     let title_h = f.line_height(Role::Title, s.title);
     let notice = usize::from(!m.sound.live);
-    let rows = 1 + m.sound.volumes.len() + 1 + notice;
+    let rows = 1 + m.sound.volumes.len() + 1 + notice + 3;
     let h = title_h + rows as f32 * row + 4.0 * pad;
     let top = under_status(f) + f.px(40.0);
     let r = Rect::new((f.input.screen.0 - w) / 2.0, top, w, h);
@@ -1450,6 +1461,41 @@ pub(super) fn options(f: &mut Frame<'_>, m: &HudModel) -> bool {
     if !m.sound.live {
         let none = f.tr("ui.options.no_sound");
         f.label_fit(Role::Text, s.small, (x, y), inner, c.dim_text, &none);
+        y += row;
+    }
+    // Interface: its size, and the stick of touch mode.
+    let header = f.tr("ui.options.display");
+    f.label_fit(Role::Title, s.small, (x, y), inner, c.system, &header);
+    y += row;
+    let label = f.tr("ui.options.scale");
+    let label_w = inner - 2.0 * button - value_w - pad;
+    f.label_fit(Role::Text, s.text, (x, y), label_w, c.text, &label);
+    let minus = Rect::new(x + inner - 2.0 * button - value_w, y, button, lh);
+    let plus = Rect::new(x + inner - button, y, button, lh);
+    let pct = m.interface.scale_pct;
+    if f.button(minus, "−") && pct > 80 {
+        f.actions.push(UiAction::UiScaleStep { up: false });
+    }
+    let text = format!("{pct}%");
+    let pw = f.fonts.measure(Role::Numbers, f.px(s.text), &text);
+    f.label(
+        Role::Numbers,
+        s.text,
+        (minus.x + button + (value_w - pw) / 2.0, y),
+        c.text,
+        &text,
+    );
+    if f.button(plus, "+") && pct < 150 {
+        f.actions.push(UiAction::UiScaleStep { up: true });
+    }
+    y += row;
+    let stick = f.tr(if m.interface.stick {
+        "ui.options.stick_on"
+    } else {
+        "ui.options.stick_off"
+    });
+    if f.button(Rect::new(x, y, inner, lh), &stick) {
+        f.actions.push(UiAction::ToggleStick);
     }
     closed
 }

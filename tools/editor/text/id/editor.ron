@@ -1228,4 +1228,5 @@
     "editor.character.layers_hint": "Pratinjau menggambar lapisan sebenarnya. Klik pilihan atau warna untuk mencobanya.",
     "editor.dlg.e.part": "{part} menjadi {id}",
     "editor.dlg.e.part_color": "warna {part} menjadi {id}",
+    "editor.theme.group.touch_sizes": "Ukuran di layar sentuh",
 }

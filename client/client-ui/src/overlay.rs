@@ -262,7 +262,10 @@ pub(crate) fn draw_tooltip(f: &mut Frame<'_>, lines: &[(String, Color)]) {
     let h = rows.len() as f32 * lh + 2.0 * pad;
     let (mx, my) = f.input.mouse;
     let x = (mx + pad).min(f.input.screen.0 - w).max(0.0);
-    let y = if my + pad + h > f.input.screen.1 {
+    // Under a finger the tooltip would be hidden: above it instead.
+    let y = if f.input.touch {
+        (my - h - 4.0 * pad).max(0.0)
+    } else if my + pad + h > f.input.screen.1 {
         (my - h - pad).max(0.0)
     } else {
         my + pad
@@ -283,3 +286,37 @@ pub(crate) fn draw_tooltip(f: &mut Frame<'_>, lines: &[(String, Color)]) {
 fn shade(c: Color, alpha: f32) -> Color {
     [c[0], c[1], c[2], alpha]
 }
+
+/// Touch mode, over everything: the floating stick under the thumb and,
+/// with the phone held upright, the request to turn it (landscape only,
+/// [D71](../../../docs/decisions.md)).
+pub(crate) fn draw_touch(f: &mut Frame<'_>) {
+    let c = f.theme.colors.clone();
+    if let Some((base, at)) = f.input.stick {
+        let r = f.px(STICK_RADIUS);
+        let ring = [c.panel[0], c.panel[1], c.panel[2], 0.45];
+        f.painter
+            .rect(Rect::new(base.0 - r, base.1 - r, 2.0 * r, 2.0 * r), ring);
+        // The knob stays inside the ring.
+        let (dx, dy) = (at.0 - base.0, at.1 - base.1);
+        let len = (dx * dx + dy * dy).sqrt().max(1.0);
+        let k = len.min(r) / len;
+        let (kx, ky) = (base.0 + dx * k, base.1 + dy * k);
+        let knob = r * 0.45;
+        let tone = [c.highlight[0], c.highlight[1], c.highlight[2], 0.8];
+        f.painter
+            .rect(Rect::new(kx - knob, ky - knob, 2.0 * knob, 2.0 * knob), tone);
+    }
+    let (w, h) = f.input.screen;
+    if h > w {
+        let all = Rect::new(0.0, 0.0, w, h);
+        f.panel(all, true);
+        let text = f.tr("ui.touch.rotate");
+        let size = f.theme.sizes.title;
+        f.label_center(Role::Title, size, all, c.text, &text);
+    }
+}
+
+/// Reach of the floating stick, in logical pixels: a thumb pushed this
+/// far walks at full pace.
+pub const STICK_RADIUS: f32 = 56.0;

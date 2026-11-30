@@ -166,6 +166,15 @@ pub struct SoundModel {
     pub live: bool,
 }
 
+/// The Interface part of the Options window.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct InterfaceModel {
+    /// Interface size in percent (80 to 150).
+    pub scale_pct: u16,
+    /// The floating stick shows in touch mode.
+    pub stick: bool,
+}
+
 /// The help window: what each key does and a few tips.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HelpModel {
@@ -545,6 +554,7 @@ pub struct HudModel {
     pub help: HelpModel,
     /// The Options window.
     pub sound: SoundModel,
+    pub interface: InterfaceModel,
     pub sheet: SheetModel,
     /// Active quests first, then the completed ones.
     pub quests: Vec<QuestModel>,
@@ -863,6 +873,9 @@ impl HudState {
         minimap(f, m);
         self.menu(f, m);
         hotbar(f, m, &mut self.drag);
+        if f.input.touch {
+            touch_buttons(f);
+        }
         self.log(f, m);
         self.system_windows(f);
         self.error_toasts(f);
@@ -1390,6 +1403,10 @@ impl HudState {
 
 /// Side of one button of the menu bar: all of them fit the width of the minimap.
 fn menu_slot(f: &Frame<'_>) -> f32 {
+    // A finger needs a button it can hit, wider than the minimap allows.
+    if f.input.touch {
+        return f.px(TOUCH_MENU_SLOT);
+    }
     let s = &f.theme.sizes;
     let n = MenuWindow::ALL.len() as f32;
     (f.px(s.minimap) - (n - 1.0) * f.px(s.padding) / 4.0) / n
@@ -1711,6 +1728,35 @@ fn minimap(f: &mut Frame<'_>, m: &HudModel) {
 }
 
 /// Where hotbar slot `i` sits on the screen.
+/// Side of a menu button and of an on-screen key in touch mode, logical
+/// pixels: the smallest a finger hits reliably, so they fit a phone.
+const TOUCH_MENU_SLOT: f32 = 40.0;
+pub(crate) const TOUCH_BUTTON: f32 = 44.0;
+
+/// Keys a phone lacks, as buttons down the right edge (touch mode):
+/// chat, next target, talk to the nearest, and close (Esc).
+fn touch_buttons(f: &mut Frame<'_>) {
+    use crate::Action as K;
+    let s = f.theme.sizes.clone();
+    let (pad, side) = (f.px(s.padding), f.px(TOUCH_BUTTON));
+    let x = f.input.screen.0 - side - pad;
+    let mut y = f.input.screen.1 - side - pad;
+    for (key, action) in [
+        ("ui.touch.close", K::Menu),
+        ("ui.touch.talk", K::Interact),
+        ("ui.touch.target", K::TargetNext),
+        ("ui.touch.chat", K::ChatOpen),
+    ] {
+        let r = Rect::new(x, y, side, side);
+        f.place(key, r);
+        let label = f.tr(key);
+        if f.button(r, &label) {
+            f.actions.push(UiAction::Press(action));
+        }
+        y -= side + pad / 2.0;
+    }
+}
+
 fn hotbar_rect(f: &Frame<'_>, i: u8) -> Rect {
     let s = &f.theme.sizes;
     let (pad, slot) = (f.px(s.padding), f.px(s.hotbar_slot));

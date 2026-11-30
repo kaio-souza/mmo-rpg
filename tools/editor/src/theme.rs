@@ -129,6 +129,7 @@ pub fn overview(assets: &Path) -> Value {
         "defaults": {
             "panel": to_json(&Panel::default()),
             "sizes": to_json(&Sizes::default()),
+            "touch_sizes": to_json(&Sizes::touch()),
             "system_window": to_json(&SystemWindow::default()),
             "windows": to_json(&WindowAnim::default()),
         },
@@ -207,6 +208,7 @@ fn write(head: &str, t: &ThemeFile) -> String {
     for (name, v) in [
         ("panel", to_json(&t.panel)),
         ("sizes", to_json(&t.sizes)),
+        ("touch_sizes", to_json(&t.touch_sizes)),
         ("system_window", to_json(&t.system_window)),
         ("windows", to_json(&t.windows)),
     ] {

@@ -136,6 +136,7 @@ impl App {
             },
         );
         model.sound = self.sound.model();
+        model.interface = self.prefs.model();
         model.overhead = interface::overhead(
             &self.state,
             &self.texts,
@@ -559,6 +560,9 @@ impl App {
             A::HotbarDrop { slot, from } => self.hotbar_drop(slot, from),
             A::HotbarClear(i) => self.bar.clear(usize::from(i)),
             A::SoundStep { slot, up } => self.sound.step(slot, up),
+            A::Press(key) => self.action(event_loop, key, true),
+            A::UiScaleStep { up } => self.prefs.step_scale(up),
+            A::ToggleStick => self.prefs.toggle_stick(),
             A::SoundMute => self.sound.toggle_mute(),
             A::SoundTest => self.sound.play(SoundEvent::CombatHit, None, 0),
             A::HotbarAdd(t) => match self.bar.free() {

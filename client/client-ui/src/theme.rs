@@ -50,6 +50,27 @@ pub struct Sizes {
     pub log_lines: u16,
 }
 
+impl Sizes {
+    /// Sizes for a finger ([touch](../../../docs/touch.md)): targets of 48
+    /// to 56 points, larger text, a small minimap and a short log.
+    pub fn touch() -> Sizes {
+        Sizes {
+            text: 18.0,
+            small: 15.0,
+            title: 22.0,
+            padding: 12.0,
+            hotbar_slot: 56.0,
+            bar_height: 16.0,
+            minimap: 112.0,
+            log_lines: 3,
+        }
+    }
+}
+
+fn touch_sizes() -> Sizes {
+    Sizes::touch()
+}
+
 impl Default for Sizes {
     fn default() -> Self {
         Sizes {
@@ -120,6 +141,9 @@ pub struct ThemeFile {
     pub panel: Panel,
     #[serde(default)]
     pub sizes: Sizes,
+    /// Sizes in touch mode (the last input was a finger).
+    #[serde(default = "touch_sizes")]
+    pub touch_sizes: Sizes,
     #[serde(default)]
     pub system_window: SystemWindow,
     #[serde(default)]
@@ -212,6 +236,8 @@ pub struct UiTheme {
     pub colors: Colors,
     pub panel: Panel,
     pub sizes: Sizes,
+    /// Used instead of `sizes` in touch mode.
+    pub touch_sizes: Sizes,
     pub system_window: SystemWindow,
     pub windows: WindowAnim,
 }
@@ -293,6 +319,7 @@ pub fn load_theme(text: &str) -> Result<UiTheme, ThemeError> {
         colors,
         panel: t.panel,
         sizes: t.sizes,
+        touch_sizes: t.touch_sizes,
         system_window: t.system_window,
         windows: t.windows,
     })
@@ -335,24 +362,8 @@ pub fn check_theme(t: &ThemeFile) -> Result<(), ThemeError> {
     {
         return Err(ThemeError(format!("unknown color `{n}`")));
     }
-    let s = &t.sizes;
-    let sizes = [
-        ("text", s.text),
-        ("small", s.small),
-        ("title", s.title),
-        ("hotbar_slot", s.hotbar_slot),
-        ("bar_height", s.bar_height),
-        ("minimap", s.minimap),
-    ];
-    if let Some((n, _)) = sizes.iter().find(|(_, v)| *v <= 0.0 || *v > 512.0) {
-        return Err(ThemeError(format!("size `{n}` must be above 0 and at most 512")));
-    }
-    if !(0.0..=64.0).contains(&s.padding) {
-        return Err(ThemeError("size `padding` must be 0 to 64".into()));
-    }
-    if s.log_lines == 0 || s.log_lines > 50 {
-        return Err(ThemeError("size `log_lines` must be 1 to 50".into()));
-    }
+    check_sizes(&t.sizes, "")?;
+    check_sizes(&t.touch_sizes, "touch_sizes.")?;
     let p = &t.panel;
     if !(0.0..=64.0).contains(&p.diagonal_slash)
         || !(0.0..=16.0).contains(&p.border_thickness)
@@ -387,4 +398,27 @@ impl UiTheme {
     pub fn locale_text_fonts(&self) -> impl Iterator<Item = &str> {
         self.fonts_by_locale.values().map(|s| s.text.as_str())
     }
+}
+
+fn check_sizes(s: &Sizes, at: &str) -> Result<(), ThemeError> {
+    let sizes = [
+        ("text", s.text),
+        ("small", s.small),
+        ("title", s.title),
+        ("hotbar_slot", s.hotbar_slot),
+        ("bar_height", s.bar_height),
+        ("minimap", s.minimap),
+    ];
+    if let Some((n, _)) = sizes.iter().find(|(_, v)| *v <= 0.0 || *v > 512.0) {
+        return Err(ThemeError(format!(
+            "size `{at}{n}` must be above 0 and at most 512"
+        )));
+    }
+    if !(0.0..=64.0).contains(&s.padding) {
+        return Err(ThemeError(format!("size `{at}padding` must be 0 to 64")));
+    }
+    if s.log_lines == 0 || s.log_lines > 50 {
+        return Err(ThemeError(format!("size `{at}log_lines` must be 1 to 50")));
+    }
+    Ok(())
 }

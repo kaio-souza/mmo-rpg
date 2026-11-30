@@ -1228,4 +1228,5 @@
     "editor.character.layers_hint": "プレビューは実際のレイヤーを描きます。選択肢や色をクリックして試せます。",
     "editor.dlg.e.part": "{part}が{id}になる",
     "editor.dlg.e.part_color": "{part}の色が{id}になる",
+    "editor.theme.group.touch_sizes": "タッチ画面でのサイズ",
 }

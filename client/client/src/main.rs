@@ -24,6 +24,8 @@ mod screenshot;
 mod social;
 mod sound;
 mod text;
+mod touch;
+mod touch_input;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
@@ -354,6 +356,19 @@ struct App {
     /// Left button held, and where the press began (drag and drop).
     mouse_down: bool,
     press_at: Option<(f32, f32)>,
+    /// Fingers turned into clicks, drags, zoom and the stick.
+    gestures: touch::Gestures,
+    /// Touch mode: the last input was a finger (until the mouse moves).
+    touch_mode: bool,
+    /// When a finger last moved (ms since `started`): the mouse events a
+    /// browser makes up after a touch do not leave touch mode.
+    touched_ms: f64,
+    /// After this frame the pointer is nowhere (a finger lifted).
+    park: bool,
+    /// The floating stick while held.
+    stick: Option<((f32, f32), (f32, f32))>,
+    /// Interface size and the stick, kept on this device.
+    prefs: touch_input::Prefs,
     /// The player's hotbar layout (saved per character on this computer).
     bar: hotbar::Hotbar,
     /// Last bag, shop or recipe action still waiting for its answer, and
@@ -418,6 +433,12 @@ impl App {
             pending_click: false,
             mouse_down: false,
             press_at: None,
+            gestures: touch::Gestures::default(),
+            touch_mode: false,
+            touched_ms: f64::NEG_INFINITY,
+            park: false,
+            stick: None,
+            prefs: touch_input::Prefs::load(),
             bar: hotbar::Hotbar::default(),
             pending: None,
         }
@@ -722,9 +743,25 @@ impl App {
     fn take_input(&mut self, cam: &Camera, now_ms: f64) -> client_ui::Input {
         let mut input = std::mem::take(&mut self.input);
         input.screen = cam.screen;
-        input.scale = self.window.as_ref().map_or(1.0, |w| w.scale_factor() as f32);
+        input.scale = self.window.as_ref().map_or(1.0, |w| w.scale_factor() as f32)
+            * f32::from(self.prefs.scale_pct)
+            / 100.0;
         input.mouse = self.cursor;
+        input.touch = self.touch_mode;
+        input.stick = self.stick.filter(|_| self.touch_mode);
+        // A lifted finger leaves no hover behind it.
+        if std::mem::take(&mut self.park) {
+            self.cursor = touch::NOWHERE;
+        }
         input.now_ms = now_ms as u64;
+        #[cfg(target_arch = "wasm32")]
+        for c in web::take_typed().chars() {
+            match c {
+                '\u{8}' => input.backspace += 1,
+                '\n' => input.enter = true,
+                c => self.key_text.push(c),
+            }
+        }
         input.typed = if self.ime_text.is_empty() {
             std::mem::take(&mut self.key_text)
         } else {
@@ -751,6 +788,12 @@ impl App {
                     PhysicalSize::new(r.w.max(1.0) as f64, r.h as f64),
                 );
             }
+        }
+        // In a browser on a phone, the page's hidden field brings up the
+        // keyboard while a field of the game has the keys.
+        #[cfg(target_arch = "wasm32")]
+        if self.typing != out.typing && self.touch_mode {
+            web::keyboard(out.typing);
         }
         self.typing = out.typing;
     }
@@ -958,7 +1001,11 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = (position.x as f32, position.y as f32);
+                if self.now_ms() - self.touched_ms > touch::MOUSE_AFTER_TOUCH_MS {
+                    self.touch_mode = false;
+                }
             }
+            WindowEvent::Touch(t) => self.touch(event_loop, t),
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button,
@@ -1068,6 +1115,8 @@ impl ApplicationHandler for App {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        let held = self.gestures.tick(self.now_ms());
+        self.apply_touch(event_loop, held);
         // Redraw continuously; presentation waits for vsync.
         if self.drawable() && (self.render.is_some() || cfg!(target_arch = "wasm32")) {
             event_loop.set_control_flow(ControlFlow::Wait);

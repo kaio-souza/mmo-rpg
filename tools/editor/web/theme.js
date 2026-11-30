@@ -15,6 +15,7 @@ const THEME_GROUPS = [
 const THEME_NUMBERS = [
   ["editor.theme.group.panel", "panel"],
   ["editor.theme.group.sizes", "sizes"],
+  ["editor.theme.group.touch_sizes", "touch_sizes"],
   ["editor.theme.group.windows", "windows"],
   ["editor.theme.group.system", "system_window"],
 ];

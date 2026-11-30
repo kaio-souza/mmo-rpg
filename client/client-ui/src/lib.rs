@@ -18,13 +18,14 @@ mod ui;
 pub use fonts::{ATLAS_SIZE, Fonts, Role};
 pub use hud::{
     BagSlot, BestiaryModel, CommunityState, CompanionModel, Dot, EmoteEntry, EquippedModel, GoodsModel,
-    GuildModel, HelpModel, HotbarSlot, HudModel, HudState, LineKind, ListingModel, LogLine, LogTab,
-    MailModel, MarketModel, MenuButton, MenuWindow, Minimap, PartyMember, PartyModel, Pending, PersonModel,
-    PlayerMenu, QuestModel, RecipeModel, SheetModel, ShopLineModel, ShopMode, ShopModel, SocialModel,
-    SocialRulesModel, SoundModel, Support, TargetModel, TechniqueModel, TradeLine, TradeModel, VolumeSlot,
+    GuildModel, HelpModel, HotbarSlot, HudModel, HudState, InterfaceModel, LineKind, ListingModel, LogLine,
+    LogTab, MailModel, MarketModel, MenuButton, MenuWindow, Minimap, PartyMember, PartyModel, Pending,
+    PersonModel, PlayerMenu, QuestModel, RecipeModel, SheetModel, ShopLineModel, ShopMode, ShopModel,
+    SocialModel, SocialRulesModel, SoundModel, Support, TargetModel, TechniqueModel, TradeLine, TradeModel,
+    VolumeSlot,
 };
 pub use keys::{Action, Chord, KeyMap};
-pub use overlay::{FloatKind, FloatText, MarkerKind, Overhead};
+pub use overlay::{FloatKind, FloatText, MarkerKind, Overhead, STICK_RADIUS};
 pub use paint::{Painter, Rect, Vertex};
 pub use screens::{
     CharacterCard, CreateModel, Figure, FigureLayer, LoginModel, LookList, PLACEHOLDER_BODY, PasswordModel,
@@ -50,6 +51,8 @@ pub struct Ui {
     focus: Option<u32>,
     /// Where each window and HUD part sat last frame (`Frame::place`).
     pub(crate) placed: Vec<(&'static str, Rect)>,
+    /// Every panel of last frame (`Ui::over`).
+    panels: Vec<Rect>,
 }
 
 /// Result of a frame besides the triangles.
@@ -74,7 +77,14 @@ impl Ui {
             painter: Painter::default(),
             focus: None,
             placed: Vec::new(),
+            panels: Vec::new(),
         }
+    }
+
+    /// Whether `p` (physical pixels) fell on a panel last frame: a finger
+    /// there is for the interface, not for the world or the stick.
+    pub fn over(&self, p: (f32, f32)) -> bool {
+        self.panels.iter().any(|r| r.contains(p))
     }
 
     /// Swaps the theme and its fonts (reloaded from disk: no rebuild).
@@ -107,6 +117,10 @@ impl Ui {
         draw: impl FnOnce(&mut Frame<'_>, &mut HudState, &mut ScreenState),
     ) -> FrameOut {
         self.painter.clear();
+        // Touch mode: the theme's sizes for a finger, for this frame.
+        if input.touch {
+            std::mem::swap(&mut self.theme.sizes, &mut self.theme.touch_sizes);
+        }
         let mut hud = std::mem::take(&mut self.hud);
         let mut screens = std::mem::take(&mut self.screens);
         let mut f = Frame {
@@ -122,14 +136,20 @@ impl Ui {
             ime_area: None,
             tip: None,
             placed: std::mem::take(&mut self.placed),
+            panels: std::mem::take(&mut self.panels),
         };
         f.placed.clear();
+        f.panels.clear();
         draw(&mut f, &mut hud, &mut screens);
+        if input.touch {
+            overlay::draw_touch(&mut f);
+        }
         if let Some(lines) = f.tip.take() {
             overlay::draw_tooltip(&mut f, &lines);
         }
         let (over_ui, actions, ime_area) = (f.over_ui, f.actions, f.ime_area);
         self.placed = f.placed;
+        self.panels = f.panels;
         let out = FrameOut {
             over_ui,
             actions,
@@ -138,6 +158,9 @@ impl Ui {
         };
         self.hud = hud;
         self.screens = screens;
+        if input.touch {
+            std::mem::swap(&mut self.theme.sizes, &mut self.theme.touch_sizes);
+        }
         out
     }
 

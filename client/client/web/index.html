@@ -2,17 +2,63 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title></title>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  #game { display: block; width: 100vw; height: 100vh; outline: none; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+  /* The game reads every gesture: no scroll, no double-tap zoom, no
+     long-press menu or text selection on the canvas. */
+  #game { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none;
+          touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #status { position: fixed; left: 12px; bottom: 12px; color: #ccc; font: 14px sans-serif; white-space: pre-wrap; }
+  /* The phone's keyboard comes up for this field; the game shows the text. */
+  #keys { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0;
+          font-size: 16px; /* below 16px iOS zooms the page */ }
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="0"></canvas>
+<input id="keys" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
 <div id="status"></div>
+<script>
+  // Touch (docs/touch.md): the client calls mmoKeyboard(true) while one of
+  // its fields has the keys and reads window.mmoTyped each frame
+  // ("\b" a backspace, "\n" Enter).
+  (() => {
+    const canvas = document.getElementById("game");
+    const keys = document.getElementById("keys");
+    window.mmoTyped = "";
+    // The field keeps one space, so a backspace on Android (which sends no
+    // usable key) still deletes something the page can see.
+    const reset = () => { keys.value = " "; keys.setSelectionRange(1, 1); };
+    window.mmoKeyboard = (on) => {
+      if (on) { reset(); keys.focus(); } else { keys.blur(); canvas.focus(); }
+    };
+    keys.addEventListener("input", (e) => {
+      if (e.isComposing) return; // CJK: the word comes at compositionend
+      if (e.inputType === "deleteContentBackward") window.mmoTyped += "\b";
+      else if (e.data) window.mmoTyped += e.data;
+      else window.mmoTyped += keys.value.trimStart();
+      reset();
+    });
+    keys.addEventListener("compositionend", (e) => { window.mmoTyped += e.data || ""; reset(); });
+    keys.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { window.mmoTyped += "\n"; e.preventDefault(); }
+    });
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    // Full screen in landscape (D71): browsers allow it only from a tap.
+    canvas.addEventListener("touchend", () => {
+      const doc = document.documentElement;
+      if (!document.fullscreenElement && doc.requestFullscreen) {
+        doc.requestFullscreen({ navigationUI: "hide" })
+          .then(() => screen.orientation?.lock?.("landscape"))
+          .catch(() => {});
+      }
+    }, { once: true });
+  })();
+</script>
 <script type="module">
   import init from "./client.js";
   init();

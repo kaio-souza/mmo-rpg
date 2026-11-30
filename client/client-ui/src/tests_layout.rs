@@ -286,3 +286,76 @@ fn windows_fade_in_and_out() {
     u.frame(&at(screen, 3_000), |f, hud| hud.draw(f, &m));
     assert!(!placed(&u, "ui.inventory.title"), "gone");
 }
+
+/// A phone held sideways, in touch mode.
+fn phone(now_ms: u64) -> Input {
+    Input {
+        touch: true,
+        ..at((844.0 * 2.0, 390.0 * 2.0), now_ms)
+    }
+}
+
+#[test]
+fn a_phone_shows_one_window_at_a_time() {
+    let m = full();
+    let mut u = ui(Locale::EN);
+    let phone2 = |t| Input {
+        scale: 2.0,
+        ..phone(t)
+    };
+    u.hud.toggle_inventory();
+    for t in [0, 500] {
+        u.frame(&phone2(t), |f, hud| hud.draw(f, &m));
+    }
+    // The quests window would not cover the backpack on a wide screen.
+    u.hud.toggle_quests();
+    for t in [1_000, 1_100, 2_000] {
+        u.frame(&phone2(t), |f, hud| hud.draw(f, &m));
+    }
+    assert!(u.hud.quests, "the newest stays");
+    assert!(!u.hud.inventory, "the older one closed");
+}
+
+#[test]
+fn touch_mode_adds_the_keys_a_phone_lacks_and_asks_to_turn_it() {
+    let m = full();
+    let mut u = ui(Locale::EN);
+    let input = Input {
+        scale: 2.0,
+        ..phone(0)
+    };
+    let out = u.frame(&input, |f, hud| hud.draw(f, &m));
+    for key in [
+        "ui.touch.chat",
+        "ui.touch.target",
+        "ui.touch.talk",
+        "ui.touch.close",
+    ] {
+        assert!(placed(&u, key), "{key}");
+    }
+    assert!(out.actions.is_empty());
+    // The buttons lie on nothing else.
+    let buttons: Vec<Rect> = u
+        .placed
+        .iter()
+        .filter(|(n, _)| n.starts_with("ui.touch"))
+        .map(|(_, r)| *r)
+        .collect();
+    for (name, r) in u.placed.iter().filter(|(n, _)| !n.starts_with("ui.touch")) {
+        for b in &buttons {
+            let apart = r.x + r.w <= b.x || b.x + b.w <= r.x || r.y + r.h <= b.y || b.y + b.h <= r.y;
+            assert!(apart, "{name} lies on a touch button");
+        }
+    }
+    // Upright: the whole screen asks to turn the phone.
+    let upright = Input {
+        screen: (390.0 * 2.0, 844.0 * 2.0),
+        ..input
+    };
+    u.frame(&upright, |f, hud| hud.draw(f, &m));
+    assert!(u.over((10.0, 10.0)), "a panel covers the screen");
+    // A mouse: none of it.
+    let mut u = ui(Locale::EN);
+    u.frame(&at((1280.0, 720.0), 0), |f, hud| hud.draw(f, &m));
+    assert!(!placed(&u, "ui.touch.chat"));
+}

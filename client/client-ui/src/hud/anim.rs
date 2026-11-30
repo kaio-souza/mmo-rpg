@@ -177,12 +177,19 @@ impl HudState {
             .collect();
         open.sort_by_key(|(_, at)| std::cmp::Reverse(*at));
         let mut shut = Vec::new();
+        let k = f.input.scale.max(0.5);
+        let small = f.input.screen.0 / k < SMALL_SCREEN.0 || f.input.screen.1 / k < SMALL_SCREEN.1;
         for (i, (new, _)) in open.iter().enumerate() {
             if shut.contains(new) {
                 continue;
             }
             let Some(rn) = rect(new) else { continue };
             for (old, _) in &open[i + 1..] {
+                // A phone shows one window at a time: the newest.
+                if small && !shut.contains(old) {
+                    shut.push(*old);
+                    continue;
+                }
                 if !shut.contains(old) && rect(old).is_some_and(|ro| covers(rn, ro)) {
                     shut.push(*old);
                 }
@@ -257,6 +264,11 @@ fn finish(f: &mut Frame<'_>, start: usize, k: f32) {
     let rise = f.px(f.theme.windows.rise);
     f.painter.fade_since(start, e, (1.0 - e) * rise);
 }
+
+/// Narrower or lower than this, in logical pixels, is a phone held either
+/// way: one window at a time
+/// ([touch](../../../../docs/touch.md#4-layout-for-small-screens)).
+pub const SMALL_SCREEN: (f32, f32) = (700.0, 500.0);
 
 #[cfg(test)]
 mod tests {

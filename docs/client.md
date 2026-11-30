@@ -50,7 +50,7 @@ Whatever comes into the backpack (gathered, crafted, bought or looted) rises ove
 ## What the client keeps
 
 - `login.ron` (mode `0600`): servers, last account, and this device's token per server and account. Never a password.
-- `keybinds.ron`, sound options, language.
+- `keybinds.ron`, sound options, language, and `interface.ron` (interface size and the thumb stick, [touch](touch.md)).
 - Text packs cached by content hash in `<cache>/<game>/text/`, so they download only when content changes.
 
 ## Command line

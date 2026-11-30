@@ -1228,4 +1228,5 @@
     "editor.character.layers_hint": "미리보기는 실제 레이어를 그립니다. 선택지나 색을 눌러 시험해 보세요.",
     "editor.dlg.e.part": "{part}이(가) {id}(으)로",
     "editor.dlg.e.part_color": "{part} 색이 {id}(으)로",
+    "editor.theme.group.touch_sizes": "터치스크린 크기",
 }
