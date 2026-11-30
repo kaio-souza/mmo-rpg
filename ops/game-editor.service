@@ -1,0 +1,26 @@
+# systemd unit of the editor on the published game (docs/editor-live.md).
+# Listens only on the VPN address in /etc/game/editor.env (EDITOR_ADDRESS,
+# set by `ops/vpn.sh setup`), asks for a game account with an editor role,
+# and publishes drafts into the content the server reloads.
+# Install: ops/vpn.sh setup, then systemctl enable --now game-editor
+[Unit]
+Description=MMO game editor (private network)
+After=network-online.target wg-quick@wg0.service game.service
+Wants=network-online.target
+
+[Service]
+User=game
+Group=game
+WorkingDirectory=/var/lib/game
+EnvironmentFile=/etc/game/editor.env
+ExecStart=/opt/game/current/editor --live --login --address ${EDITOR_ADDRESS} --port 7878 --content /var/lib/game/content --draft /var/lib/game/content-draft --history /var/lib/game/content-history --assets /opt/game/current/assets --db sqlite:/var/lib/game/game.db --replays /var/lib/game/replays
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/game
+
+[Install]
+WantedBy=multi-user.target

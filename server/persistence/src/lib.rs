@@ -34,11 +34,15 @@ impl fmt::Debug for TokenHash {
     }
 }
 
-/// Account role. `Admin` may use the in-game admin commands.
+/// Account role. `Admin` may use the in-game admin commands and every
+/// screen of the editor; `Designer` the editor's content screens;
+/// `Moderator` its moderation and reports. Append only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
     Player,
     Admin,
+    Designer,
+    Moderator,
 }
 
 impl Role {
@@ -46,6 +50,8 @@ impl Role {
         match self {
             Self::Player => "player",
             Self::Admin => "admin",
+            Self::Designer => "designer",
+            Self::Moderator => "moderator",
         }
     }
 
@@ -53,6 +59,8 @@ impl Role {
         match s {
             "player" => Some(Self::Player),
             "admin" => Some(Self::Admin),
+            "designer" => Some(Self::Designer),
+            "moderator" => Some(Self::Moderator),
             _ => None,
         }
     }

@@ -29,6 +29,12 @@ pub enum Action {
     Demote {
         account: String,
     },
+    /// Any role: `player`, `admin`, `designer` (the editor's content),
+    /// `moderator` (the editor's moderation).
+    SetRole {
+        account: String,
+        role: Role,
+    },
     Suspend {
         account: String,
         secs: u64,
@@ -97,6 +103,13 @@ pub async fn apply(
                 .await
                 .map_err(e)?;
             Ok(format!("`{account}` is now player"))
+        }
+        Action::SetRole { account, role } => {
+            let (_, row) = account_row(repo, &account).await?;
+            repo.set_role(row.id, role, actor, &account, now)
+                .await
+                .map_err(e)?;
+            Ok(format!("`{account}` is now {role}"))
         }
         Action::Suspend {
             account,

@@ -52,14 +52,14 @@ A `vX.Y.Z` tag runs `.github/workflows/release.yml`: it builds `server` and `adm
 
 Restore: stop the service, keep the current `game.db` aside, copy the backup over `game.db`, delete `game.db-wal` and `game.db-shm`, start.
 
-## Private network (planned)
+## Private network
 
-Team tools (the editor, later others) are reachable only on the server's private network, never from the internet ([roadmap](roadmap.md#the-editor-on-a-published-game)).
+Team tools (the editor) are reachable only on the server's private network, never from the internet ([editor on a published game](editor-live.md)).
 
-- **WireGuard**, free and open source, in the Linux kernel since 5.6. `ops/install.sh` installs it with `apt install wireguard` (never bundled with the kit), creates the server's interface and keys, and opens its UDP port in the firewall. The game port stays the only other open port.
-- **Adding a person:** `admin vpn-add <name>` writes a config file and prints a QR code. They install the free WireGuard app (Windows, macOS, Linux, Android, iOS) and import it once; afterwards they switch the VPN on and open the editor's link.
-- **Removing a person:** `admin vpn-remove <name>` deletes their key; access ends at once.
-- The editor listens only on the server's VPN address, and still asks for login with a game account and role (`admin`, `designer`, `moderator`).
+- **WireGuard**, free and open source, in the Linux kernel since 5.6. `ops/vpn.sh setup` installs it with `apt install wireguard` (never bundled with the kit), creates `wg0` (10.77.0.1/24) and its keys, opens UDP 51820 with `ufw`, and writes the editor's address to `/etc/game/editor.env`. The game port stays the only other open port.
+- **Adding a person:** `ops/vpn.sh add <name>` writes `/etc/wireguard/peers/<name>.conf` and prints a QR code (with `qrencode`). They install the free WireGuard app (Windows, macOS, Linux, Android, iOS) and import it once; afterwards they switch the VPN on and open `http://10.77.0.1:7878`.
+- **Removing a person:** `ops/vpn.sh remove <name>` deletes their key; access ends at once. `ops/vpn.sh list` shows who has access.
+- The editor (`game-editor.service`) listens only on the VPN address, refuses a public one, and asks for login with a game account and role (`admin role <account> designer|moderator|admin`).
 - A hosting provider's own private network works the same way: the editor listens on that address instead.
 
 ## Login protection

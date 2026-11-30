@@ -1,5 +1,7 @@
 # systemd unit of the public server.
 # Install: cp ops/game.service /etc/systemd/system/ && systemctl enable --now game
+# Content lives in /var/lib/game/content, owned by the game: the editor
+# publishes into it and the server reloads it (--watch-content).
 [Unit]
 Description=MMO game server
 After=network-online.target
@@ -9,7 +11,7 @@ Wants=network-online.target
 User=game
 Group=game
 WorkingDirectory=/var/lib/game
-ExecStart=/opt/game/current/server --address 0.0.0.0:7000 --data-dir /var/lib/game --content /opt/game/current/content --replay-dir /var/lib/game/replays --tls-cert /etc/game/tls/fullchain.pem --tls-key /etc/game/tls/privkey.pem
+ExecStart=/opt/game/current/server --address 0.0.0.0:7000 --data-dir /var/lib/game --content /var/lib/game/content --watch-content true --replay-dir /var/lib/game/replays --tls-cert /etc/game/tls/fullchain.pem --tls-key /etc/game/tls/privkey.pem
 # SIGINT saves every player, like Ctrl+C.
 KillSignal=SIGINT
 TimeoutStopSec=60

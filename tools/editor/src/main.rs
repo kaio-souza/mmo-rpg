@@ -11,15 +11,18 @@
 //! And.
 
 mod art;
+mod auth;
 mod effects;
 mod game;
 mod langs;
 mod launch;
+mod live;
 mod looks;
 mod moderation;
 mod replays;
 mod sounds;
 mod store;
+mod test_world;
 mod texts;
 mod theme;
 mod ui;
@@ -34,7 +37,7 @@ use clap::Parser;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use store::{Report, Store};
@@ -47,9 +50,29 @@ struct Args {
     /// Content folder.
     #[arg(long, default_value = "content")]
     content: PathBuf,
-    /// Port on 127.0.0.1.
+    /// Port.
     #[arg(long, default_value_t = 7878)]
     port: u16,
+    /// Address to listen on: 127.0.0.1 on the designer's computer; on a
+    /// published game's server, its private network (VPN) address, never
+    /// a public one ([E1](../../../docs/editor-live.md)).
+    #[arg(long, default_value = "127.0.0.1")]
+    address: std::net::IpAddr,
+    /// Ask for a game account with an editor role. On by itself on any
+    /// address but 127.0.0.1.
+    #[arg(long)]
+    login: bool,
+    /// A published game: edits go to a draft (`--draft`), Publish writes
+    /// it over `--content` (which the server reloads) and keeps a version
+    /// in `--history`.
+    #[arg(long)]
+    live: bool,
+    /// The draft (default: `content-draft/` beside the content).
+    #[arg(long)]
+    draft: Option<PathBuf>,
+    /// The published versions (default: `content-history/` beside it).
+    #[arg(long)]
+    history: Option<PathBuf>,
     /// Assets folder: sprite and icon names offered in the forms, and
     /// warnings for names without a file.
     #[arg(long, default_value = "assets")]
@@ -75,6 +98,12 @@ struct App {
     /// The game's folder (the parent of `content/`), where Play runs.
     game: PathBuf,
     play: std::sync::Mutex<launch::Play>,
+    auth: auth::Auth,
+    /// A published game: draft, publish and history.
+    live: Option<live::Live>,
+    /// Where the editor listens: the test world's browsers come here too.
+    address: std::net::IpAddr,
+    test_world: std::sync::Mutex<test_world::TestWorld>,
 }
 
 type Shared = Arc<App>;
@@ -88,8 +117,21 @@ fn main() -> std::process::ExitCode {
         );
         return std::process::ExitCode::FAILURE;
     }
+    let live = args
+        .live
+        .then(|| live::Live::new(args.content.clone(), args.draft.clone(), args.history.clone()));
+    if let Some(l) = &live
+        && let Err(e) = l.prepare()
+    {
+        eprintln!("error: {e}");
+        return std::process::ExitCode::FAILURE;
+    }
     let app = Arc::new(App {
-        store: Store::new(args.content.clone()),
+        // A published game is edited in its draft, never in place.
+        store: Store::new(
+            live.as_ref()
+                .map_or_else(|| args.content.clone(), |l| l.draft.clone()),
+        ),
         assets: args.assets.clone(),
         lock: Mutex::new(()),
         content: args.content.clone(),
@@ -100,7 +142,22 @@ fn main() -> std::process::ExitCode {
             .and_then(|c| c.parent().map(PathBuf::from))
             .unwrap_or_else(|| PathBuf::from(".")),
         play: std::sync::Mutex::default(),
+        auth: auth::Auth::new(args.login || !args.address.is_loopback()),
+        live,
+        address: args.address,
+        test_world: std::sync::Mutex::default(),
     });
+    if app.auth.required && app.db.repo.is_none() {
+        eprintln!(
+            "error: login needs the game database: {} (pass --db sqlite:PATH)",
+            app.db.missing
+        );
+        return std::process::ExitCode::FAILURE;
+    }
+    if let Some(why) = public_address(args.address) {
+        eprintln!("error: {why}");
+        return std::process::ExitCode::FAILURE;
+    }
     let rt = match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
         Ok(rt) => rt,
         Err(e) => {
@@ -108,11 +165,15 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, args.port));
+    let addr = SocketAddr::from((args.address, args.port));
     let result = rt.block_on(async move {
         let listener = tokio::net::TcpListener::bind(addr).await?;
         println!("editor: http://{addr} (content: {})", args.content.display());
-        axum::serve(listener, router(app)).await
+        axum::serve(
+            listener,
+            router(app).into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await
     });
     match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -121,6 +182,23 @@ fn main() -> std::process::ExitCode {
             std::process::ExitCode::FAILURE
         }
     }
+}
+
+/// The editor never listens where the internet reaches it: only on the
+/// loopback, a private range (a VPN, a provider's private network) or a
+/// shared one (100.64/10, Tailscale and the like).
+fn public_address(ip: std::net::IpAddr) -> Option<String> {
+    let private = match ip {
+        std::net::IpAddr::V4(v4) => {
+            v4.is_loopback() || v4.is_private() || (v4.octets()[0] == 100 && (v4.octets()[1] & 0xc0) == 64)
+        }
+        std::net::IpAddr::V6(v6) => v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00,
+    };
+    (!private).then(|| {
+        format!(
+            "{ip} is not a private address: the editor listens only on 127.0.0.1 or the server's VPN address"
+        )
+    })
 }
 
 fn router(app: Shared) -> Router {
@@ -177,6 +255,15 @@ fn router(app: Shared) -> Router {
                 (
                     [(header::CONTENT_TYPE, "text/javascript")],
                     include_str!("../web/sounds.js"),
+                )
+            }),
+        )
+        .route(
+            "/live.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/live.js"),
                 )
             }),
         )
@@ -252,7 +339,20 @@ fn router(app: Shared) -> Router {
                 )
             }),
         )
+        .route("/api/login", post(login))
+        .route("/api/logout", post(logout))
+        .route("/api/me", get(me))
         .route("/api/meta", get(meta))
+        .route("/api/live", get(live_status))
+        .route("/api/publish", post(publish))
+        .route("/api/history/{n}/restore", post(restore))
+        .route("/api/live/restart", post(schedule_restart))
+        .route("/api/test-world", get(test_status).post(test_world))
+        .route(
+            "/test/",
+            get(|s: State<Shared>| test_page(s, UrlPath(String::new()))),
+        )
+        .route("/test/{file}", get(test_page))
         .route("/api/ui/{locale}", get(ui_text))
         .route("/api/content", get(content))
         .route("/api/all", get(all))
@@ -297,7 +397,254 @@ fn router(app: Shared) -> Router {
         .route("/api/new-game", post(new_game))
         // One PNG per request; the default limit is far below an image.
         .layer(DefaultBodyLimit::max(art::MAX_PNG_BYTES))
+        .layer(axum::middleware::from_fn_with_state(app.clone(), auth::guard))
         .with_state(app)
+}
+
+#[derive(Deserialize)]
+struct LoginBody {
+    account: String,
+    password: String,
+}
+
+/// A session for an account with an editor role; the cookie carries it.
+async fn login(
+    State(app): State<Shared>,
+    axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
+    Json(b): Json<LoginBody>,
+) -> Response {
+    if !app.auth.required {
+        return Json(json!({ "ok": true })).into_response();
+    }
+    let Some(repo) = app.db.repo.as_ref() else {
+        return fail(StatusCode::SERVICE_UNAVAILABLE, app.db.missing.clone());
+    };
+    match app.auth.login(repo, &b.account, &b.password, peer.ip()).await {
+        Ok((token, who)) => (
+            [(
+                header::SET_COOKIE,
+                format!("{}={token}; HttpOnly; SameSite=Strict; Path=/", auth::COOKIE),
+            )],
+            Json(json!({ "ok": true, "account": who.account, "role": who.role.as_str() })),
+        )
+            .into_response(),
+        Err(e) => fail(StatusCode::UNAUTHORIZED, e),
+    }
+}
+
+async fn logout(State(app): State<Shared>, req: axum::extract::Request) -> Response {
+    if let Some(t) = auth::cookie(&req) {
+        app.auth.logout(&t);
+    }
+    (
+        [(
+            header::SET_COOKIE,
+            format!("{}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0", auth::COOKIE),
+        )],
+        Json(json!({ "ok": true })),
+    )
+        .into_response()
+}
+
+/// Who is logged in (401 when nobody: the page shows the login).
+async fn me(State(app): State<Shared>, req: axum::extract::Request) -> Response {
+    match app.auth.who(&req) {
+        Some(w) => Json(json!({
+            "account": w.account,
+            "role": w.role.as_str(),
+            "login": app.auth.required,
+        }))
+        .into_response(),
+        None => fail(StatusCode::UNAUTHORIZED, "log in first"),
+    }
+}
+
+// ---------- A published game: draft, publish, history ----------
+
+fn not_live() -> Response {
+    fail(
+        StatusCode::NOT_FOUND,
+        "not a published game: start the editor with --live",
+    )
+}
+
+/// What Publish would change, and the versions.
+async fn live_status(State(app): State<Shared>) -> Response {
+    let Some(l) = app.live.as_ref() else {
+        return Json(json!({ "live": false })).into_response();
+    };
+    match (l.preview(), l.versions()) {
+        (Ok(p), Ok(v)) => Json(json!({
+            "live": true,
+            "preview": p,
+            "lines": p.changes.iter().map(live::line).collect::<Vec<_>>(),
+            "versions": v,
+        }))
+        .into_response(),
+        (Err(e), _) | (_, Err(e)) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+#[derive(Deserialize)]
+struct PublishBody {
+    #[serde(default)]
+    note: String,
+}
+
+/// The draft over the running content, if it loads; a new version.
+async fn publish(
+    State(app): State<Shared>,
+    axum::Extension(who): axum::Extension<auth::Who>,
+    Json(b): Json<PublishBody>,
+) -> Response {
+    let _guard = app.lock.lock().await;
+    let Some(l) = app.live.as_ref() else {
+        return not_live();
+    };
+    let files = app.store.files().unwrap_or_default();
+    let report = store::check(&files, &defs::AssetNames::read(&app.assets));
+    if !report.ok() {
+        return fail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("the draft has errors: {}", report.errors.join(" · ")),
+        );
+    }
+    let now = admin::now_unix();
+    match l.publish(&who.actor(), &b.note, now) {
+        Ok((version, preview)) => {
+            if let Some(repo) = app.db.repo.as_ref() {
+                let _ = repo
+                    .log_admin(persistence::AdminLogRow {
+                        id: 0,
+                        actor: who.actor(),
+                        action: "publish".into(),
+                        target: format!("version {}", version.n),
+                        args: version.summary.join("; "),
+                        note: b.note.clone(),
+                        created_at: now,
+                    })
+                    .await;
+            }
+            Json(json!({ "ok": true, "version": version, "restart": preview.restart })).into_response()
+        }
+        Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
+    }
+}
+
+/// Version `n` becomes the draft (publish it to run it).
+async fn restore(State(app): State<Shared>, UrlPath(n): UrlPath<u32>) -> Response {
+    let _guard = app.lock.lock().await;
+    let Some(l) = app.live.as_ref() else {
+        return not_live();
+    };
+    match l.restore(n) {
+        Ok(()) => Json(json!({ "ok": true })).into_response(),
+        Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
+    }
+}
+
+// ---------- Test world ----------
+
+fn test_dir(app: &App) -> PathBuf {
+    app.game.join("test-world")
+}
+
+fn test_link(app: &App, who: &auth::Who) -> String {
+    format!(
+        "/test/?server={}&dev&name={}",
+        std::net::SocketAddr::new(app.address, test_world::WS_PORT),
+        who.account
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .take(16)
+            .collect::<String>()
+    )
+}
+
+async fn test_status(
+    State(app): State<Shared>,
+    axum::Extension(who): axum::Extension<auth::Who>,
+) -> Response {
+    let running = app.test_world.lock().map(|mut t| t.running()).unwrap_or(false);
+    Json(json!({ "running": running, "link": test_link(&app, &who) })).into_response()
+}
+
+#[derive(Deserialize)]
+struct TestBody {
+    /// `start`, `stop` or `reset` (a fresh database).
+    action: String,
+}
+
+/// Starts, stops or resets the test world on the draft.
+async fn test_world(
+    State(app): State<Shared>,
+    axum::Extension(who): axum::Extension<auth::Who>,
+    Json(b): Json<TestBody>,
+) -> Response {
+    let draft = app
+        .live
+        .as_ref()
+        .map_or_else(|| app.content.clone(), |l| l.draft.clone());
+    let app2 = app.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        let mut t = app2.test_world.lock().map_err(|e| e.to_string())?;
+        let dir = test_dir(&app2);
+        match b.action.as_str() {
+            "stop" => {
+                t.stop();
+                Ok(())
+            }
+            "reset" => {
+                t.stop();
+                let _ = std::fs::remove_dir_all(dir.join("data"));
+                t.start(&draft, &app2.assets, &dir, app2.address)
+            }
+            _ => t.start(&draft, &app2.assets, &dir, app2.address),
+        }
+    })
+    .await
+    .unwrap_or_else(|e| Err(e.to_string()));
+    match result {
+        Ok(()) => Json(json!({ "ok": true, "link": test_link(&app, &who) })).into_response(),
+        Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
+    }
+}
+
+async fn test_page(State(app): State<Shared>, UrlPath(file): UrlPath<String>) -> Response {
+    match test_world::page_file(&test_dir(&app), &file) {
+        Some((bytes, kind)) => ([(header::CONTENT_TYPE, kind)], bytes).into_response(),
+        None => fail(StatusCode::NOT_FOUND, file),
+    }
+}
+
+#[derive(Deserialize)]
+struct RestartBody {
+    minutes: u64,
+}
+
+/// A restart announced to the players (maintenance with a countdown), for
+/// what the running zones cannot take live; 0 calls it off.
+async fn schedule_restart(
+    State(app): State<Shared>,
+    axum::Extension(who): axum::Extension<auth::Who>,
+    Json(b): Json<RestartBody>,
+) -> Response {
+    let Some(repo) = app.db.repo.as_ref() else {
+        return fail(StatusCode::SERVICE_UNAVAILABLE, app.db.missing.clone());
+    };
+    let secs = b.minutes.saturating_mul(60).min(admin::MAX_MAINTENANCE);
+    match admin::apply(
+        repo,
+        &app.content,
+        &who.actor(),
+        admin::now_unix(),
+        admin::Action::Maintenance { secs },
+    )
+    .await
+    {
+        Ok(said) => Json(json!({ "ok": true, "message": said })).into_response(),
+        Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
+    }
 }
 
 fn fail(code: StatusCode, msg: impl Into<String>) -> Response {
@@ -1107,8 +1454,12 @@ async fn admin_reasons(State(app): State<Shared>) -> Response {
     Json(json!(list)).into_response()
 }
 
-async fn admin_action(State(app): State<Shared>, Json(body): Json<moderation::ActionBody>) -> Response {
-    match moderation::act(&app.db, &app.content, body).await {
+async fn admin_action(
+    State(app): State<Shared>,
+    axum::Extension(who): axum::Extension<auth::Who>,
+    Json(body): Json<moderation::ActionBody>,
+) -> Response {
+    match moderation::act(&app.db, &app.content, &who, body).await {
         Ok(said) => Json(json!({ "ok": true, "message": said })).into_response(),
         Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
     }

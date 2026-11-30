@@ -52,11 +52,6 @@ impl Db {
     }
 }
 
-fn actor() -> String {
-    let user = std::env::var("USER").unwrap_or_else(|_| "unknown".into());
-    format!("editor:{user}")
-}
-
 /// Coins, items and levels held now, and the coin flow of the last week.
 pub async fn economy(db: &Db) -> Result<Value, String> {
     let repo = db.repo()?;
@@ -275,8 +270,14 @@ pub struct ActionBody {
 
 /// Runs one action; the answer is the line the terminal tool would print
 /// (or the temporary password, shown once).
-pub async fn act(db: &Db, content: &Path, b: ActionBody) -> Result<String, String> {
+pub async fn act(db: &Db, content: &Path, who: &crate::auth::Who, b: ActionBody) -> Result<String, String> {
     let repo = db.repo()?;
+    // Roles and restarts are an admin's; a moderator moderates.
+    if who.role != persistence::Role::Admin
+        && matches!(b.action.as_str(), "promote" | "demote" | "maintenance")
+    {
+        return Err(format!("your role ({}) may not do this", who.role));
+    }
     let secs = || admin::parse_duration(&b.duration);
     let action = match b.action.as_str() {
         "promote" => Action::Promote { account: b.account },
@@ -318,5 +319,5 @@ pub async fn act(db: &Db, content: &Path, b: ActionBody) -> Result<String, Strin
         },
         other => return Err(format!("unknown action `{other}`")),
     };
-    admin::apply(repo, content, &actor(), admin::now_unix(), action).await
+    admin::apply(repo, content, &who.actor(), admin::now_unix(), action).await
 }

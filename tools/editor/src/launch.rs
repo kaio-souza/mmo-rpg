@@ -145,7 +145,7 @@ fn free_port() -> Result<u16, String> {
 
 /// A kit binary next to the editor (both are in `target/release`), else
 /// the bare name for PATH.
-fn kit_tool(name: &str) -> PathBuf {
+pub fn kit_tool(name: &str) -> PathBuf {
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     std::env::current_exe()
         .ok()

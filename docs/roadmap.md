@@ -27,13 +27,13 @@ A designer who does not program manages the live game from the editor: content (
 
 | # | Deliverable | Done when |
 |---|---|---|
-| E1 | **Editor on the server's private network only**: it listens on the VPN address (WireGuard), never on the public IP; the firewall keeps only the game port open to the internet. `ops/install.sh` sets up the VPN and the editor service, and `admin vpn-add <name>` makes a config file (or QR code) for a team member's WireGuard app ([private network](operations.md#private-network-planned)) | the designer installs one app once, then opens a link |
-| E2 | **Login with the game's accounts and roles** (a second layer behind the VPN): `admin` (everything), `designer` (content), `moderator` (moderation and reports); the same brute-force defence as the game; every action in `admin_log` | each person sees only their screens |
-| E3 | **Draft and publish**: edits go to a draft that is checked as you type; **Publish** applies it to the running game in seconds (hot reload); a plain-language list of what changes | changing a quest never needs a restart or a file |
-| E4 | **History and restore**: every publish is a version with who, when and what; **Restore** puts an older one back | a mistake is undone with one click |
-| E5 | **Plain-language guards**: content in use cannot be deleted (it is retired instead); a map that grows asks to **schedule a restart** (maintenance with countdown) | the designer never breaks the live game |
+| E1 | ✅ **Done ([editor live](editor-live.md)): editor on the server's private network only**: it listens on the VPN address (WireGuard), never on the public IP; the firewall keeps only the game port open to the internet. `ops/install.sh` sets up the VPN and the editor service, and `admin vpn-add <name>` makes a config file (or QR code) for a team member's WireGuard app ([private network](operations.md#private-network-planned)) | the designer installs one app once, then opens a link |
+| E2 | ✅ **Done: login with the game's accounts and roles** (a second layer behind the VPN): `admin` (everything), `designer` (content), `moderator` (moderation and reports); the same brute-force defence as the game; every action in `admin_log` | each person sees only their screens |
+| E3 | ✅ **Done: draft and publish**: edits go to a draft that is checked as you type; **Publish** applies it to the running game in seconds (hot reload); a plain-language list of what changes | changing a quest never needs a restart or a file |
+| E4 | ✅ **Done: history and restore**: every publish is a version with who, when and what; **Restore** puts an older one back | a mistake is undone with one click |
+| E5 | ✅ **Done: plain-language guards** (removal refused; retiring content is next): content in use cannot be deleted (it is retired instead); a map that grows asks to **schedule a restart** (maintenance with countdown) | the designer never breaks the live game |
 | E6 | **Live art and sound**: images and sounds uploaded in the editor reach players' clients without a new client release | a new monster sprite shows up for everyone |
-| E7 | **Test before publishing**: a test world (same content draft, separate database) the designer can enter from the editor | big changes are tried before players see them |
+| E7 | ✅ **Done: test before publishing**: a test world (same content draft, separate database) the designer can enter from the editor | big changes are tried before players see them |
 
 After these, mechanics from the [possible list](mechanics.md#possible-mechanics-not-in-the-engine) enter one at a time, each as a generic engine type plus its editor form.
 
@@ -103,6 +103,7 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 
 | Question | Blocks |
 |---|---|
+| ⚠ Open: how new art and sounds reach running clients without a new client package (E6, [editor live](editor-live.md)) | E6 |
 | ⚠ Open: how players find and read lore (book item, sign, dialogue effect), the reading window and a journal ([lore](content/lore.md)) | lore seen in game |
 | ⚠ Open: an options switch for camera shake and hit flashes ([game feel](game-feel.md)) | players sensitive to motion |
 | ⚠ Open: army companions that grow; group commands in the first version ([necromancy](necromancy.md#open)) | G14 |

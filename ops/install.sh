@@ -10,10 +10,13 @@ id game >/dev/null 2>&1 || useradd --system --home /var/lib/game --shell /usr/sb
 mkdir -p "/opt/game/$version" /var/lib/game/backup /var/lib/game/replays /etc/game/tls
 cp -a "$release/." "/opt/game/$version/"
 ln -sfn "/opt/game/$version" /opt/game/current
+# The content belongs to the game from now on: the editor publishes into
+# it and kit updates upgrade it (deploy.sh); a release never overwrites it.
+[ -d /var/lib/game/content ] || cp -a "$release/content" /var/lib/game/content
 chown -R game:game /var/lib/game
 chown root:game /etc/game/tls
 chmod 750 /etc/game/tls
-for unit in game.service game-backup-offsite.service game-backup-offsite.timer \
+for unit in game.service game-editor.service game-backup-offsite.service game-backup-offsite.timer \
     game-verify-backup.service game-verify-backup.timer; do
     cp "$release/ops/$unit" /etc/systemd/system/
 done
@@ -26,3 +29,4 @@ if [ -d /etc/fail2ban ]; then
     systemctl reload fail2ban 2>/dev/null || true
 fi
 echo "installed $version; next: certificate, /etc/game/backup.env, systemctl enable --now game"
+echo "the team's editor: ops/vpn.sh setup, ops/vpn.sh add <name>, systemctl enable --now game-editor"

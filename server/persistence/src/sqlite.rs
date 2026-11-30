@@ -1727,8 +1727,12 @@ impl SqliteRepo {
                 params![role.as_str(), account.get()],
             )
             .map_err(db)?;
-            let action = if role == Role::Admin { "promote" } else { "demote" };
-            insert_log(&tx, &actor, action, &target, "", "", now)?;
+            let action = match role {
+                Role::Admin => "promote",
+                Role::Player => "demote",
+                Role::Designer | Role::Moderator => "set_role",
+            };
+            insert_log(&tx, &actor, action, &target, role.as_str(), "", now)?;
             tx.commit().map_err(db)
         })
         .await

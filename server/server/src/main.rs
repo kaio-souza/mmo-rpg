@@ -157,6 +157,17 @@ fn main() -> ExitCode {
 /// Default address where a gateway waits for zone processes.
 const LINK_LISTEN: &str = "127.0.0.1:7100";
 
+/// A private range (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7):
+/// reached only through the team's network, never from the internet.
+fn private(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v4) => {
+            v4.is_private() || (v4.octets()[0] == 100 && (v4.octets()[1] & 0xc0) == 64)
+        }
+        std::net::IpAddr::V6(v6) => (v6.segments()[0] & 0xfe00) == 0xfc00,
+    }
+}
+
 fn run(args: Args) -> Result<(), String> {
     game_folder(&args.content)?;
     if args.mode == Mode::Zone {
@@ -165,11 +176,15 @@ fn run(args: Args) -> Result<(), String> {
     if args.dev && !args.address.ip().is_loopback() {
         return Err(format!("--dev only listens on localhost, not {}", args.address));
     }
+    // The editor's test world serves browsers on the team's private
+    // network (a VPN): a dev server's WebSocket may listen there too.
     if let Some(ws) = args.ws_address
         && args.dev
-        && !ws.ip().is_loopback()
+        && !(ws.ip().is_loopback() || private(ws.ip()))
     {
-        return Err(format!("--dev only listens on localhost, not {ws}"));
+        return Err(format!(
+            "--dev only listens on localhost or a private network, not {ws}"
+        ));
     }
     let tls = if args.dev {
         None

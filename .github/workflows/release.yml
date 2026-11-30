@@ -1,5 +1,5 @@
 # Release: a tag vX.Y.Z builds the
-# server and admin in the glibc container and the client for
+# server, admin, editor and validate in the glibc container and the client for
 # Linux and Windows, then publishes them with SHA-256 sums.
 name: release
 
@@ -20,13 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: build
-        run: cargo build --release --locked -p server -p admin
+        run: cargo build --release --locked -p server -p admin -p editor -p validate
       - name: package
         run: |
           name="server-${GITHUB_REF_NAME}-linux-x86_64"
           mkdir -p "dist/$name"
-          cp target/release/server target/release/admin "dist/$name/"
-          cp -r examples/riftara/content ops "dist/$name/"
+          cp target/release/server target/release/admin target/release/editor target/release/validate "dist/$name/"
+          # The editor on the server needs the game's art and sounds too.
+          cp -r examples/riftara/content examples/riftara/assets ops "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v4
         with:

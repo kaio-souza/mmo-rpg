@@ -170,11 +170,16 @@ function askLeave() {
 // ---------- load ----------
 
 async function boot() {
-  S.meta = await api("/api/meta");
+  // The labels first (they need no login), then who is here.
   const nav = navigator.language || "en";
+  const early = storeGet("editor-ui.locale") || nav;
+  await loadUi(early).catch(() => loadUi("en"));
+  await ensureLogin();
+  S.meta = await api("/api/meta");
   const pick = storeGet("editor-ui.locale") || S.meta.locales.find((l) => nav === l)
     || S.meta.locales.find((l) => nav.startsWith(l.split("-")[0])) || "en";
-  await loadUi(pick);
+  if (pick !== S.uiLocale) await loadUi(pick);
+  await loadLive().catch(() => {});
   await Promise.all(S.meta.kinds.map((k) => schemaOf(k.name)));
   await Promise.all([loadTexts(), reloadContent()]);
   const cat = storeGet("editor-ui.cat");
@@ -208,6 +213,36 @@ async function boot() {
   });
   syncKeys();
   draw();
+}
+
+// On a published game's server the editor asks for a game account with
+// an editor role; on the designer's own computer it does not.
+async function ensureLogin() {
+  for (;;) {
+    const r = await fetch("/api/me");
+    if (r.ok) { S.me = await r.json(); return; }
+    const account = el("input", { class: "big", autocomplete: "username", autofocus: true });
+    const password = el("input", { class: "big", type: "password", autocomplete: "current-password" });
+    const err = el("p", { class: "hint warnline" }, S.loginError || "");
+    await dialog(t("editor.login.title"), [
+      el("p", { class: "hint" }, t("editor.login.hint")),
+      el("div", { class: "fld" }, el("label", {}, t("editor.login.account")), account),
+      el("div", { class: "fld" }, el("label", {}, t("editor.login.password")), password),
+      err,
+    ], [{ label: t("editor.login.enter"), value: true, primary: true }],
+    { validate: () => !!account.value && !!password.value });
+    try {
+      await api("/api/login", { account: account.value, password: password.value });
+      S.loginError = "";
+    } catch (e) {
+      S.loginError = e.message;
+    }
+  }
+}
+
+async function logout() {
+  await api("/api/logout", {}).catch(() => {});
+  location.reload();
 }
 
 async function loadUi(locale) {
@@ -409,6 +444,7 @@ function draw() {
   else if (S.view === "sounds") { drawSoundsSide(); drawSounds(); }
   else if (S.view === "effects") { drawEffectsSide(); drawEffects(); }
   else if (S.view === "character") { drawCharacterSide(); drawCharacter(); }
+  else if (S.view === "publish") { drawLiveSide(); drawLive(); }
   else if (S.view === "game") { drawGameSide(); drawGame(); }
   else if (S.view === "theme") { drawThemeSide(); drawTheme(); }
   else if (S.view === "economy") { drawEconomySide(); drawEconomy(); }
@@ -478,15 +514,23 @@ function drawRail() {
     railBtn("crown", t("editor.game"), S.view === "game", () => go("game")),
     railBtn("palette", t("editor.theme"), S.view === "theme", () => go("theme")));
   // The live game: its database and its recorded zones.
+  // Each role sees the screens it may use (the server checks it too).
+  const role = S.me?.role || "admin";
   const live = el("nav", { class: "rail-nav" },
     el("div", { class: "rail-group" }, t("editor.section.live")),
-    railBtn("chart", t("editor.economy"), S.view === "economy", () => go("economy")),
-    railBtn("shield", t("editor.moderation"), S.view === "moderation", () => go("moderation")),
-    railBtn("play", t("editor.replays"), S.view === "replays", () => go("replays")));
+    LV.info?.live ? railBtn("check", t("editor.live.publish"), S.view === "publish", () => go("publish"),
+      liveCount() ? el("span", { class: "badge warn" }, liveCount()) : null) : null,
+    role === "admin" ? railBtn("chart", t("editor.economy"), S.view === "economy", () => go("economy")) : null,
+    ["admin", "moderator"].includes(role) ? railBtn("shield", t("editor.moderation"), S.view === "moderation", () => go("moderation")) : null,
+    ["admin", "moderator"].includes(role) ? railBtn("play", t("editor.replays"), S.view === "replays", () => go("replays")) : null);
+  const user = S.me?.login
+    ? el("div", { class: "rail-user" }, el("span", { class: "hint" }, `${S.me.account} · ${t("editor.role." + S.me.role)}`),
+      el("button", { class: "ghost sm", onclick: logout }, t("editor.login.logout")))
+    : null;
   const sel = el("select", { onchange: async (e) => { storeSet("editor-ui.locale", e.target.value); await loadUi(e.target.value); draw(); } },
     (S.meta.page_locales || S.meta.locales).map((l) => el("option", { value: l, selected: l === S.uiLocale }, langName(l, l))));
   r.append(nav, el("div", { class: "rail-sep" }), tools, el("div", { class: "rail-sep" }), live, el("div", { class: "grow" }),
-    el("label", { class: "rail-locale", title: t("editor.locale") }, icon("globe", 15), sel));
+    user, el("label", { class: "rail-locale", title: t("editor.locale") }, icon("globe", 15), sel));
 }
 
 function langName(code, inLocale) {
@@ -513,6 +557,7 @@ async function go(view) {
   if (view === "sounds") await loadSounds();
   if (view === "effects") await loadEffects();
   if (view === "character") await loadCharacter();
+  if (view === "publish") await loadLive();
   if (view === "game") await loadGame();
   if (view === "theme") await loadTheme();
   if (view === "economy" || view === "moderation") await loadAdmin(view);
@@ -1313,7 +1358,7 @@ async function submit(write) {
     S.saveReport = r.report;
     if (write && r.ok) {
       S.isNew = false; S.pendingTexts = {};
-      await Promise.all([loadTexts(), reloadContent()]);
+      await Promise.all([loadTexts(), reloadContent(), LV.info?.live ? loadLive() : null]);
       S.original = snap();
       toast(t("editor.saved"));
       drawRail(); drawSideList(); drawPanel();

@@ -16,6 +16,7 @@ admin.workspace = true
 replay.workspace = true
 client-ui.workspace = true
 persistence.workspace = true
+getrandom.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 ron.workspace = true

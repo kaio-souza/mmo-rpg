@@ -49,6 +49,9 @@ enum Cmd {
     Promote { account: String },
     /// Takes the `admin` role from the account.
     Demote { account: String },
+    /// Sets the account's role: player, admin, designer (the editor's
+    /// content screens) or moderator (its moderation screens).
+    Role { account: String, role: String },
     /// Blocks the account for a while.
     Suspend {
         account: String,
@@ -181,6 +184,11 @@ async fn run(args: Args) -> Result<(), String> {
     let simple = match args.cmd.clone() {
         Cmd::Promote { account } => Some(Action::Promote { account }),
         Cmd::Demote { account } => Some(Action::Demote { account }),
+        Cmd::Role { account, role } => Some(Action::SetRole {
+            account,
+            role: persistence::Role::parse(&role)
+                .ok_or_else(|| format!("unknown role `{role}`: player, admin, designer or moderator"))?,
+        }),
         Cmd::Suspend {
             account,
             duration,
@@ -249,6 +257,7 @@ async fn run(args: Args) -> Result<(), String> {
     match args.cmd {
         Cmd::Promote { .. }
         | Cmd::Demote { .. }
+        | Cmd::Role { .. }
         | Cmd::Suspend { .. }
         | Cmd::Ban { .. }
         | Cmd::IpBan { .. }
