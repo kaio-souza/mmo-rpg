@@ -11,6 +11,7 @@
 //! And.
 
 mod art;
+mod effects;
 mod game;
 mod langs;
 mod launch;
@@ -180,6 +181,15 @@ fn router(app: Shared) -> Router {
             }),
         )
         .route(
+            "/effects.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/effects.js"),
+                )
+            }),
+        )
+        .route(
             "/links.js",
             get(|| async {
                 (
@@ -250,6 +260,7 @@ fn router(app: Shared) -> Router {
         .route("/api/tiles", get(tiles).post(tiles_save))
         .route("/api/sprite-manifest", get(manifest).post(manifest_save))
         .route("/api/sounds", get(sound_overview).post(sound_save))
+        .route("/api/effects", get(effect_overview).post(effect_save))
         .route("/api/sound-file", get(sound_file))
         .route("/api/sound-file/{folder}/{name}", post(sound_upload))
         .route("/api/game", get(game_read).post(game_names))
@@ -879,6 +890,24 @@ async fn sound_overview(State(app): State<Shared>) -> Response {
 async fn sound_save(State(app): State<Shared>, Json(c): Json<defs::SoundConfig>) -> Response {
     let _guard = app.lock.lock().await;
     match sounds::save(&app.assets, &c) {
+        Ok(()) => Json(json!({ "ok": true })).into_response(),
+        Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
+    }
+}
+
+/// The Effects screen: bursts, events, techniques.
+async fn effect_overview(State(app): State<Shared>) -> Response {
+    let content = app.store.files().unwrap_or_default();
+    match effects::overview(&app.assets, &content) {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
+    }
+}
+
+/// Writes the whole `assets/effects.ron` (the client reloads it).
+async fn effect_save(State(app): State<Shared>, Json(c): Json<defs::EffectConfig>) -> Response {
+    let _guard = app.lock.lock().await;
+    match effects::save(&app.assets, &c) {
         Ok(()) => Json(json!({ "ok": true })).into_response(),
         Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
     }

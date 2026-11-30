@@ -12,6 +12,7 @@
 //! ```
 
 mod chat;
+mod effects;
 mod flow;
 mod game;
 mod graphics;
@@ -247,6 +248,7 @@ fn start(args: Args) -> Result<(), String> {
     let mut app = App::new(flow, text::Texts::new(locale), ui, assets, config);
     app.graphics = graphics;
     app.sound = sound::Sounds::open(std::path::Path::new(&args.assets));
+    app.effects = effects::Effects::open(std::path::Path::new(&args.assets));
     app.shot_at_ms = args.screenshot_after.map(|s| s * 1000.0);
     app.open_on_entering = args.open.clone();
     if args.dev && !args.name.is_empty() {
@@ -319,6 +321,8 @@ struct App {
     floats: Vec<interface::Float>,
     /// Game feel: camera shake, hit flashes and gliding health bars.
     juice: juice::Juice,
+    /// Bursts of particles for blows, deaths, heals and techniques.
+    effects: effects::Effects,
     ui: client_ui::Ui,
     assets: interface::Assets,
     /// Sprites, icons and floor looks (phase 6b).
@@ -392,6 +396,7 @@ impl App {
             shop_at: None,
             floats: Vec::new(),
             juice: juice::Juice::new(),
+            effects: effects::Effects::none(),
             target: None,
             ui,
             assets,

@@ -17,6 +17,7 @@ mod dungeon;
 mod economy;
 #[cfg(feature = "editor")]
 pub mod editor;
+mod effect;
 mod emote;
 mod formulas;
 mod goal;
@@ -46,6 +47,10 @@ pub use dungeon::{DungeonDef, Lockout, MAX_DUNGEON_PARTY, dungeon_name_key};
 pub use economy::{
     LootTableDef, PRICE_PERMILLE, Purse, ShopDef, ShopStock, buy_price, repair_price, sell_price,
 };
+pub use effect::{
+    BURST_LIFE, Burst, EFFECT_EVENTS, EffectConfig, MAX_BOLT_TRAVEL, MAX_BURST_COLORS, MAX_BURST_COUNT,
+    MAX_BURST_GRAVITY, MAX_BURST_RISE, MAX_BURST_SIZE, MAX_BURST_SPEED, TechniqueEffects, parse_hex_color,
+};
 pub use emote::{DEFAULT_EMOTE_COOLDOWN_TICKS, EmoteDef, emote_name_key};
 pub use formulas::{Attributes, CombatFormulas, EconomyFormulas, Formulas, ProgressionFormulas};
 pub use goal::{GoalDef, goal_desc_key, goal_name_key};
@@ -53,7 +58,7 @@ pub use item::{
     Binding, Equip, HiddenRoll, ItemDef, ItemLight, MAX_LIGHT_RADIUS, MAX_STACK, UseEffect, item_desc_key,
     item_name_key,
 };
-pub use load::{ContentErrors, from_text, load, read_sounds};
+pub use load::{ContentErrors, from_text, load, read_effects, read_sounds};
 pub use locales::{LocaleDef, parse_locales};
 pub use lore::{LoreDef, MAX_LORE_PAGES, lore_page_key, lore_title_key};
 pub use npc::{DialogueDef, DialogueNode, DialogueOption, MAX_OPTIONS, NpcDef, NpcSpawn, name_key};

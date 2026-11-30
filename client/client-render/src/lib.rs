@@ -135,6 +135,15 @@ pub enum Shape {
     /// Phase 10: the same, glowing: drawn at full brightness whatever the
     /// light (a brazier, a glowing herb), usually beside a [`PointLight`].
     Glow(Sprite),
+    /// A particle of a visual effect: a square `size` pixels wide (at
+    /// zoom 1), `lift` pixels above the ground point. `glow`: at full
+    /// brightness whatever the light.
+    Spark {
+        color: Rgba,
+        size: f32,
+        lift: f32,
+        glow: bool,
+    },
 }
 
 /// Phase 10: a light on the ground, in tile coordinates.
@@ -310,7 +319,7 @@ impl Batch {
         }
         // The ground (floor layer) also takes the sight mask.
         self.lit = match item.shape {
-            Shape::Glow(_) | Shape::Marker(_) => 0.0,
+            Shape::Glow(_) | Shape::Marker(_) | Shape::Spark { glow: true, .. } => 0.0,
             _ if item.layer == Layer::Floor => 2.0,
             _ => 1.0,
         };
@@ -333,6 +342,18 @@ impl Batch {
                 let (x0, y0) = (x - s.anchor.0 * z, y - s.anchor.1 * z);
                 let (x1, y1) = (x0 + s.size.0 * z, y0 + s.size.1 * z);
                 self.image((x0, y0, x1, y1), s.uv, s.tint);
+            }
+            Shape::Spark {
+                color, size, lift, ..
+            } => {
+                let half = size * cam.zoom / 2.0;
+                self.rect(
+                    x - half,
+                    y - lift * cam.zoom - half,
+                    2.0 * half,
+                    2.0 * half,
+                    color,
+                );
             }
             Shape::Marker(c) => {
                 let p = [(x, y - hh), (x + hw, y), (x, y + hh), (x - hw, y)];

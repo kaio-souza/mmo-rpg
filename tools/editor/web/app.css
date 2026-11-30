@@ -854,3 +854,7 @@ button.danger:hover:not(:disabled) { background: rgba(255, 107, 107, .2); }
 .rows.fixed .rows-row { grid-template-columns: 140px minmax(0, 220px); }
 .rows.fixed .row-label { color: var(--dim); }
 .rows.fixed .rows-row .unit { display: inline; }
+
+/* Effects screen: a burst's preview beside its fields. */
+.fx-row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.fx-preview { background: var(--bg-sunk, rgba(0,0,0,.25)); border-radius: 8px; flex: none; max-width: 100%; }

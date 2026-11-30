@@ -17,9 +17,20 @@ flowchart LR
 | **Hit flash** | any blow lands on a being in view | its sprite is tinted red for about 0.1 s |
 | **Health bar glide** | a being's health changes | the bar over its head slides to the new value instead of jumping |
 | **Damage numbers** | a blow by or on the player | already built: the number rises over the target, bigger on a critical, "miss" on a miss |
+| **Particle bursts** | a hit, critical, miss, death, heal, revive or buff; a technique's cast, bolt and impact | bursts named in `assets/effects.ron` ([D86](decisions.md)) |
+
+## Effects as data
+
+`assets/effects.ron` names **bursts** (count, colours, size, spread, rise, gravity, life, glow) and binds them to the client's **events** (`hit`, `crit`, `miss`, `death`, `heal`, `revive`, `buff`) and to **techniques** by id: `cast` at the user, `bolt` thrown along a flight of `travel` ms, `impact` where it lands. An event with no line shows nothing. The editor's **Effects** screen edits it with a moving preview of each burst; `validate` checks it (`defs::EffectConfig`); the client reads it again a second after a save. The template ships the events; the example adds its techniques.
+
+```ron
+bursts: { "spark": (count: 7, colors: ["#fff3c4", "#ffd27a"], size: 2, speed: 220, rise: 90, gravity: 420, life: 320, glow: true) },
+events: { "hit": "spark" },
+techniques: { "fireball": (cast: "embers", bolt: "embers", impact: "fire_burst", travel: 320) },
+```
 
 ## Next
 
 - ⚠ Open: an options switch to turn shake and flashes off, for players sensitive to motion or flashing (the switch exists in code, not on the options screen yet).
 - Numbers coloured by [damage type](damage-types.md): needs the type in the combat event (a protocol change).
-- Effects as data (named presets in `assets/`), particles, impact pause and camera easing.
+- Impact pause and camera easing; burst sprites (an image per particle) beside the squares.

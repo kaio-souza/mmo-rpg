@@ -66,6 +66,7 @@ fn content(folder: &Path, assets: Option<&Path>, allow_missing: bool) -> Result<
             }
             if let Some(a) = assets {
                 sounds(a, &c)?;
+                effects(a, &c)?;
             }
             println!(
                 "content ok: {} text keys in {} locales, {} NPCs, {} items, {} quests, hash {:016x}",
@@ -91,6 +92,20 @@ fn content(folder: &Path, assets: Option<&Path>, allow_missing: bool) -> Result<
             Err(format!("content has {} problem(s)", problems.len()))
         }
     }
+}
+
+/// `assets/effects.ron`: every error fails; techniques must exist.
+fn effects(assets: &Path, catalog: &defs::ValidatedCatalog) -> Result<(), String> {
+    let config = defs::read_effects(assets).map_err(|e| format!("error: {e}"))?;
+    let mut errs = config.check();
+    errs.extend(config.check_refs(catalog.techniques().map(|(_, t)| t.id.as_str())));
+    if errs.is_empty() {
+        return Ok(());
+    }
+    for e in &errs {
+        println!("error: {e}");
+    }
+    Err(format!("effects.ron has {} problem(s)", errs.len()))
 }
 
 /// `assets/sounds/sounds.ron`: errors fail, missing files warn;

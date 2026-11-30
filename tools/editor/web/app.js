@@ -42,6 +42,7 @@ function el(tag, attrs = {}, ...kids) {
 
 // Line icons drawn for this page (24×24, stroke).
 const ICONS = {
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"/>',
   sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a3 3 0 0 1 0 6"/><path d="M18.5 6.5a7 7 0 0 1 0 11"/>',
   item: '<path d="M14.5 3.5H20.5V9.5L10 20L4 14Z"/><path d="M3 21l3-3"/><path d="M7.5 13.5l3 3"/>',
   npc: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
@@ -199,6 +200,7 @@ async function boot() {
       else if (S.view === "looks" && looksDirty()) saveTiles();
       else if (S.view === "langs" && langsDirty()) saveLangs();
       else if (S.view === "sounds" && soundsDirty()) saveSounds();
+      else if (S.view === "effects" && effectsDirty()) saveEffects();
       else if (S.view === "game" && gameDirty()) saveGame();
       else if (S.view === "theme" && themeDirty()) saveTheme();
     }
@@ -404,6 +406,7 @@ function draw() {
   else if (S.view === "looks") { drawLooksSide(); drawLooks(); }
   else if (S.view === "langs") { drawLangsSide(); drawLangs(); }
   else if (S.view === "sounds") { drawSoundsSide(); drawSounds(); }
+  else if (S.view === "effects") { drawEffectsSide(); drawEffects(); }
   else if (S.view === "game") { drawGameSide(); drawGame(); }
   else if (S.view === "theme") { drawThemeSide(); drawTheme(); }
   else if (S.view === "economy") { drawEconomySide(); drawEconomy(); }
@@ -465,6 +468,7 @@ function drawRail() {
     railBtn("image", t("editor.art"), S.view === "art", () => go("art")),
     railBtn("tiles", t("editor.looks"), S.view === "looks", () => go("looks")),
     railBtn("sound", t("editor.sounds"), S.view === "sounds", () => go("sounds")),
+    railBtn("sparkle", t("editor.effects"), S.view === "effects", () => go("effects")),
     railBtn("globe", t("editor.texts"), S.view === "texts", () => go("texts"),
       missing ? el("span", { class: "badge warn" }, missing) : null),
     railBtn("flag", t("editor.languages"), S.view === "langs", () => go("langs")),
@@ -504,6 +508,7 @@ async function go(view) {
   if (view === "looks") await loadLooks();
   if (view === "langs") await loadLangs();
   if (view === "sounds") await loadSounds();
+  if (view === "effects") await loadEffects();
   if (view === "game") await loadGame();
   if (view === "theme") await loadTheme();
   if (view === "economy" || view === "moderation") await loadAdmin(view);
@@ -772,6 +777,7 @@ function dirty() {
   if (S.view === "looks") return looksDirty();
   if (S.view === "langs") return langsDirty();
   if (S.view === "sounds") return soundsDirty();
+  if (S.view === "effects") return effectsDirty();
   if (S.view === "game") return gameDirty();
   if (S.view === "theme") return themeDirty();
   return !!S.sel && (S.isNew || snap() !== S.original || Object.keys(S.pendingTexts).length > 0);

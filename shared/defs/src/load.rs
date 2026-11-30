@@ -222,6 +222,15 @@ pub fn read_sounds(
     Ok((config, files))
 }
 
+/// `assets/effects.ron`; the default (no effects) when there is none.
+#[allow(clippy::disallowed_methods)]
+pub fn read_effects(assets: &Path) -> Result<crate::EffectConfig, String> {
+    match std::fs::read_to_string(assets.join("effects.ron")) {
+        Ok(text) => crate::EffectConfig::parse(&text),
+        Err(_) => Ok(crate::EffectConfig::default()),
+    }
+}
+
 #[allow(clippy::disallowed_methods)]
 fn ogg_paths(dir: &Path, prefix: &str, out: &mut std::collections::BTreeSet<String>) {
     let Ok(rd) = std::fs::read_dir(dir) else {

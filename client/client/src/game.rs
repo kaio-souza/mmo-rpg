@@ -1,7 +1,7 @@
 //! The game itself: world, HUD, chat, keys and clicks. Before the game the
 //! window shows the screens of `flow`.
 
-use crate::{App, MAX_ZOOM, ZOOM_EASE_MS, chat, flow, hotbar, interface, scene};
+use crate::{App, MAX_ZOOM, ZOOM_EASE_MS, chat, effects, flow, hotbar, interface, scene};
 use base::SoundEvent;
 use base::{Arg, EntityId, TextRef, TilePos};
 use client_state::{ChatLine, QuestNews};
@@ -23,6 +23,14 @@ const WASD_RESEND: Duration = Duration::from_millis(400);
 const PENDING_MS: f64 = 1500.0;
 
 impl App {
+    /// Where a being in view stands this frame, in tiles.
+    fn tile_of(&self, id: EntityId, now_ms: f64) -> Option<(f32, f32)> {
+        self.state.entity(id).map(|e| {
+            let (x, y) = e.visual_pos(now_ms);
+            (x as f32, y as f32)
+        })
+    }
+
     /// The drawn zoom follows the wheel's over a few frames.
     fn ease_zoom(&mut self, now_ms: f64) {
         let dt = (now_ms - self.zoom_ms).clamp(0.0, 100.0);
@@ -93,6 +101,9 @@ impl App {
             ),
             (&mut self.items, &mut self.lights, &mut self.fog),
         );
+        self.effects.poll();
+        self.effects.update(now_ms);
+        self.effects.draw(now_ms, &mut self.items);
         // The ground out of sight, softened by the renderer.
         render.set_sight(self.fog.mask().cloned());
         // Phase 10: the time of day tints the world; lights shine in it.
@@ -223,9 +234,24 @@ impl App {
         // Support techniques land no blow; their own message
         // says who used one, heard where the user stands.
         for u in self.state.take_supports() {
-            let Some(id) = self.state.technique_info(u.technique).map(|i| i.id.clone()) else {
+            let Some(info) = self.state.technique_info(u.technique) else {
                 continue;
             };
+            let id = info.id.clone();
+            let kind = if info.revive_permille > 0 {
+                "revive"
+            } else if info.heal_permille > 0 {
+                "heal"
+            } else {
+                "buff"
+            };
+            let (upos, tpos) = (self.tile_of(u.user, now_ms), self.tile_of(u.target, now_ms));
+            if let Some(at) = tpos.or(upos) {
+                self.effects.event(kind, at, effects::FEET, now_ms);
+            }
+            if let Some(from) = upos {
+                self.effects.technique(&id, from, tpos, now_ms);
+            }
             let from = match (here, self.state.entity(u.user)) {
                 (Some(h), Some(a)) => Some(((a.pos.x - h.x) as f32, (a.pos.y - h.y) as f32)),
                 _ => None,
@@ -245,12 +271,27 @@ impl App {
                 _ => None,
             };
             self.sound.play(event, at, radius);
+            let (apos, tpos) = (self.tile_of(c.attacker, now_ms), self.tile_of(c.target, now_ms));
+            if let Some(t) = tpos {
+                let burst = match c.damage {
+                    None => "miss",
+                    Some(_) if c.crit => "crit",
+                    Some(_) => "hit",
+                };
+                self.effects.event(burst, t, effects::CHEST, now_ms);
+                if c.killed {
+                    self.effects.event("death", t, effects::FEET, now_ms);
+                }
+            }
             // The technique's own sound, where the attacker stands.
             if let Some(id) = c
                 .technique
                 .and_then(|t| self.state.technique_info(t))
                 .map(|i| i.id.clone())
             {
+                if let Some(a) = apos {
+                    self.effects.technique(&id, a, tpos, now_ms);
+                }
                 let from = match (here, self.state.entity(c.attacker)) {
                     (Some(h), Some(a)) => Some(((a.pos.x - h.x) as f32, (a.pos.y - h.y) as f32)),
                     _ => None,

@@ -1,0 +1,21 @@
+// Bursts of particles for what happens in a fight; edit on the editor's Effects screen.
+(
+    bursts: {
+        "dust": (count: 6, colors: ["#b8a98c", "#8c7f6a"], size: 3, speed: 90, rise: 20, gravity: 60, life: 450, glow: false),
+        "puff": (count: 14, colors: ["#d8d2c4", "#a39e94", "#6f6b66"], size: 4, speed: 110, rise: 50, gravity: 0, life: 700, glow: false),
+        "spark": (count: 7, colors: ["#fff3c4", "#ffd27a", "#ffffff"], size: 2, speed: 220, rise: 90, gravity: 420, life: 320, glow: true),
+        "spark_big": (count: 16, colors: ["#fff3c4", "#ffb347", "#ffffff"], size: 3, speed: 320, rise: 140, gravity: 480, life: 450, glow: true),
+        "sparkle": (count: 12, colors: ["#b8ffd0", "#7cf2a8", "#ffffff"], size: 2, speed: 40, rise: 70, gravity: 0, life: 800, glow: true),
+    },
+    events: {
+        "buff": "sparkle",
+        "crit": "spark_big",
+        "death": "puff",
+        "heal": "sparkle",
+        "hit": "spark",
+        "miss": "dust",
+        "revive": "sparkle",
+    },
+    techniques: {
+    },
+)
