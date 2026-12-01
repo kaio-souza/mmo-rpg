@@ -2,7 +2,7 @@
 
 A kit for building 2D isometric, tile-based MMOs in Rust: an authoritative server, a client for Linux, Windows and the browser, a local web editor and tools. A game is a folder of data; nobody writes code to make one. MIT licensed ([LICENSE](LICENSE)).
 
-![The new-game template running: a player on the meadow, wolves to the west, the HUD with status, quests, minimap and hotbar](docs/images/game.png)
+![The new-game template running: a layered character on the plaza between the merchant and the herbalist, wolves at the edges, light rain, the HUD with status, minimap, log and hotbar](docs/images/game.png)
 
 | The editor: painting a map | Editing an item | Editing a monster |
 |---|---|---|
