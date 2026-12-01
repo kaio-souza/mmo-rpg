@@ -215,6 +215,8 @@ async function boot() {
   draw();
   // A link to a file (`#/items/iron_sword.ron`) opens it.
   if (location.hash.startsWith("#/")) await open(decodeURIComponent(location.hash.slice(2)));
+  // A link to a screen (`#!character`) opens it.
+  else if (location.hash.startsWith("#!")) await go(location.hash.slice(2));
 }
 
 // On a published game's server the editor asks for a game account with
