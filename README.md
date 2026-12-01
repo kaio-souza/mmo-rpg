@@ -4,6 +4,10 @@ A kit for building 2D isometric, tile-based MMOs in Rust: an authoritative serve
 
 ![The new-game template running: a layered character on the plaza between the merchant and the herbalist, wolves at the edges, light rain, the HUD with status, minimap, log and hotbar](docs/images/game.png)
 
+| A fight: hit flashes, health bars that glide, bursts | A world day passing (sped up) | Rain on the plaza |
+|---|---|---|
+| ![Players and wolves fighting by the plaza, sprites flashing red on each blow and health bars sliding](docs/images/game-combat.gif) | ![The meadow going from day to night and back to morning](docs/images/game-day-night.gif) | ![Rain falling on the plaza between the merchant and the herbalist](docs/images/game-rain.gif) |
+
 | The editor: painting a map | Editing an item | Editing a monster |
 |---|---|---|
 | ![Map screen of the editor with the meadow zone, its tiles, safe region, spawn and wolf groups](docs/images/editor-map.png) | ![Item screen of the editor showing the health potion, its texts in 10 languages and where it comes from](docs/images/editor-item.png) | ![Monster screen of the editor showing the wolf's stats and where it stands](docs/images/editor-monster.png) |

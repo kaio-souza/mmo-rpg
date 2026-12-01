@@ -66,15 +66,16 @@ const DEFAULT_SERVER: &str = "127.0.0.1:7000";
 
 const USAGE: &str = "usage: client [--server HOST:PORT] [--account NAME] [--register] [--character NAME]
                  [--trust-cert FILE] [--change-password] [--locale CODE] [--content DIR] [--assets DIR]
-                 [--theme ID] [--screenshot-after SECS] [--open WINDOW,...]
+                 [--theme ID] [--screenshot-after SECS] [--record SECS] [--open WINDOW,...]
        client --dev --server HOST:PORT [--name NAME] [--locale CODE] [--content DIR] [--assets DIR]
-                 [--theme ID] [--screenshot-after SECS]
-                 [--screenshot-after SECS]
+                 [--theme ID] [--screenshot-after SECS] [--record SECS]
 With --account and GAME_PASSWORD set, the login screen is filled and sent.
 --dev uses plain TCP (server in --dev); with --name it skips the screens (DevLogin).
 --open opens windows on entering (social, mail, market, inventory, sheet; a tab
   after a dash: social-guild, social-relations, social-bounties, market-sell, mail-new).
 F12 (or --screenshot-after) saves a PNG in the user folder's screenshots/.
+--record SECS saves every frame for SECS seconds (from --screenshot-after, or
+  the start) in screenshots/record-<time>/, named by milliseconds, for GIFs.
 CODE: en, pt-BR, zh, it, id, de, ru, es, ja, ko";
 
 /// Closest zoom in (the wheel).
@@ -110,6 +111,9 @@ struct Args {
     /// Take one screenshot this many seconds after start (for docs and bug
     /// reports), as F12 would.
     screenshot_after: Option<f64>,
+    /// Save every frame for this many seconds, from `screenshot_after` (for
+    /// animated pictures in the docs).
+    record: Option<f64>,
     /// Windows to open on entering the game (for docs screenshots):
     /// `social`, `mail`, `market`, `inventory`...
     open: Vec<String>,
@@ -149,6 +153,15 @@ impl Args {
                             .ok()
                             .filter(|s| s.is_finite() && *s >= 0.0)
                             .ok_or(format!("--screenshot-after needs seconds, got {v}\n{USAGE}"))?,
+                    );
+                }
+                "--record" => {
+                    let v = value()?;
+                    args.record = Some(
+                        v.parse::<f64>()
+                            .ok()
+                            .filter(|s| s.is_finite() && *s > 0.0)
+                            .ok_or(format!("--record needs seconds, got {v}\n{USAGE}"))?,
                     );
                 }
                 "--locale" => {
@@ -252,6 +265,10 @@ fn start(args: Args) -> Result<(), String> {
     app.sound = sound::Sounds::open(std::path::Path::new(&args.assets));
     app.effects = effects::Effects::open(std::path::Path::new(&args.assets));
     app.shot_at_ms = args.screenshot_after.map(|s| s * 1000.0);
+    app.recording = args.record.map(|secs| {
+        let from = args.screenshot_after.unwrap_or(0.0) * 1000.0;
+        screenshot::Recording::new(from, from + secs * 1000.0)
+    });
     app.open_on_entering = args.open.clone();
     if args.dev && !args.name.is_empty() {
         let name = CharacterName::try_from(args.name.as_str()).map_err(name_rule)?;
@@ -333,6 +350,8 @@ struct App {
     sound: sound::Sounds,
     /// `--screenshot-after`: when to take it (ms since `started`), once.
     shot_at_ms: Option<f64>,
+    /// `--record`: frames saved between two moments.
+    recording: Option<screenshot::Recording>,
     /// `--open`: windows to open once in the game.
     open_on_entering: Vec<String>,
     config: interface::LoginConfig,
@@ -418,6 +437,7 @@ impl App {
             graphics: graphics::Graphics::empty(),
             sound: sound::Sounds::silent(),
             shot_at_ms: None,
+            recording: None,
             open_on_entering: Vec::new(),
             config,
             keys: interface::key_map(),
@@ -843,7 +863,12 @@ impl App {
                 self.graphics.take_upload(),
             );
             if let Some(shot) = render.take_screenshot() {
-                match screenshot::save(&shot) {
+                let now_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+                let saved = match self.recording.as_mut() {
+                    Some(rec) => rec.save(&shot, now_ms),
+                    _ => screenshot::save(&shot),
+                };
+                match saved {
                     Ok(path) => info!(path = %path.display(), "screenshot saved"),
                     Err(e) => tracing::warn!("screenshot not saved: {e}"),
                 }
@@ -894,6 +919,14 @@ impl App {
         if self.shot_at_ms.is_some_and(|at| now_ms >= at) {
             self.shot_at_ms = None;
             self.screenshot();
+        }
+        if let Some(rec) = &self.recording {
+            if rec.active(now_ms) {
+                self.screenshot();
+            } else if rec.done(now_ms) {
+                info!("recording finished");
+                self.recording = None;
+            }
         }
         self.flow.poll(&self.ui.text);
         let received = self.receive(now_ms);
