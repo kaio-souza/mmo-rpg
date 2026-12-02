@@ -1213,3 +1213,44 @@ fn a_spawn_of_the_night_comes_and_goes_with_it() {
     assert!(r.monster("owl").is_none());
     assert!(r.monster("lark").is_some());
 }
+
+#[test]
+fn the_game_wide_tame_rule_makes_taming_a_class_ability() {
+    let rule = (
+        "progression/formulas.ron",
+        r#"(tame_requires: [Class("warrior")])"#,
+    );
+    let mut r = Run {
+        zone: Zone::new(content_with(&[rule]), ZoneId::new(0), 7).unwrap(),
+        out: TickOutput::default(),
+    };
+    r.tick(&[enter_at(1, TilePos::new(5, 1), None)]);
+    assert!(r.out.stats.iter().any(|(p, s)| *p == P1 && !s.can_tame));
+    let dummy = r.monster("dummy").unwrap();
+    r.tick(&[Command::Tame {
+        player: P1,
+        target: dummy,
+    }]);
+    assert!(r.sheet(1).companions.is_empty(), "no class, no tame");
+    // A warrior tames it.
+    let mut sheet = CharacterSheet::new(CharacterName::try_from("tamer").unwrap());
+    sheet.progress.level = 5;
+    sheet.progress.max_level = 5;
+    sheet.progress.class = Some("warrior".into());
+    r.tick(&[enter_at(2, TilePos::new(5, 2), Some(sheet))]);
+    assert!(
+        r.out
+            .stats
+            .iter()
+            .any(|(p, s)| *p == PlayerId::new(2) && s.can_tame)
+    );
+    r.tick(&[Command::Tame {
+        player: PlayerId::new(2),
+        target: dummy,
+    }]);
+    assert_eq!(r.sheet(2).companions.len(), 1);
+    // Without the rule everyone may.
+    let mut r = Run::new();
+    r.tick(&[enter_at(1, TilePos::new(5, 1), None)]);
+    assert!(r.out.stats.iter().any(|(p, s)| *p == P1 && s.can_tame));
+}

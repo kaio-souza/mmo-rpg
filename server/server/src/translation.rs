@@ -359,6 +359,7 @@ pub fn player_frames(out: &TickOutput) -> Vec<(PlayerId, Bytes)> {
                 .collect(),
             adventurer_rank: st.adventurer_rank,
             fame: st.fame,
+            can_tame: st.can_tame,
             resting: st.resting,
             bestiary: st
                 .bestiary

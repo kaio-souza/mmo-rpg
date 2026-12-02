@@ -959,6 +959,8 @@ pub struct StatsView {
     pub bestiary: Vec<BestiaryView>,
     /// Fame by `social/rules.ron`: titles, quests and counters.
     pub fame: u64,
+    /// Meets the game-wide taming rule (`progression.tame_requires`).
+    pub can_tame: bool,
 }
 
 /// Backpack as the client sees it.

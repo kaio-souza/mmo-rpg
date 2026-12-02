@@ -99,7 +99,7 @@ tame: Some((
 )),
 ```
 
-A monster with `tame` can become a player's [companion](../mounts-and-companions.md): the player right clicks it and chooses **Tame**. `requires` is open, all must hold, so each game picks its own rule: `Level(n)`, `Attribute(Str, n)`, `Proficiency("id", n)` (a taming skill or a profession), `Title("id")`, `Class("id")`, `Karma(n)` (negative: at most) and `Item(item, qty)` (a bait, taken on every attempt). Without `tame` it cannot be tamed. A tamed monster leaves the world as if defeated and respawns later; the tamer counts a `tames` [counter](characters.md#counters) keyed by monster.
+A monster with `tame` can become a player's [companion](../mounts-and-companions.md): the player right clicks it and chooses **Tame**. `requires` is open, all must hold, so each game picks its own rule: `Level(n)`, `Attribute(Str, n)`, `Proficiency("id", n)` (a taming skill or a profession), `Title("id")`, `Class("id")`, `Karma(n)` (negative: at most) and `Item(item, qty)` (a bait, taken on every attempt). Without `tame` it cannot be tamed. `tame_requires` in `progression/formulas.ron` (same kinds, empty by default) is asked of **every** tame on top of the monster's own list, so a class or a taming skill there makes taming a class ability; the monster menu shows **Tame** only to who meets it, baits aside ([D94](../decisions.md)). A tamed monster leaves the world as if defeated and respawns later; the tamer counts a `tames` [counter](characters.md#counters) keyed by monster.
 
 ### Weather
 

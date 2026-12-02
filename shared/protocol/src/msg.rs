@@ -765,6 +765,9 @@ pub struct StatsInfo {
     pub bestiary: Vec<BestiaryInfo>,
     /// Protocol 33: fame (titles, quests and counters, by the rules).
     pub fame: u64,
+    /// Protocol 39: meets the game's taming rule (baits aside); the
+    /// monster menu offers "Tame" only then.
+    pub can_tame: bool,
 }
 
 /// A monster of the bestiary window (protocol 32).

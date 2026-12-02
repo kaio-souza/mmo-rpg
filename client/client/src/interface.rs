@@ -1179,6 +1179,7 @@ pub fn model(
         guild_invite,
         mentor,
         marriage,
+        tame: state.stats().is_some_and(|s| s.can_tame),
     };
     m.social = crate::social::social_model(state);
     m.mail = crate::social::mail_models(state, texts, ui_text, input.gfx);
@@ -1197,12 +1198,7 @@ pub fn model(
 
 /// A hint for a newcomer over the hotbar: with no quest yet and someone in
 /// sight who offers one, how to talk to them. Gone with the first quest.
-fn first_steps(
-    state: &WorldState,
-    m: &HudModel,
-    keys: &client_ui::KeyMap,
-    ui: &UiText,
-) -> Option<String> {
+fn first_steps(state: &WorldState, m: &HudModel, keys: &client_ui::KeyMap, ui: &UiText) -> Option<String> {
     if !m.quests.is_empty() || m.dialogue.is_some() || m.shop.is_some() {
         return None;
     }
@@ -1310,9 +1306,9 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
     // (a new player meets fewer buttons); a letter shows mail sooner.
     .filter(|(w, ..)| {
         *w != MenuWindow::Mail
-            || m.social.as_ref().is_some_and(|s| {
-                s.rules.mail && (m.level >= s.rules.mail_level || s.unread_mail > 0)
-            })
+            || m.social
+                .as_ref()
+                .is_some_and(|s| s.rules.mail && (m.level >= s.rules.mail_level || s.unread_mail > 0))
     })
     .filter(|(w, ..)| {
         *w != MenuWindow::Market

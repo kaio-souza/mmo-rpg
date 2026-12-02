@@ -17,7 +17,7 @@ flowchart LR
     C -- Release, confirmed --> X[gone for good]
 ```
 
-- **Taming** is a block on the monster ([`tame`](content/world.md#taming)): requirements the designer picks (level, attribute, skill or profession, title, class, karma, a bait item), a share of HP to weaken it below and a chance. A monster without it cannot be tamed.
+- **Taming** is a block on the monster ([`tame`](content/world.md#taming)): requirements the designer picks (level, attribute, skill or profession, title, class, karma, a bait item), a share of HP to weaken it below and a chance. A monster without it cannot be tamed. A game-wide rule, `tame_requires` in `progression/formulas.ron`, adds to every monster's list (for example `[Class("ranger")]` to make taming a class ability); who does not meet it does not see **Tame** in the menu ([D94](decisions.md)).
 - **The companion** keeps the monster's stats and art, follows its owner, attacks the owner's target, takes threat (monsters may turn on it) and gives its share of XP and the loot to its owner. Players cannot attack it.
 - **Window P** (a menu-bar button after the first tame): each companion with its state (following, ready, resting with a countdown) and **Call**, **Send back** and **Release** (asks once more). One follows at a time.
 - **Limits** in `progression/formulas.ron`: `max_companions` (3) and `companion_rest_secs` (60).

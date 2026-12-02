@@ -48,6 +48,8 @@ pub struct Support {
     pub guild_invite: bool,
     pub mentor: bool,
     pub marriage: bool,
+    /// Protocol 39: meets the game's taming rule; "Tame" shows only then.
+    pub tame: bool,
 }
 
 /// What the menu offers for `target`, in order.
@@ -58,7 +60,9 @@ fn acts(party: Option<&PartyModel>, menu: &PlayerMenu, support: Support) -> Vec<
     let mut out = Vec::new();
     if menu.monster {
         out.push((PlayerAct::Attack, "ui.monster.attack"));
-        out.push((PlayerAct::Tame, "ui.monster.tame"));
+        if support.tame {
+            out.push((PlayerAct::Tame, "ui.monster.tame"));
+        }
         return out;
     }
     if menu.fallen {
@@ -308,4 +312,34 @@ pub(super) fn emotes(
         y += row + pad / 4.0;
     }
     !f.input.clicked || r.contains(f.input.mouse)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tame_shows_only_to_who_meets_the_rule() {
+        let menu = PlayerMenu {
+            target: base::EntityId::new(1),
+            name: String::new(),
+            at: (0.0, 0.0),
+            fallen: false,
+            monster: true,
+        };
+        let has = |tame| {
+            acts(
+                None,
+                &menu,
+                Support {
+                    tame,
+                    ..Support::default()
+                },
+            )
+            .iter()
+            .any(|(a, _)| *a == PlayerAct::Tame)
+        };
+        assert!(has(true));
+        assert!(!has(false));
+    }
 }

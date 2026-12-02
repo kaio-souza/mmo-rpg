@@ -97,8 +97,21 @@ pub(crate) fn resolve(f: TameFile, names: &TameNames<'_>) -> Result<Tame, String
     if f.chance_permille == 0 || f.chance_permille > 1000 {
         return Err("tame: chance_permille must be 1 to 1000".into());
     }
-    let mut requires = Vec::with_capacity(f.requires.len());
-    for r in f.requires {
+    Ok(Tame {
+        requires: resolve_requires(f.requires, names)?,
+        below_hp_permille: f.below_hp_permille,
+        chance_permille: f.chance_permille,
+    })
+}
+
+/// A list of requirements with its ids resolved (a monster's, or the
+/// game-wide `progression.tame_requires`).
+pub(crate) fn resolve_requires(
+    list: Vec<TameReqFile>,
+    names: &TameNames<'_>,
+) -> Result<Vec<TameReq>, String> {
+    let mut requires = Vec::with_capacity(list.len());
+    for r in list {
         let missing = |kind: &str, id: &str| format!("tame: {kind} `{id}` not found");
         requires.push(match r {
             TameReqFile::Level(l) => TameReq::Level(l),
@@ -133,9 +146,5 @@ pub(crate) fn resolve(f: TameFile, names: &TameNames<'_>) -> Result<Tame, String
             }
         });
     }
-    Ok(Tame {
-        requires,
-        below_hp_permille: f.below_hp_permille,
-        chance_permille: f.chance_permille,
-    })
+    Ok(requires)
 }

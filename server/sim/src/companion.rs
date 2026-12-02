@@ -120,7 +120,7 @@ impl Zone {
                 );
                 return Ok(());
             }
-            if !meets(&p, &tame.requires) {
+            if !meets(&p, &cat.formulas().tame_requires) || !meets(&p, &tame.requires) {
                 drop(p);
                 self.tell(out, player, "system.tame_requires", smallvec::smallvec![arg]);
                 return Ok(());
@@ -128,7 +128,7 @@ impl Zone {
         }
         // The bait is taken on every attempt.
         if let Ok(p) = self.world.query_one_mut::<&mut PlayerComp>(h) {
-            for r in &tame.requires {
+            for r in cat.formulas().tame_requires.iter().chain(&tame.requires) {
                 if let TameReq::Item { item, qty } = r {
                     let _ = p.data.take(*item, *qty);
                     p.dirty_bag = true;
@@ -488,6 +488,17 @@ impl Zone {
 }
 
 /// Whether the character meets every requirement of the list.
+/// Whether the character meets the game-wide taming rule, baits aside:
+/// the client shows "Tame" only then (the server still checks it all).
+pub(crate) fn may_tame(p: &PlayerComp, requires: &[TameReq]) -> bool {
+    let lasting: Vec<TameReq> = requires
+        .iter()
+        .filter(|r| !matches!(r, TameReq::Item { .. }))
+        .cloned()
+        .collect();
+    meets(p, &lasting)
+}
+
 fn meets(p: &PlayerComp, requires: &[TameReq]) -> bool {
     let s = &p.growth.sheet;
     requires.iter().all(|r| match r {

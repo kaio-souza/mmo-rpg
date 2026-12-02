@@ -745,9 +745,10 @@ impl Zone {
                 self.bestiary(&p),
                 p.data.adventurer_rank(cat).index(),
                 fame,
+                crate::companion::may_tame(&p, &cat.formulas().tame_requires),
             )
         };
-        let (companions, bestiary, adventurer_rank, fame) = companions;
+        let (companions, bestiary, adventurer_rank, fame, can_tame) = companions;
         let (p, f, gear) = self
             .world
             .query_one_mut::<(&mut PlayerComp, &Fighter, &Gear)>(h)
@@ -815,6 +816,7 @@ impl Zone {
             resting: f.resting,
             bestiary,
             fame,
+            can_tame,
         })
     }
 

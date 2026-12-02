@@ -2224,6 +2224,12 @@ impl Catalog {
             titles: &title_ids,
             classes: class_ids,
         };
+        let global = std::mem::take(&mut out.formulas.progression.tame_requires);
+        match crate::tame::resolve_requires(global.clone(), &tame_names) {
+            Ok(r) => out.formulas.tame_requires = r,
+            Err(m) => err("progression/formulas.ron".into(), m),
+        }
+        out.formulas.progression.tame_requires = global;
         for (id, text) in &self.monsters {
             let path = format!("monsters/{id}.ron");
             let f = match progress::parse_monster(id, text) {

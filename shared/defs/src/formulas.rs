@@ -133,6 +133,11 @@ pub struct ProgressionFormulas {
     /// world day to that one, in thousandths (midnight is 0).
     pub night_from_permille: u16,
     pub night_until_permille: u16,
+    /// Requirements every tame asks for, on top of the monster's own
+    /// `tame.requires` (a class or a taming skill makes taming a class
+    /// ability). Same kinds as there; resolved into `Formulas::tame_requires`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) tame_requires: Vec<crate::tame::TameReqFile>,
 }
 
 impl ProgressionFormulas {
@@ -203,6 +208,7 @@ impl Default for ProgressionFormulas {
             rest_regen_permille: 3000,
             night_from_permille: 800,
             night_until_permille: 250,
+            tame_requires: Vec::new(),
         }
     }
 }
@@ -391,6 +397,8 @@ pub struct Formulas {
     level_xp: Vec<u64>,
     /// `prof_xp[p]`: XP for proficiency point `p + 1`.
     prof_xp: Vec<u64>,
+    /// `progression.tame_requires` with its ids resolved: asked of every tame.
+    pub tame_requires: Vec<crate::tame::TameReq>,
 }
 
 impl Formulas {
@@ -573,6 +581,7 @@ pub(crate) fn parse_formulas(
         social,
         level_xp,
         prof_xp,
+        tame_requires: Vec::new(),
     })
 }
 
