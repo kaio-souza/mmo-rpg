@@ -19,6 +19,7 @@ flowchart LR
     deed: "cottage_deed",          // an item with `binding: Character`
     plot_sprite: "plot",           // picture of an empty plot
     plots: [(x: 503, y: 4), (x: 504, y: 4)],   // global tiles of the zone
+    max_furniture: 40,             // furniture standing at once (default 40)
 )
 ```
 
@@ -44,13 +45,26 @@ flowchart LR
 - A crop moves one stage every `days_per_stage` **world days** (`day_secs` in `progression/formulas.ron`), counted from the day it was planted. It never dies and stays ripe until harvested.
 - One crop per seed item. Text: `crop.<id>.name`.
 
+## Furniture
+
+An item with a `furniture` part is placed instead of used:
+
+```ron
+// items/oak_chair.ron
+(kind: Material, furniture: Some((sprite: "oak_chair")))
+```
+
+- **Using** it in the owner's home puts it on the tile the player faces, or the first free one around; never on a plot, a portal or the zone's `spawn`. Up to the home's `max_furniture` (`system.furniture_limit`); no free tile: `system.furniture_no_room`.
+- **Clicking** it takes it back to the backpack.
+- Not for equipment or items with `use`. Functions (storage, a crafting station, a bed) come later ([D96](../decisions.md)).
+
 ## Kept in the sheet
 
-What grows is part of the owner's character sheet (v14): plot, crop and the day planted. A crop removed from the content stays saved and its plot shows empty.
+What grows (v14: plot, crop, day planted) and the furniture placed (v15: item and tile) are part of the owner's character sheet. A crop removed from the content stays saved and its plot shows empty; furniture whose tile is taken when the home opens waits in the sheet.
 
 ## System texts
 
-`system.crop_planted` ({crop}), `system.crop_growing` ({crop}, {days}) and `system.plot_no_seed`, in the kit's `kit.ron`.
+`system.crop_planted` ({crop}), `system.crop_growing` ({crop}, {days}), `system.plot_no_seed`, `system.furniture_limit` ({max}) and `system.furniture_no_room`, in the kit's `kit.ron`.
 
 ## Editor
 

@@ -126,6 +126,8 @@
     "system.crop_planted": "Посажено: {crop}.",
     "system.crop_growing": "{crop} ещё не созрел: {days, plural, one {остался # день} few {осталось # дня} many {осталось # дней} other {осталось # дня}}.",
     "system.plot_no_seed": "У вас нет семян для посадки.",
+    "system.furniture_limit": "В вашем доме уже {max} предметов мебели.",
+    "system.furniture_no_room": "Здесь нет свободного места для мебели.",
     "system.tamed": "Ты приручил: {monster}! Теперь это твой спутник.",
     "system.companion_resting": "Спутник ещё отдыхает ({secs} с).",
     "system.companion_fell": "{monster} пал и должен отдохнуть.",

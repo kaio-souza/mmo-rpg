@@ -1290,4 +1290,6 @@
     "editor.field.stages": "성장 그림 (마지막이 수확기)",
     "editor.field.days_per_stage": "단계당 세계 일수",
     "editor.field.seed": "씨앗 (심는 아이템)",
+    "editor.field.furniture": "가구 (집에 놓음)",
+    "editor.field.max_furniture": "최대 가구 수",
 }

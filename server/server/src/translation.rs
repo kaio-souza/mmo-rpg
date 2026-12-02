@@ -907,6 +907,14 @@ pub fn sheet_to_sim(name: base::CharacterName, saved: &persistence::SavedSheet) 
                 planted_day: *planted_day,
             })
             .collect(),
+        home_furniture: saved
+            .home_furniture
+            .iter()
+            .map(|(item, x, y)| sim::SavedFurniture {
+                item: item.clone(),
+                pos: base::TilePos::new(*x, *y),
+            })
+            .collect(),
     }
 }
 
@@ -985,6 +993,11 @@ pub fn sheet_to_saved(sheet: &sim::CharacterSheet) -> persistence::SavedSheet {
             .home_plots
             .iter()
             .map(|p| (p.plot, p.crop.clone(), p.planted_day))
+            .collect(),
+        home_furniture: sheet
+            .home_furniture
+            .iter()
+            .map(|f| (f.item.clone(), f.pos.x, f.pos.y))
             .collect(),
     }
 }

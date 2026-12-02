@@ -41,6 +41,15 @@ pub struct CharacterSheet {
     pub summoned: Option<u8>,
     /// What grows in the character's home (sheet v14), by plot.
     pub home_plots: Vec<SavedPlot>,
+    /// Furniture placed in the home (sheet v15): item id and tile.
+    pub home_furniture: Vec<SavedFurniture>,
+}
+
+/// A piece of furniture standing in the character's home.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedFurniture {
+    pub item: String,
+    pub pos: base::TilePos,
 }
 
 /// A planted plot of the character's home: crop id and the world day it
@@ -162,6 +171,7 @@ impl CharacterSheet {
             companions: Vec::new(),
             summoned: None,
             home_plots: Vec::new(),
+            home_furniture: Vec::new(),
         }
     }
 }

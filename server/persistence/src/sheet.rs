@@ -8,7 +8,7 @@ use crate::RepoError;
 use serde::{Deserialize, Serialize};
 
 /// Version written by this build.
-pub const SHEET_VERSION: u16 = 14;
+pub const SHEET_VERSION: u16 = 15;
 
 /// The current sheet. Name and position live in columns, not here.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -43,6 +43,8 @@ pub struct SavedSheet {
     pub summoned: Option<u8>,
     /// What grows in the home (v14): `(plot, crop id, world day planted)`.
     pub home_plots: Vec<(u16, String, u64)>,
+    /// Furniture placed in the home (v15): `(item id, x, y)`.
+    pub home_furniture: Vec<(String, i32, i32)>,
 }
 
 /// Level 0: never played in phase 4 (starts at level 1).
@@ -249,6 +251,22 @@ struct SheetV13 {
 struct SheetV14 {
     v13: SheetV13,
     home_plots: Vec<(u16, String, u64)>,
+}
+
+/// Version 15: furniture placed in the home. Frozen.
+#[derive(Serialize, Deserialize)]
+struct SheetV15 {
+    v14: SheetV14,
+    home_furniture: Vec<(String, i32, i32)>,
+}
+
+impl From<SheetV15> for SavedSheet {
+    fn from(v: SheetV15) -> Self {
+        SavedSheet {
+            home_furniture: v.home_furniture,
+            ..SavedSheet::from(v.v14)
+        }
+    }
 }
 
 impl From<SheetV14> for SavedSheet {
@@ -620,7 +638,11 @@ pub(crate) fn encode(sheet: &SavedSheet) -> Result<(u16, Vec<u8>), RepoError> {
         v13,
         home_plots: sheet.home_plots.clone(),
     };
-    postcard::to_stdvec(&v14)
+    let v15 = SheetV15 {
+        v14,
+        home_furniture: sheet.home_furniture.clone(),
+    };
+    postcard::to_stdvec(&v15)
         .map(|b| (SHEET_VERSION, b))
         .map_err(|e| RepoError::Corrupt(e.to_string()))
 }
@@ -669,6 +691,9 @@ pub(crate) fn decode(version: u16, bytes: &[u8]) -> Result<SavedSheet, RepoError
         14 => postcard::from_bytes::<SheetV14>(bytes)
             .map(SavedSheet::from)
             .map_err(|e| RepoError::Corrupt(format!("sheet v14: {e}"))),
+        15 => postcard::from_bytes::<SheetV15>(bytes)
+            .map(SavedSheet::from)
+            .map_err(|e| RepoError::Corrupt(format!("sheet v15: {e}"))),
         v => Err(RepoError::Corrupt(format!("unknown sheet version {v}"))),
     }
 }
@@ -744,12 +769,18 @@ mod tests {
             ],
             summoned: Some(1),
             home_plots: vec![(0, "wheat".into(), 20_000), (3, "carrot".into(), 20_001)],
+            home_furniture: vec![("oak_chair".into(), 503, -4)],
         };
         let (v, bytes) = encode(&s).unwrap();
-        assert_eq!(v, 14);
+        assert_eq!(v, 15);
         assert_eq!(decode(v, &bytes).unwrap(), s);
+        // The same sheet as v14 wrote it: no furniture.
+        let v14 = postcard::from_bytes::<SheetV15>(&bytes).unwrap().v14;
+        let old14 = decode(14, &postcard::to_stdvec(&v14).unwrap()).unwrap();
+        assert!(old14.home_furniture.is_empty());
+        assert_eq!(old14.home_plots, s.home_plots);
         // The same sheet as v13 wrote it: nothing grows.
-        let v13 = postcard::from_bytes::<SheetV14>(&bytes).unwrap().v13;
+        let v13 = v14.v13;
         let old13 = decode(13, &postcard::to_stdvec(&v13).unwrap()).unwrap();
         assert!(old13.home_plots.is_empty());
         assert_eq!(old13.look, s.look);

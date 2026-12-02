@@ -55,7 +55,7 @@ Quests and money that answer the state of the world, all edited in the editor ([
 | W10 | **Mounts and companions** ([mounts](mounts-and-companions.md)) | a player rides and keeps a named pet that grows |
 | W11 | **NPC memory, ambition and roles** ([living NPCs](living-npcs.md)) | an NPC remembers what a player did and chases its own goal |
 | W12 | **Claimable towns, sieges, kingdoms** ([kingdoms](kingdoms-and-nations.md)) | a guild takes a town in a siege and rules it within limits |
-| W13 | **Player homes** with farming, breeding and carpentry ([homes](player-homes.md)); after G6 and W10. *First step done ([D95](decisions.md)): deed, own copy, plots and crops. Next: storage and furniture, visits, breeding* | a player plants, breeds and furnishes a home friends can visit |
+| W13 | **Player homes** with farming, breeding and carpentry ([homes](player-homes.md)); after G6 and W10. *Done: deed, own copy, plots and crops ([D95](decisions.md)); furniture placed and taken back ([D96](decisions.md)). Next: storage, visits, breeding* | a player plants, breeds and furnishes a home friends can visit |
 
 ### Genre mechanics
 

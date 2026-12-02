@@ -13,7 +13,7 @@
 //!   empty home costs nothing and nothing dies of neglect (D63).
 
 use crate::Zone;
-use crate::types::{Refusal, SavedPlot, TickOutput};
+use crate::types::{Refusal, SavedFurniture, SavedPlot, TickOutput};
 use crate::zone::{Body, PlayerComp, TALK_RADIUS, Walk};
 use base::{Arg, EntityId, PlayerId, TextRef};
 use defs::{CropDef, HomeDef, ValidatedCatalog};
@@ -29,6 +29,13 @@ pub(crate) struct PlotComp {
     pub crop: Option<(String, u64)>,
     /// The stage the view last showed (refreshes it when it grows).
     pub shown: u8,
+}
+
+/// A piece of furniture placed in the home: the item it came from.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct FurnitureComp {
+    pub item: base::ItemId,
+    pub owner: PlayerId,
 }
 
 /// Ticks between looks at the crops' stages (a world day is long).
@@ -73,16 +80,24 @@ pub(crate) fn run(z: &mut Zone) {
     let Some(home) = cat.home_of_zone(z.zone_id()) else {
         return;
     };
-    let any_plot = z.world.query::<&PlotComp>().iter().next().is_some();
-    if !any_plot && !home.plots.is_empty() {
+    let any = z.world.query::<&PlotComp>().iter().next().is_some()
+        || z.world.query::<&FurnitureComp>().iter().next().is_some();
+    if !any {
         let first = z.by_player.iter().next().map(|(p, h)| (*p, *h));
         if let Some((owner, h)) = first {
-            let saved = z
+            let (plots, furniture) = z
                 .world
                 .get::<&PlayerComp>(h)
-                .map(|p| p.data.home_plots.clone())
+                .map(|p| (p.data.home_plots.clone(), p.data.home_furniture.clone()))
                 .unwrap_or_default();
-            spawn_plots(z, home, owner, &saved);
+            spawn_plots(z, home, owner, &plots);
+            for f in &furniture {
+                if let Some((item, _)) = cat.item_by_name(&f.item)
+                    && z.free(f.pos)
+                {
+                    spawn_furniture(z, item, owner, f.pos);
+                }
+            }
         }
     }
     let now = z.tick.0;
@@ -101,6 +116,26 @@ pub(crate) fn run(z: &mut Zone) {
             body.status_tick = now;
         }
     }
+}
+
+fn spawn_furniture(z: &mut Zone, item: base::ItemId, owner: PlayerId, pos: base::TilePos) {
+    let id = EntityId::new(z.next_id);
+    z.next_id = z.next_id.saturating_add(1);
+    z.insert_entity(
+        id,
+        pos,
+        (
+            Body {
+                id,
+                pos,
+                facing: base::Direction::S,
+                moved_tick: 0,
+                status_tick: 0,
+            },
+            Walk::default(),
+            FurnitureComp { item, owner },
+        ),
+    );
 }
 
 fn spawn_plots(z: &mut Zone, home: &HomeDef, owner: PlayerId, saved: &[SavedPlot]) {
@@ -300,6 +335,108 @@ impl Zone {
             .map(|z| z.spawn)
             .ok_or(Refusal::NothingToUse)?;
         crate::portal::teleport_as(self, player, spawn, Some(player), out);
+        Ok(())
+    }
+}
+
+impl Zone {
+    /// Using a piece of furniture in the owner's home: it stands on the
+    /// tile the player faces (or the first free one around), never on a
+    /// plot, a portal or the arrival tile.
+    pub(crate) fn place_furniture(
+        &mut self,
+        player: PlayerId,
+        item: base::ItemId,
+        out: &mut TickOutput,
+    ) -> Result<(), Refusal> {
+        let content = self.content.clone();
+        let cat = &content.catalog;
+        let home = cat.home_of_zone(self.zone_id()).ok_or(Refusal::NothingToUse)?;
+        let zone = cat.zone(self.zone_id()).ok_or(Refusal::NothingToUse)?;
+        let h = *self.by_player.get(&player).ok_or(Refusal::NothingToUse)?;
+        let (pos, facing) = self
+            .world
+            .get::<&Body>(h)
+            .map(|b| (b.pos, b.facing))
+            .map_err(|_| Refusal::NothingToUse)?;
+        let mine = self
+            .world
+            .query::<&PlotComp>()
+            .iter()
+            .next()
+            .is_none_or(|(_, p)| p.owner == player);
+        if !mine {
+            return Err(Refusal::NothingToUse);
+        }
+        let placed = self.world.query::<&FurnitureComp>().iter().count();
+        if placed >= usize::from(home.max_furniture) {
+            self.tell(
+                out,
+                player,
+                "system.furniture_limit",
+                smallvec::smallvec![Arg::Int(i64::from(home.max_furniture))],
+            );
+            return Ok(());
+        }
+        let around = std::iter::once(facing).chain(base::Direction::ALL);
+        let spot = around.map(|d| pos.step(d)).find(|t| {
+            self.free(*t)
+                && *t != zone.spawn
+                && !home.plots.contains(t)
+                && !zone.portals.iter().any(|p| p.holds(*t))
+        });
+        let Some(spot) = spot else {
+            self.tell(out, player, "system.furniture_no_room", smallvec::smallvec![]);
+            return Ok(());
+        };
+        let def = cat.item(item).ok_or(Refusal::NothingToUse)?;
+        {
+            let p = self
+                .world
+                .query_one_mut::<&mut PlayerComp>(h)
+                .map_err(|_| Refusal::NothingToUse)?;
+            p.data.take(item, 1).map_err(|_| Refusal::InvalidSlot)?;
+            p.dirty_bag = true;
+            p.data.home_furniture.push(SavedFurniture {
+                item: def.id.clone(),
+                pos: spot,
+            });
+        }
+        spawn_furniture(self, item, player, spot);
+        Ok(())
+    }
+
+    /// A gather on furniture: its owner takes it back to the backpack.
+    pub(crate) fn pick_up(&mut self, player: PlayerId, target: EntityId) -> Result<(), Refusal> {
+        let content = self.content.clone();
+        let cat = &content.catalog;
+        let h = *self.by_player.get(&player).ok_or(Refusal::NothingToGather)?;
+        let th = *self.by_id.get(&target).ok_or(Refusal::NothingToGather)?;
+        let pos = self.pos_of_handle(h).ok_or(Refusal::NothingToGather)?;
+        let at = self.pos_of_handle(th).ok_or(Refusal::NothingToGather)?;
+        if pos.distance(at) > TALK_RADIUS {
+            return Err(Refusal::TooFar);
+        }
+        let f = self
+            .world
+            .get::<&FurnitureComp>(th)
+            .map(|f| FurnitureComp::clone(&f))
+            .map_err(|_| Refusal::NothingToGather)?;
+        if f.owner != player {
+            return Err(Refusal::NothingToGather);
+        }
+        {
+            let p = self
+                .world
+                .query_one_mut::<&mut PlayerComp>(h)
+                .map_err(|_| Refusal::NothingToGather)?;
+            p.data.give(cat, f.item, 1).map_err(|_| Refusal::InventoryFull)?;
+            p.dirty_bag = true;
+            if let Some(i) = p.data.home_furniture.iter().position(|s| s.pos == at) {
+                p.data.home_furniture.remove(i);
+            }
+        }
+        self.remove_entity(target);
         Ok(())
     }
 }

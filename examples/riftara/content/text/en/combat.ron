@@ -142,6 +142,8 @@
     "system.crop_planted": (text: "{crop} planted.", note: "A seed was planted on a plot of the player's home. {crop}: crop name.", max_chars: 80),
     "system.crop_growing": (text: "{crop} is not ripe yet: {days, plural, one {# day} other {# days}} left.", note: "A plot of the player's home is still growing. {crop}: crop name; {days}: world days until ripe (0: later today).", max_chars: 100),
     "system.plot_no_seed": (text: "You have no seeds to plant here.", note: "The player tried an empty plot of their home with no seed in the backpack.", max_chars: 80),
+    "system.furniture_limit": (text: "Your home already holds {max} pieces of furniture.", note: "Furniture could not be placed: the home is full. {max}: how many it holds.", max_chars: 90),
+    "system.furniture_no_room": (text: "There is no free spot here for the furniture.", note: "Furniture could not be placed: every tile around the player is taken.", max_chars: 80),
     "system.tamed": (text: "You tamed {monster}! It is now your companion.", note: "Taming worked. {monster}: monster name.", max_chars: 80),
     "system.companion_resting": (text: "Your companion is still resting ({secs} s).", note: "The companion fell and cannot be called yet. {secs}: seconds left.", max_chars: 80),
     "system.companion_fell": (text: "{monster} fell and needs to rest.", note: "The player's companion was defeated. {monster}: monster name.", max_chars: 80),

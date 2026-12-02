@@ -126,6 +126,8 @@
     "system.crop_planted": "{crop} piantato.",
     "system.crop_growing": "{crop} non è ancora maturo: {days, plural, one {manca # giorno} other {mancano # giorni}}.",
     "system.plot_no_seed": "Non hai semi da piantare qui.",
+    "system.furniture_limit": "La tua casa ha già {max} mobili.",
+    "system.furniture_no_room": "Qui non c'è spazio libero per il mobile.",
     "system.tamed": "Hai addomesticato {monster}! Ora è tuo compagno.",
     "system.companion_resting": "Il tuo compagno sta ancora riposando ({secs} s).",
     "system.companion_fell": "{monster} è caduto e deve riposare.",

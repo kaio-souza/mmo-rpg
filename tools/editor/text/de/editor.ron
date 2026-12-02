@@ -1290,4 +1290,6 @@
     "editor.field.stages": "Wachstumsbilder (das letzte ist reif)",
     "editor.field.days_per_stage": "Welttage pro Stufe",
     "editor.field.seed": "Samen (gepflanzter Gegenstand)",
+    "editor.field.furniture": "Möbel (im Haus aufgestellt)",
+    "editor.field.max_furniture": "Höchstzahl an Möbeln",
 }

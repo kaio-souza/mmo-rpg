@@ -1290,4 +1290,6 @@
     "editor.field.stages": "Immagini di crescita (l'ultima è matura)",
     "editor.field.days_per_stage": "Giorni del mondo per fase",
     "editor.field.seed": "Seme (oggetto piantato)",
+    "editor.field.furniture": "Mobile (si mette in casa)",
+    "editor.field.max_furniture": "Massimo di mobili",
 }

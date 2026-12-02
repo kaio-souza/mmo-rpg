@@ -37,6 +37,8 @@ pub struct HomeDef {
     /// saved: plots are only appended).
     pub plots: Vec<TilePos>,
     pub plot_sprite: String,
+    /// Furniture that may stand in it at once.
+    pub max_furniture: u16,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -55,6 +57,13 @@ pub(crate) struct HomeFile {
     /// Picture of an empty plot.
     #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
     pub plot_sprite: String,
+    /// Furniture that may stand in it at once.
+    #[serde(default = "forty")]
+    pub max_furniture: u16,
+}
+
+fn forty() -> u16 {
+    40
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

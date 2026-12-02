@@ -142,6 +142,8 @@
     "system.crop_planted": "{crop}を植えた。",
     "system.crop_growing": "{crop}はまだ実っていない。あと{days}日。",
     "system.plot_no_seed": "植える種を持っていない。",
+    "system.furniture_limit": "家具はすでに{max}個ある。",
+    "system.furniture_no_room": "ここには家具を置く場所がない。",
     "system.tamed": "{monster}をテイムした！今日から仲間だ。",
     "system.companion_resting": "仲間はまだ休んでいる（{secs}秒）。",
     "system.companion_fell": "{monster}は倒れた。休息が必要だ。",

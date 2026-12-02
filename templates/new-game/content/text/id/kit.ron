@@ -126,6 +126,8 @@
     "system.crop_planted": "{crop} ditanam.",
     "system.crop_growing": "{crop} belum matang: {days} hari lagi.",
     "system.plot_no_seed": "Kamu tidak punya benih untuk ditanam.",
+    "system.furniture_limit": "Rumahmu sudah punya {max} perabot.",
+    "system.furniture_no_room": "Tidak ada tempat kosong untuk perabot di sini.",
     "system.tamed": "Kamu menjinakkan {monster}! Kini ia rekanmu.",
     "system.companion_resting": "Rekanmu masih beristirahat ({secs} dtk).",
     "system.companion_fell": "{monster} tumbang dan perlu istirahat.",

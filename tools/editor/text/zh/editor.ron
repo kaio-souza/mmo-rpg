@@ -1290,4 +1290,6 @@
     "editor.field.stages": "生长图片（最后一张为成熟）",
     "editor.field.days_per_stage": "每阶段世界天数",
     "editor.field.seed": "种子（种下的物品）",
+    "editor.field.furniture": "家具（放在家中）",
+    "editor.field.max_furniture": "家具上限",
 }

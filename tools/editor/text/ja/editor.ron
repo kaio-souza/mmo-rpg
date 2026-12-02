@@ -1290,4 +1290,6 @@
     "editor.field.stages": "成長の画像（最後が収穫期）",
     "editor.field.days_per_stage": "段階ごとの世界日数",
     "editor.field.seed": "種（植えるアイテム）",
+    "editor.field.furniture": "家具（家に置く）",
+    "editor.field.max_furniture": "家具の上限",
 }

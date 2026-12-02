@@ -70,6 +70,19 @@ pub struct ItemDef {
     /// Equipment: thousandths taken off blows of each type while worn
     /// (negative: a weakness), sorted by type.
     pub resist: Vec<(base::DamageTypeId, i16)>,
+    /// Placed in a home instead of used ([homes](../../../docs/content/homes.md)).
+    pub furniture: Option<Furniture>,
+}
+
+/// An item that is placed on a tile of its owner's home: a chair, a lamp.
+/// Stack items only; a function (storage, a station) is appended later.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Furniture {
+    /// Its picture once placed.
+    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
+    pub sprite: String,
 }
 
 /// A power as written in the item file: a technique by id, or an
@@ -269,6 +282,10 @@ pub(crate) struct ItemFile {
         )
     )]
     pub resist: Vec<(String, i16)>,
+    /// Placed on a tile of the owner's home (a chair, a lamp). Not equipment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "editor", schemars(extend("x-when" = {"kind": ["Material", "Consumable", "Quest"]})))]
+    pub furniture: Option<Furniture>,
 }
 
 fn one() -> u16 {
@@ -284,6 +301,9 @@ pub(crate) fn parse_item(id: &str, text: &str) -> Result<ItemFile, String> {
         return Err(format!("max_stack {} must be 1 to {MAX_STACK}", file.max_stack));
     }
     let equipment = matches!(file.kind, ItemKind::Weapon | ItemKind::Armor | ItemKind::Offhand);
+    if file.furniture.is_some() && (equipment || file.use_effect.is_some()) {
+        return Err("furniture: not equipment and not used up".into());
+    }
     if file.unique && file.equip.is_none() {
         return Err("unique needs equipment (a piece with identity)".into());
     }

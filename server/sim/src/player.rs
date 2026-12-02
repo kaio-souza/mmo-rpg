@@ -81,6 +81,8 @@ pub(crate) struct PlayerData {
     /// What grows in the home, by plot, sorted (kept as saved: a crop gone
     /// from the content stays planted and shows an empty plot).
     pub home_plots: Vec<crate::types::SavedPlot>,
+    /// Furniture placed in the home, in the order placed (kept as saved).
+    pub home_furniture: Vec<crate::types::SavedFurniture>,
 }
 
 /// Why a change cannot be done.
@@ -164,6 +166,7 @@ impl PlayerData {
                 h.dedup_by_key(|s| s.plot);
                 h
             },
+            home_furniture: sheet.home_furniture.clone(),
         }
     }
 
@@ -212,6 +215,7 @@ impl PlayerData {
         sheet.companions = self.companions.clone();
         sheet.summoned = self.summoned;
         sheet.home_plots = self.home_plots.clone();
+        sheet.home_furniture = self.home_furniture.clone();
         sheet.recipes = self
             .recipes
             .iter()

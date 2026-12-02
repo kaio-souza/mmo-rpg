@@ -47,6 +47,9 @@ pub struct EntitySnapshot {
     /// A plot of a home.
     #[serde(default)]
     pub(crate) plot: Option<crate::home::PlotComp>,
+    /// Furniture of a home.
+    #[serde(default)]
+    pub(crate) furniture: Option<crate::home::FurnitureComp>,
 }
 
 /// Complete zone state, entities sorted by id.

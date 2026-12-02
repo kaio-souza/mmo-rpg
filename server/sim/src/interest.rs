@@ -366,6 +366,22 @@ impl Zone {
                 look: base::Look::default(),
             });
         }
+        if let Ok(f) = self.world.get::<&crate::home::FurnitureComp>(h) {
+            let def = cat.item(f.item)?;
+            return Some(EntityState {
+                id,
+                kind: EntityKind::Node,
+                pos: b.pos,
+                direction: b.facing,
+                appearance: cat.sprite_index(&def.furniture.as_ref()?.sprite),
+                label: EntityLabel::Node(def.name),
+                health: 100,
+                equipment: (0, 0, 0),
+                light: 0,
+                level: 0,
+                look: base::Look::default(),
+            });
+        }
         if let Ok(c) = self.world.get::<&crate::companion::CompanionComp>(h) {
             let def = cat.monster(c.monster)?;
             return Some(EntityState {

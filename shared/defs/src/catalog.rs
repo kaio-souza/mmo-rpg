@@ -621,6 +621,7 @@ impl Catalog {
                         unique: f.unique,
                         damage_type,
                         resist,
+                        furniture: f.furniture,
                         powers: f
                             .powers
                             .iter()
@@ -1019,6 +1020,7 @@ impl Catalog {
                     deed,
                     plots: f.plots,
                     plot_sprite: f.plot_sprite,
+                    max_furniture: f.max_furniture,
                 });
             }
             out
@@ -1245,6 +1247,11 @@ impl Catalog {
                 homes
                     .iter()
                     .map(|h| (format!("homes/{}.ron", h.id), &h.plot_sprite)),
+            )
+            .chain(
+                items
+                    .iter()
+                    .filter_map(|i| Some((format!("items/{}.ron", i.id), &i.furniture.as_ref()?.sprite))),
             )
             .chain(
                 crops

@@ -142,6 +142,8 @@
     "system.crop_planted": "{crop} plantado.",
     "system.crop_growing": "{crop} aún no está maduro: {days, plural, one {falta # día} other {faltan # días}}.",
     "system.plot_no_seed": "No tienes semillas para plantar aquí.",
+    "system.furniture_limit": "Tu casa ya tiene {max} muebles.",
+    "system.furniture_no_room": "No hay sitio libre aquí para el mueble.",
     "system.tamed": "¡Domaste a {monster}! Ahora es tu compañero.",
     "system.companion_resting": "Tu compañero aún descansa ({secs} s).",
     "system.companion_fell": "{monster} cayó y necesita descansar.",

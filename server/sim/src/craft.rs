@@ -290,6 +290,9 @@ impl Zone {
         if self.world.get::<&crate::home::PlotComp>(th).is_ok() {
             return self.tend(player, target, out);
         }
+        if self.world.get::<&crate::home::FurnitureComp>(th).is_ok() {
+            return self.pick_up(player, target);
+        }
         let node_pos = self
             .world
             .get::<&Body>(th)

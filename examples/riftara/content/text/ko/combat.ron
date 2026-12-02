@@ -142,6 +142,8 @@
     "system.crop_planted": "{crop}을(를) 심었다.",
     "system.crop_growing": "{crop}은(는) 아직 익지 않았다. {days}일 남았다.",
     "system.plot_no_seed": "심을 씨앗이 없다.",
+    "system.furniture_limit": "집에 이미 가구가 {max}개 있다.",
+    "system.furniture_no_room": "여기에는 가구를 놓을 자리가 없다.",
     "system.tamed": "{monster}을(를) 길들였습니다! 이제 당신의 동료입니다.",
     "system.companion_resting": "동료가 아직 쉬고 있습니다({secs}초).",
     "system.companion_fell": "{monster}이(가) 쓰러져 휴식이 필요합니다.",

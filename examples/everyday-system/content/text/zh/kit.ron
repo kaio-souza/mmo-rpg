@@ -126,6 +126,8 @@
     "system.crop_planted": "种下了{crop}。",
     "system.crop_growing": "{crop}还没成熟，还需{days}天。",
     "system.plot_no_seed": "你没有可以种的种子。",
+    "system.furniture_limit": "你的家已有{max}件家具。",
+    "system.furniture_no_room": "这里没有空位放家具。",
     "system.tamed": "你驯服了{monster}！它现在是你的伙伴。",
     "system.companion_resting": "你的伙伴还在休息（{secs}秒）。",
     "system.companion_fell": "{monster}倒下了，需要休息。",

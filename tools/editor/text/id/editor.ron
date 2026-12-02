@@ -1290,4 +1290,6 @@
     "editor.field.stages": "Gambar pertumbuhan (terakhir matang)",
     "editor.field.days_per_stage": "Hari dunia per tahap",
     "editor.field.seed": "Benih (item yang ditanam)",
+    "editor.field.furniture": "Perabot (ditaruh di rumah)",
+    "editor.field.max_furniture": "Batas perabot",
 }

@@ -74,6 +74,7 @@ impl Zone {
                     || self.world.get::<&MonsterComp>(**h).is_ok()
                     || self.world.get::<&NodeComp>(**h).is_ok()
                     || self.world.get::<&crate::home::PlotComp>(**h).is_ok()
+                    || self.world.get::<&crate::home::FurnitureComp>(**h).is_ok()
             })
             .map(|(id, _)| *id)
             .collect();

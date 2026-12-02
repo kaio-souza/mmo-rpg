@@ -1,6 +1,6 @@
 # Player homes (first step built)
 
-**Built, first step** ([D95](decisions.md), [format](content/homes.md)): `homes/` and `crops/`, a deed (bound to the character) that takes its holder to their own copy of the home zone, plots that plant the first seed of the backpack, crops that grow one stage per `days_per_stage` world days and are harvested ripe (loot and proficiency XP), all kept in the owner's sheet. Not yet: visits and co-owners, storage and furniture (carpentry), upgrades, pens and breeding, water and fertilizer, selling a home with its deed, the login summary.
+**Built, first step** ([D95](decisions.md), [format](content/homes.md)): `homes/` and `crops/`, a deed (bound to the character) that takes its holder to their own copy of the home zone, plots that plant the first seed of the backpack, crops that grow one stage per `days_per_stage` world days and are harvested ripe (loot and proficiency XP), all kept in the owner's sheet. Furniture without functions is built too ([D96](decisions.md)): placed by using it, taken back by clicking. Not yet: visits and co-owners, storage and furniture functions (carpentry), upgrades, pens and breeding, water and fertilizer, selling a home with its deed, the login summary.
 
 A **home** is a private place a character owns: a plot with a house, fields, pens and workshops. It is an [instance](dungeons-and-raids.md#instances) of a map, so a thousand homes take no space in the open world and cost nothing while empty.
 

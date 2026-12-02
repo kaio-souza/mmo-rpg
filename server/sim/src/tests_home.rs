@@ -20,6 +20,10 @@ fn content() -> Arc<Content> {
         "system.crop_planted",
         "system.crop_growing",
         "system.plot_no_seed",
+        "system.furniture_limit",
+        "system.furniture_no_room",
+        "item.chair.name",
+        "item.chair.desc",
         "system.xp",
         "system.level_up",
         "system.points",
@@ -61,6 +65,10 @@ fn content() -> Arc<Content> {
         ),
         ("items/seed.ron".into(), "(kind: Material, max_stack: 20)".into()),
         ("items/grain.ron".into(), "(kind: Material, max_stack: 20)".into()),
+        (
+            "items/chair.ron".into(),
+            "(kind: Material, furniture: Some((sprite: \"chair\")))".into(),
+        ),
         (
             "loot/wheat.ron".into(),
             "(entries: [(item: \"grain\", chance: 1000, qty: (3, 3))])".into(),
@@ -300,4 +308,70 @@ fn a_home_needs_a_bound_deed_and_no_portal_leads_in() {
         .is_err(),
         "a portal into the home"
     );
+}
+
+#[test]
+fn furniture_stands_where_it_was_placed_and_comes_back_to_the_bag() {
+    let c = content();
+    let cat = &c.catalog;
+    let (cottage, _) = cat.zone_by_name("cottage").unwrap();
+    let t0 = 1_000 * u64::from(cat.formulas().progression.day_secs);
+    let p1 = PlayerId::new(1);
+    let mut hero = CharacterSheet::new(CharacterName::try_from("hero").unwrap());
+    hero.backpack = vec![Some(SavedStack {
+        item: "chair".into(),
+        qty: 1,
+    })];
+    let mut k = Zone::new(c.clone(), cottage, 2).unwrap();
+    let mut out = TickOutput::default();
+    let enter = |sheet: CharacterSheet| Command::Enter {
+        player: p1,
+        sheet: Box::new(sheet),
+        pos: Some(TilePos::new(103, 3)),
+    };
+    tick(&mut k, &mut out, &[enter(hero)], t0);
+    tick(&mut k, &mut out, &[Command::UseItem { player: p1, slot: 0 }], t0);
+    let chair = cat.sprite_index("chair");
+    let placed: Vec<EntityState> = k
+        .entity_states()
+        .into_iter()
+        .filter(|e| e.appearance == chair)
+        .collect();
+    assert_eq!(placed.len(), 1, "the chair stands in the home");
+    let s = sheet_of(&k, p1);
+    assert!(s.backpack.iter().flatten().all(|b| b.item != "chair"));
+    assert_eq!(
+        s.home_furniture,
+        vec![SavedFurniture {
+            item: "chair".into(),
+            pos: placed[0].pos,
+        }]
+    );
+    // Gone and back: it is still there, where it was.
+    tick(&mut k, &mut out, &[Command::Leave { player: p1 }], t0);
+    let (_, saved, _) = out.left.pop().unwrap();
+    let mut k = Zone::new(c.clone(), cottage, 3).unwrap();
+    tick(&mut k, &mut out, &[enter(saved)], t0);
+    tick(&mut k, &mut out, &[], t0);
+    let again: Vec<EntityState> = k
+        .entity_states()
+        .into_iter()
+        .filter(|e| e.appearance == chair)
+        .collect();
+    assert_eq!(again.len(), 1);
+    assert_eq!(again[0].pos, placed[0].pos);
+    // Picked up: back in the bag, gone from the sheet.
+    tick(
+        &mut k,
+        &mut out,
+        &[Command::Gather {
+            player: p1,
+            target: again[0].id,
+        }],
+        t0,
+    );
+    let s = sheet_of(&k, p1);
+    assert!(s.home_furniture.is_empty());
+    assert!(s.backpack.iter().flatten().any(|b| b.item == "chair"));
+    assert!(!k.entity_states().iter().any(|e| e.appearance == chair));
 }

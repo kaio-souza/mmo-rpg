@@ -59,6 +59,9 @@ impl Zone {
             if let Some(p) = &e.plot {
                 builder.add(p.clone());
             }
+            if let Some(f) = &e.furniture {
+                builder.add(f.clone());
+            }
             if let Some(g) = e
                 .gear
                 .as_deref()
@@ -116,6 +119,11 @@ impl Zone {
                     .get::<&crate::home::PlotComp>(h)
                     .ok()
                     .map(|p| crate::home::PlotComp::clone(&p));
+                let furniture = self
+                    .world
+                    .get::<&crate::home::FurnitureComp>(h)
+                    .ok()
+                    .map(|f| crate::home::FurnitureComp::clone(&f));
                 Some(crate::replay::EntitySnapshot {
                     body,
                     walk,
@@ -130,6 +138,7 @@ impl Zone {
                     node,
                     companion,
                     plot,
+                    furniture,
                 })
             })
             .collect();
@@ -221,6 +230,9 @@ impl Zone {
             }
             if let Ok(p) = self.world.get::<&crate::home::PlotComp>(handle) {
                 hash_encoded(&mut h, &mut buf, &*p);
+            }
+            if let Ok(f) = self.world.get::<&crate::home::FurnitureComp>(handle) {
+                hash_encoded(&mut h, &mut buf, &*f);
             }
             if let Ok(g) = self.world.get::<&Gear>(handle) {
                 hash_encoded(&mut h, &mut buf, &*g);

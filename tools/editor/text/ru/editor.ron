@@ -1290,4 +1290,6 @@
     "editor.field.stages": "Картинки роста (последняя — спелая)",
     "editor.field.days_per_stage": "Мировых дней на стадию",
     "editor.field.seed": "Семя (сажаемый предмет)",
+    "editor.field.furniture": "Мебель (ставится в доме)",
+    "editor.field.max_furniture": "Наибольшее число мебели",
 }

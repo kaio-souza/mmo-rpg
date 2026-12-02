@@ -1290,4 +1290,6 @@
     "editor.field.stages": "Imágenes de crecimiento (la última madura)",
     "editor.field.days_per_stage": "Días del mundo por etapa",
     "editor.field.seed": "Semilla (objeto plantado)",
+    "editor.field.furniture": "Mueble (se coloca en casa)",
+    "editor.field.max_furniture": "Máximo de muebles",
 }

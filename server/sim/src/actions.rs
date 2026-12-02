@@ -352,6 +352,10 @@ impl Zone {
                 if let Some(home) = cat.home_of_deed(item) {
                     return self.go_home(player, home, out).map_err(|r| (player, r));
                 }
+                // Furniture is placed in the home, not used up.
+                if cat.item(item).is_some_and(|d| d.furniture.is_some()) {
+                    return self.place_furniture(player, item, out).map_err(|r| (player, r));
+                }
                 let Some((def, effect)) = cat.item(item).and_then(|d| Some((d, d.use_effect?))) else {
                     return fail(Refusal::InvalidSlot);
                 };

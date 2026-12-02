@@ -1290,4 +1290,6 @@
     "editor.field.stages": (text: "Growth pictures (the last is ripe)", note: "Label of the content editor (a tool for game designers): one sprite per growth stage of a crop.", max_chars: 80),
     "editor.field.days_per_stage": (text: "World days per stage", note: "Label of the content editor (a tool for game designers): how long a crop stays in each stage.", max_chars: 80),
     "editor.field.seed": (text: "Seed (item planted)", note: "Label of the content editor (a tool for game designers): the item spent to plant a crop.", max_chars: 80),
+    "editor.field.furniture": (text: "Furniture (placed in a home)", note: "Label of the content editor (a tool for game designers): this item is placed on a tile of its owner's home instead of being used.", max_chars: 80),
+    "editor.field.max_furniture": (text: "Most furniture at once", note: "Label of the content editor (a tool for game designers): how many pieces of furniture a home may hold.", max_chars: 80),
 }
