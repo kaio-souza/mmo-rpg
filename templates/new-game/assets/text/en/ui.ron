@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": (text: "Mouse wheel: zoom; over a window or the log, scroll it.", note: "Help window tip.", max_chars: 100),
     "ui.help.tip_drag": (text: "Drag techniques (from their window) and consumables (from the backpack) to the hotbar.", note: "Help window tip.", max_chars: 120),
     "ui.help.tip_markers": (text: "Over heads: ! a quest to take, ? a quest to hand in, $ a shop.", note: "Help window tip.", max_chars: 100),
+    "ui.hint.talk": (text: "Walk up to someone with ! over their head and press {key} to talk.", note: "First-steps hint over the hotbar until the first quest; {key}: the talk key.", max_chars: 90),
     "ui.help.tip_chat": (text: "Everything also has a chat command: /w NAME TEXT, /invite NAME, /trade NAME, /emote NAME.", note: "Help window tip; keep the commands as they are.", max_chars: 120),
     "ui.crafting.ready_only": (text: "Only what I can make now", note: "Crafting window: filter switch.", max_chars: 40),
     "ui.crafting.none_ready": (text: "Nothing here can be made now: gather the materials.", note: "Crafting window: the filter left nothing.", max_chars: 70),

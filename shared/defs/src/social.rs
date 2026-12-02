@@ -138,6 +138,9 @@ pub struct MailRules {
     pub per_attachment: u64,
     /// Stacks and pieces per letter (up to 12).
     pub max_attachments: u8,
+    /// Level needed to send letters (reading is always open); the Mail
+    /// button shows from this level, or with the first letter.
+    pub min_level: u8,
 }
 
 impl Default for MailRules {
@@ -147,6 +150,7 @@ impl Default for MailRules {
             postage: 10,
             per_attachment: 5,
             max_attachments: 6,
+            min_level: 0,
         }
     }
 }
@@ -166,6 +170,8 @@ pub struct MarketRules {
     pub listing_hours: u32,
     /// Listings per character at once.
     pub max_listings: u16,
+    /// Level needed to list and buy; the Market button shows from it.
+    pub min_level: u8,
 }
 
 impl Default for MarketRules {
@@ -176,6 +182,7 @@ impl Default for MarketRules {
             fee_permille: 50,
             listing_hours: 48,
             max_listings: 20,
+            min_level: 0,
         }
     }
 }

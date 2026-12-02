@@ -22,7 +22,7 @@ What players get with every game made with the kit.
 | `1`–`0` | hotbar: techniques and consumables, arranged by dragging |
 | `I` `C` `K` `L` `M` `O` `G` `P` `J` | inventory, sheet, techniques, quests, map, social (friends, guild, relations, bounties), crafting, companions, bestiary |
 | `N` / `H` | mail / market ([social](social.md)) |
-| `X` | rest: sit down or stand up (also a button in the status strip) |
+| `X` | rest: sit down or stand up (the figure sits; on touch, a button in the status strip) |
 | `Enter` | chat |
 | `F1` | help: keys and tips |
 | `F9` / `F10` | mute all sound / options (volume per channel, test sound) |

@@ -477,8 +477,13 @@ impl Frame<'_> {
     /// A one-line text field; returns true when Enter is pressed in it.
     /// `secret` shows dots. Tab moves the focus to `id + 1`.
     pub fn field(&mut self, id: u32, r: Rect, value: &mut String, secret: bool, max_chars: usize) -> bool {
-        if self.input.clicked && r.contains(self.input.mouse) {
-            *self.focus = Some(id);
+        if self.input.clicked {
+            if r.contains(self.input.mouse) {
+                *self.focus = Some(id);
+            } else if *self.focus == Some(id) {
+                // A click elsewhere gives the keyboard back to the game.
+                *self.focus = None;
+            }
         }
         let focused = *self.focus == Some(id);
         let mut entered = false;

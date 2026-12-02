@@ -1344,3 +1344,43 @@ fn the_creator_shows_the_game_figure_and_only_lists_that_change_it() {
     let skins_only = draw(1, None).len();
     assert!(skins_only < all, "{skins_only} < {all}");
 }
+
+#[test]
+fn a_field_that_is_no_longer_drawn_gives_the_keys_back() {
+    let mut u = ui(Locale::EN);
+    let field = Rect::new(10.0, 10.0, 100.0, 20.0);
+    let mut text = String::new();
+    // A click on the field takes the keyboard.
+    let i = Input {
+        mouse: (20.0, 15.0),
+        clicked: true,
+        ..quiet()
+    };
+    let out = u.frame(&i, |f, _| {
+        f.field(7, field, &mut text, false, 20);
+    });
+    assert!(out.typing);
+    // Its window closes: the next frame draws no field, the keys are shortcuts again.
+    u.frame(&quiet(), |_, _| {});
+    let out = u.frame(&quiet(), |_, _| {});
+    assert!(!out.typing, "a closed window must not keep the keyboard");
+}
+
+#[test]
+fn a_click_outside_the_field_gives_the_keys_back() {
+    let mut u = ui(Locale::EN);
+    let field = Rect::new(10.0, 10.0, 100.0, 20.0);
+    let mut text = String::new();
+    let mut draw = |u: &mut Ui, i: &Input| {
+        u.frame(i, |f, _| {
+            f.field(7, field, &mut text, false, 20);
+        })
+    };
+    let at = |p| Input {
+        mouse: p,
+        clicked: true,
+        ..quiet()
+    };
+    assert!(draw(&mut u, &at((20.0, 15.0))).typing);
+    assert!(!draw(&mut u, &at((400.0, 300.0))).typing);
+}

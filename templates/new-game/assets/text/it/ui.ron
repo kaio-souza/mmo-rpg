@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": "Rotella del mouse: zoom; su una finestra o sul registro, scorre la finestra.",
     "ui.help.tip_drag": "Trascina tecniche (dalla loro finestra) e consumabili (dallo zaino) nella barra.",
     "ui.help.tip_markers": "Sopra le teste: ! una missione da accettare, ? una missione da consegnare, $ un negozio.",
+    "ui.hint.talk": "Avvicinati a qualcuno con ! sopra la testa e premi {key} per parlare.",
     "ui.help.tip_chat": "Tutto ha anche un comando in chat: /w NOME TESTO, /invite NOME, /trade NOME, /emote NOME.",
     "ui.crafting.ready_only": "Solo ciò che posso creare ora",
     "ui.crafting.none_ready": "Qui non si può creare nulla ora: raccogli i materiali.",

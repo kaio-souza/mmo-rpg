@@ -1,7 +1,8 @@
 // What players do together: chat channels, friends, group loot, mail,
 // the market, guilds, fame, bounties, mentoring and marriage. Every field
 // has a default; a game may leave this file out. Edited in the editor
-// (Game rules > Social rules).
+// (Game rules > Social rules). Mail opens at level 3 and the market at 5:
+// a new player meets fewer buttons at first.
 (
     chat: (
         global: true,
@@ -13,8 +14,8 @@
     ),
     friends: (max: 50, online_notice: true),
     groups: (loot: FreeForAll, share_kills: true),
-    mail: (on: true, postage: 10, per_attachment: 5, max_attachments: 6),
-    market: (on: true, listing_cost: 10, fee_permille: 50, listing_hours: 48, max_listings: 20),
+    mail: (on: true, postage: 10, per_attachment: 5, max_attachments: 6, min_level: 3),
+    market: (on: true, listing_cost: 10, fee_permille: 50, listing_hours: 48, max_listings: 20, min_level: 5),
     guilds: (on: true, found_cost: 5000, found_level: 5, max_members: 30),
     // Fame: 10 per title, 5 per quest done, 1 per 50 monsters defeated.
     fame: (

@@ -45,7 +45,11 @@ pub struct SocialRulesModel {
     pub postage: u64,
     pub per_attachment: u64,
     pub max_attachments: u8,
+    /// Level to send letters; the Mail button waits for it (or a letter).
+    pub mail_level: u8,
     pub market: bool,
+    /// Level to use the market; its button waits for it.
+    pub market_level: u8,
     pub listing_cost: u64,
     pub fee_permille: u32,
     pub guilds: bool,

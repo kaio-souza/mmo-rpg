@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": "Roda mouse: perbesar; di atas jendela atau catatan, menggulir jendela itu.",
     "ui.help.tip_drag": "Seret teknik (dari jendelanya) dan barang habis pakai (dari ransel) ke bilah.",
     "ui.help.tip_markers": "Di atas kepala: ! tugas untuk diambil, ? tugas untuk diserahkan, $ sebuah toko.",
+    "ui.hint.talk": "Dekati seseorang dengan ! di atas kepalanya dan tekan {key} untuk bicara.",
     "ui.help.tip_chat": "Semuanya juga punya perintah obrolan: /w NAMA TEKS, /invite NAMA, /trade NAMA, /emote NAMA.",
     "ui.crafting.ready_only": "Hanya yang bisa kubuat sekarang",
     "ui.crafting.none_ready": "Tidak ada yang bisa dibuat sekarang: kumpulkan bahannya.",

@@ -53,8 +53,8 @@ sequenceDiagram
     chat: (global: true, global_level: 3, global_cooldown_secs: 10, trade: true, trade_level: 3, trade_cooldown_secs: 20),
     friends: (max: 50, online_notice: true),
     groups: (loot: FreeForAll, share_kills: true),   // FreeForAll | RoundRobin | Leader
-    mail: (on: true, postage: 10, per_attachment: 5, max_attachments: 6),
-    market: (on: true, listing_cost: 10, fee_permille: 50, listing_hours: 48, max_listings: 20),
+    mail: (on: true, postage: 10, per_attachment: 5, max_attachments: 6, min_level: 3),
+    market: (on: true, listing_cost: 10, fee_permille: 50, listing_hours: 48, max_listings: 20, min_level: 5),
     guilds: (on: true, found_cost: 10000, found_level: 10, max_members: 50),
     fame: (per_title: 10, per_quest: 5, counters: [(family: "kills", per: 100, points: 1)]),
     bounties: (on: true, min: 100, fee_permille: 100),
@@ -63,7 +63,7 @@ sequenceDiagram
 )
 ```
 
-Checked on load: `friends.max` 1 to 200, `max_attachments` up to 12, fees up to 1000, a market with hours and listings, guilds of at least 2, fame counters declared in `counters.ron`. A part with `on: false` disappears from the windows and the server refuses it (`error.social_off`).
+Checked on load: `friends.max` 1 to 200, `max_attachments` up to 12, fees up to 1000, a market with hours and listings, guilds of at least 2, fame counters declared in `counters.ron`. A part with `on: false` disappears from the windows and the server refuses it (`error.social_off`). `min_level` (mail, market; 0 by default) is the level to send letters and to list or buy; below it the server answers `error.level_too_low` and the button stays hidden (Mail also shows with the first letter: reading is always open).
 
 ## Where the code is
 

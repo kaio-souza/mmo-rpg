@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": "마우스 휠: 확대/축소. 창이나 기록 위에서는 그 창을 스크롤합니다.",
     "ui.help.tip_drag": "기술(기술 창에서)과 소모품(가방에서)을 단축바로 끌어 놓으세요.",
     "ui.help.tip_markers": "머리 위: ! 받을 퀘스트, ? 전할 퀘스트, $ 상점.",
+    "ui.hint.talk": "머리 위에 ! 가 있는 사람에게 다가가 {key} 키로 대화하세요.",
     "ui.help.tip_chat": "모든 것에는 채팅 명령도 있습니다: /w 이름 내용, /invite 이름, /trade 이름, /emote 이름.",
     "ui.crafting.ready_only": "지금 만들 수 있는 것만",
     "ui.crafting.none_ready": "지금 여기서 만들 수 있는 것이 없습니다. 재료를 모으세요.",

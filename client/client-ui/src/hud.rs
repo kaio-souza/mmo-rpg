@@ -562,6 +562,8 @@ pub struct HudModel {
     pub fallen: bool,
     /// Open dialogue: NPC text and options.
     pub dialogue: Option<(String, Vec<String>)>,
+    /// A first-steps hint over the hotbar (none: nothing to teach now).
+    pub guide: Option<String>,
     /// Phase 5: how to close the dialogue (`Esc: close`).
     pub dialogue_close: String,
     /// Phase 7: the open shop (`None`: none).
@@ -879,6 +881,7 @@ impl HudState {
         self.log(f, m);
         self.system_windows(f);
         self.error_toasts(f);
+        guide(f, m, !self.errors.is_empty());
         if m.shop.is_none() {
             self.shop_mode = ShopMode::Sell;
         }
@@ -1093,20 +1096,36 @@ impl HudState {
         let s = f.theme.sizes.clone();
         let pad = f.px(s.padding);
         let c = f.theme.colors.clone();
-        let n = m.menu.len() as f32;
-        // The same size with four buttons or five, right under the minimap.
-        let slot = menu_slot(f);
-        let w = n * slot + (n - 1.0) * pad / 4.0;
-        let top = if m.minimap.side == 0 {
-            pad
+        // A mouse: a grid as tall as the minimap, at its left. A finger:
+        // one row of large buttons under it.
+        let (cols, rows, slot) = menu_grid(f);
+        let used = m.menu.len().min(cols * rows);
+        let wide = used.min(cols) as f32;
+        let w = wide * slot + (wide - 1.0) * pad / 4.0;
+        let map = if m.minimap.side == 0 { 0.0 } else { f.px(s.minimap) };
+        let (top, x0) = if f.input.touch {
+            (
+                if map > 0.0 { 2.0 * pad + map } else { pad },
+                f.input.screen.0 - w - pad,
+            )
         } else {
-            2.0 * pad + f.px(s.minimap)
+            let gap = if map > 0.0 { pad } else { 0.0 };
+            (pad, f.input.screen.0 - pad - map - gap - w)
         };
-        let x0 = f.input.screen.0 - w - pad;
-        f.place("menu", Rect::new(x0, top, w, slot));
+        let lines = used.div_ceil(cols).max(1) as f32;
+        f.place(
+            "menu",
+            Rect::new(x0, top, w, lines * slot + (lines - 1.0) * pad / 4.0),
+        );
         let mut tip = None;
-        for (i, b) in m.menu.iter().enumerate() {
-            let r = Rect::new(x0 + i as f32 * (slot + pad / 4.0), top, slot, slot);
+        for (i, b) in m.menu.iter().take(used).enumerate() {
+            let (col, row) = ((i % cols) as f32, (i / cols) as f32);
+            let r = Rect::new(
+                x0 + col * (slot + pad / 4.0),
+                top + row * (slot + pad / 4.0),
+                slot,
+                slot,
+            );
             let hover = r.contains(f.input.mouse);
             let open = self.is_open(b.window);
             f.panel(r, hover || open);
@@ -1124,14 +1143,17 @@ impl HudState {
                     f.label_center(Role::Text, s.small, r, c.text, &title);
                 }
             }
+            // The key on a dark tab at the bottom right, clear of the icon.
             if !b.key.is_empty() {
-                f.label(
-                    Role::Numbers,
-                    s.small,
-                    (r.x + pad / 4.0, r.y),
-                    c.highlight,
-                    &b.key,
-                );
+                let size = s.small * 0.85;
+                let kw = f.fonts.measure(Role::Numbers, f.px(size), &b.key);
+                let kh = f.line_height(Role::Numbers, size);
+                let at = (r.x + r.w - kw - pad / 4.0, r.y + r.h - kh);
+                let mut back = c.background;
+                back[3] = 0.75;
+                f.painter
+                    .rect(Rect::new(at.0 - pad / 8.0, at.1, kw + pad / 4.0, kh), back);
+                f.label(Role::Numbers, size, at, c.highlight, &b.key);
             }
             if hover {
                 let title = f.tr(b.window.title_key());
@@ -1401,21 +1423,38 @@ impl HudState {
     }
 }
 
-/// Side of one button of the menu bar: all of them fit the width of the minimap.
-fn menu_slot(f: &Frame<'_>) -> f32 {
-    // A finger needs a button it can hit, wider than the minimap allows.
+/// The smallest button of the menu bar with a mouse, in logical points.
+const MENU_MIN_SLOT: f32 = 24.0;
+
+/// The menu bar as a grid: columns, rows and the side of one button. With
+/// a mouse it stands left of the minimap, as tall as it: as many rows as
+/// fit buttons of at least `MENU_MIN_SLOT` (twelve windows: two columns of
+/// six). A finger gets one row of large buttons under the minimap.
+fn menu_grid(f: &Frame<'_>) -> (usize, usize, f32) {
+    let n = MenuWindow::ALL.len();
     if f.input.touch {
-        return f.px(TOUCH_MENU_SLOT);
+        return (n, 1, f.px(TOUCH_MENU_SLOT));
     }
     let s = &f.theme.sizes;
-    let n = MenuWindow::ALL.len() as f32;
-    (f.px(s.minimap) - (n - 1.0) * f.px(s.padding) / 4.0) / n
+    let gap = s.padding / 4.0;
+    let fit = (((s.minimap + gap) / (MENU_MIN_SLOT + gap)).floor() as usize).clamp(1, n);
+    let cols = n.div_ceil(fit);
+    let rows = n.div_ceil(cols);
+    let slot = (f.px(s.minimap) - (rows as f32 - 1.0) * f.px(gap)) / rows as f32;
+    (cols, rows, slot)
 }
 
-/// Where the right-hand windows start: under the minimap and the menu bar.
+/// Where the right-hand windows start: under the minimap (and, on touch,
+/// the menu bar under it).
 fn right_top(f: &Frame<'_>) -> f32 {
     let pad = f.px(f.theme.sizes.padding);
-    f.px(f.theme.sizes.minimap) + 3.0 * pad + menu_slot(f)
+    let map = f.px(f.theme.sizes.minimap);
+    if f.input.touch {
+        let (_, _, slot) = menu_grid(f);
+        map + 3.0 * pad + slot
+    } else {
+        map + 2.0 * pad
+    }
 }
 
 /// Where the left-hand windows start: just under the status strip.
@@ -1456,8 +1495,9 @@ fn status(f: &mut Frame<'_>, m: &HudModel) {
     // The coins close the strip at the right, always in sight.
     let coins = f.text.t_args("ui.inventory.coins", &[Arg::Str(grouped(m.coins))]);
     let coin_w = coin_tag(f, &coins, (r.x + r.w - pad, ty), lh);
-    // Rest sits between the bars and the coins: sit down, stand up.
-    let rest_w = if m.fallen {
+    // Rest is the X key (the figure sits down); a finger has no keyboard,
+    // so touch keeps a button between the bars and the coins.
+    let rest_w = if m.fallen || !f.input.touch {
         0.0
     } else {
         let label = f.tr(if m.resting { "ui.rest.stand" } else { "ui.rest.sit" });
@@ -1492,10 +1532,16 @@ fn status(f: &mut Frame<'_>, m: &HudModel) {
         let px = f.px(s.small);
         // Numbers that do not fit (XP at high levels) become a percent;
         // the whole of it is on hover.
-        let label = if f.fonts.measure(Role::Numbers, px, &full) <= br.w - pad {
+        let pct = format!("{}%", (v.min(max) * 100).checked_div(max).unwrap_or(0));
+        let short = format!("{name} {pct}");
+        let fits = |f: &mut Frame<'_>, t: &str| f.fonts.measure(Role::Numbers, px, t) <= br.w - pad;
+        // The bar's color names it when even the short label does not fit.
+        let label = if fits(f, &full) {
             full.clone()
+        } else if fits(f, &short) {
+            short
         } else {
-            format!("{name} {}%", (v.min(max) * 100).checked_div(max).unwrap_or(0))
+            pct
         };
         f.label_fit(
             Role::Numbers,
@@ -1866,4 +1912,31 @@ fn hotbar(f: &mut Frame<'_>, m: &HudModel, drag: &mut Option<Drag>) {
     if let Some(lines) = tip {
         overlay::tooltip(f, &lines);
     }
+}
+
+/// The first-steps hint over the hotbar, softly pulsing; it steps aside
+/// while a refusal shows there.
+fn guide(f: &mut Frame<'_>, m: &HudModel, errors: bool) {
+    let Some(text) = &m.guide else { return };
+    if errors {
+        return;
+    }
+    let s = f.theme.sizes.clone();
+    let pad = f.px(s.padding);
+    let lh = f.line_height(Role::Text, s.text);
+    let px = f.px(s.text);
+    let widest = f.px(640.0).min(f.input.screen.0 - 2.0 * pad);
+    let w = f.fonts.measure(Role::Text, px, text).min(widest);
+    let r = Rect::new(
+        (f.input.screen.0 - w) / 2.0 - pad,
+        hotbar_rect(f, 0).y - 2.0 * pad - lh,
+        w + 2.0 * pad,
+        lh + pad,
+    );
+    f.place("guide", r);
+    f.panel(r, true);
+    let wave = ((f.input.now_ms % 2000) as f32 / 2000.0 * std::f32::consts::TAU).sin();
+    let mut color = f.theme.colors.highlight;
+    color[3] = 0.8 + 0.2 * wave;
+    f.label_fit(Role::Text, s.text, (r.x + pad, r.y + pad / 2.0), w, color, text);
 }

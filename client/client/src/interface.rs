@@ -1191,7 +1191,31 @@ pub fn model(
     m.no_recipes = ui_text.t("ui.crafting.none");
     m.weather = state.weather(now_ms);
     m.menu = menu(&m, keys, input.gfx);
+    m.guide = first_steps(state, &m, keys, ui_text);
     m
+}
+
+/// A hint for a newcomer over the hotbar: with no quest yet and someone in
+/// sight who offers one, how to talk to them. Gone with the first quest.
+fn first_steps(
+    state: &WorldState,
+    m: &HudModel,
+    keys: &client_ui::KeyMap,
+    ui: &UiText,
+) -> Option<String> {
+    if !m.quests.is_empty() || m.dialogue.is_some() || m.shop.is_some() {
+        return None;
+    }
+    let offered = state
+        .entities()
+        .any(|e| e.kind == EntityKind::Npc && state.marker(e.id) == Some(QuestMarker::Available));
+    if !offered {
+        return None;
+    }
+    let key = keys
+        .chord_of(client_ui::Action::Interact)
+        .map_or_else(String::new, |c| key_label(&c.key));
+    Some(ui.t_args("ui.hint.talk", &[base::Arg::Str(key)]))
 }
 
 /// The help window: what each key does (with the player's own keys) and tips.
@@ -1282,9 +1306,20 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
     // The companions button shows up with the first tamed monster.
     .filter(|(w, ..)| *w != MenuWindow::Companions || !m.companions.is_empty())
     .filter(|(w, ..)| *w != MenuWindow::Bestiary || !m.bestiary.is_empty())
-    // Mail and market show up when the rules have them.
-    .filter(|(w, ..)| *w != MenuWindow::Mail || m.social.as_ref().is_some_and(|s| s.rules.mail))
-    .filter(|(w, ..)| *w != MenuWindow::Market || m.social.as_ref().is_some_and(|s| s.rules.market))
+    // Mail and market show up when the rules have them, from their level
+    // (a new player meets fewer buttons); a letter shows mail sooner.
+    .filter(|(w, ..)| {
+        *w != MenuWindow::Mail
+            || m.social.as_ref().is_some_and(|s| {
+                s.rules.mail && (m.level >= s.rules.mail_level || s.unread_mail > 0)
+            })
+    })
+    .filter(|(w, ..)| {
+        *w != MenuWindow::Market
+            || m.social
+                .as_ref()
+                .is_some_and(|s| s.rules.market && m.level >= s.rules.market_level)
+    })
     .map(|(window, action, icon, alert)| MenuButton {
         window,
         icon: gfx.icon_uv(Some(icon), "generic_item"),

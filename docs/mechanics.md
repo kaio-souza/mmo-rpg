@@ -8,7 +8,7 @@ What the engine does today, configured by [content](content/README.md), and the 
 - Hit, damage, defense and critical hits from attributes and formulas; line of sight; threat decides a monster's target.
 - Weapon blows cost vigor (without vigor the blow waits twice as long); ranged monsters keep their distance.
 - Techniques with cooldown, vigor or MP cost, damage, healing, revival and timed buffs on the caster.
-- Rest: sitting (button in the status strip, key X) multiplies regeneration out of combat; any order stands up. A title bonus `LastStand(secs)` leaves 1 HP after a fatal blow, once every so many seconds.
+- Rest: sitting (key X; the figure sits, drawn from `<sprite>_rest` when the game has it; a button in the status strip on touch) multiplies regeneration out of combat; any order stands up. A title bonus `LastStand(secs)` leaves 1 HP after a fatal blow, once every so many seconds.
 - Counter-attack: an idle player hit by a monster fights back on their own.
 - Falling and death: a character falls first and can be revived (by a technique or an item); death costs a level and locks the character for a while (both content numbers; none below `newbie_level`).
 - PvP only inside `Pvp` regions; no combat in `Safe` regions.

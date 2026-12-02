@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": "マウスホイール: ズーム。ウィンドウやログの上ならスクロール。",
     "ui.help.tip_drag": "技（その窓から）と消耗品（バッグから）をバーへドラッグ。",
     "ui.help.tip_markers": "頭上の印: ! 受ける依頼、? 届ける依頼、$ 店。",
+    "ui.hint.talk": "頭上に ! がある人に近づき、{key} で話しかけよう。",
     "ui.help.tip_chat": "すべてにチャットコマンドもあります: /w 名前 文、/invite 名前、/trade 名前、/emote 名前。",
     "ui.crafting.ready_only": "今作れるものだけ",
     "ui.crafting.none_ready": "ここで今作れるものはありません。材料を集めてください。",

@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": "Roda do mouse: zoom; sobre uma janela ou o registro, rola a janela.",
     "ui.help.tip_drag": "Arraste técnicas (da janela delas) e consumíveis (da mochila) para a barra.",
     "ui.help.tip_markers": "Sobre as cabeças: ! uma missão para aceitar, ? uma missão para entregar, $ uma loja.",
+    "ui.hint.talk": "Chegue perto de alguém com ! sobre a cabeça e aperte {key} para conversar.",
     "ui.help.tip_chat": "Tudo também tem comando no chat: /w NOME TEXTO, /invite NOME, /trade NOME, /emote NOME.",
     "ui.crafting.ready_only": "Só o que posso fazer agora",
     "ui.crafting.none_ready": "Nada aqui pode ser feito agora: colha os materiais.",

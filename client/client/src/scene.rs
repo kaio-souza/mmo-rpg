@@ -18,7 +18,7 @@
 use crate::graphics::{Graphics, Pose};
 use base::TilePos;
 use client_render::{
-    Camera, ItemDesign, Layer, PointLight, RenderConfig, Rgba, Shape, SightMask, visible_tiles,
+    Camera, ItemDesign, Layer, PointLight, RenderConfig, Rgba, Shape, SightMask, Sprite, visible_tiles,
 };
 use client_state::WorldState;
 use protocol::{EntityKind, TILE_BLOCKS, TILE_FLOOR};
@@ -351,12 +351,22 @@ pub fn build(
                 color: l.rgba(),
             });
         }
+        // Resting: the game's `<sprite>_rest` art when it has one, else the
+        // same figure sitting lower.
+        let resting = Some(e.id) == me && state.stats().is_some_and(|s| s.resting);
+        let sprite_at = |n: &str, t: Rgba, p: Pose| {
+            if !resting {
+                return gfx.sprite_at(n, t, p);
+            }
+            gfx.sprite_at(&format!("{n}_rest"), t, p)
+                .or_else(|| gfx.sprite_at(n, t, p).map(seated))
+        };
         let pose = Pose {
             secs: now_ms / 1000.0 + f64::from(e.id.get() % 97) / 97.0,
             facing: e.direction,
             moving: e.moving(now_ms),
         };
-        let shape = match name.and_then(|n| gfx.sprite_at(n, tint, pose)) {
+        let shape = match name.and_then(|n| sprite_at(n, tint, pose)) {
             Some(s) if shine.is_some() => Shape::Glow(s),
             Some(s) => Shape::Sprite(s),
             None => Shape::Figure(Rgba::new(
@@ -374,7 +384,7 @@ pub fn build(
         for (layer, tone) in layers.iter().skip(1) {
             let t = tone.map_or(Rgba::WHITE, rgba);
             let t = Rgba::new(t.r * shade, t.g * shade, t.b * shade, t.a);
-            if let Some(s) = gfx.sprite_at(layer, t, pose) {
+            if let Some(s) = sprite_at(layer, t, pose) {
                 items.push(ItemDesign {
                     shape: Shape::Sprite(s),
                     tile,
@@ -386,10 +396,7 @@ pub fn build(
         // drawn in order).
         let (weapon, armor, offhand) = e.equipment;
         for v in [armor, offhand, weapon] {
-            if let Some(s) = state
-                .sprite_name(v)
-                .and_then(|n| gfx.sprite_at(n, Rgba::WHITE, pose))
-            {
+            if let Some(s) = state.sprite_name(v).and_then(|n| sprite_at(n, Rgba::WHITE, pose)) {
                 items.push(ItemDesign {
                     shape: Shape::Sprite(s),
                     tile,
@@ -414,6 +421,16 @@ pub fn build(
             layer: Layer::Effect,
         });
     }
+}
+
+/// How much of its height a figure keeps while it sits to rest.
+const SEATED: f32 = 0.78;
+
+/// A figure sitting: shorter, its feet on the same spot.
+fn seated(mut s: Sprite) -> Sprite {
+    s.size.1 *= SEATED;
+    s.anchor.1 *= SEATED;
+    s
 }
 
 #[cfg(test)]

@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": "鼠标滚轮：缩放；在窗口或日志上则滚动该窗口。",
     "ui.help.tip_drag": "把技能（从其窗口）和消耗品（从背包）拖到快捷栏。",
     "ui.help.tip_markers": "头顶标记：! 可接的任务，? 可交的任务，$ 商店。",
+    "ui.hint.talk": "走到头顶有 ! 的人身边，按 {key} 交谈。",
     "ui.help.tip_chat": "一切也都有聊天命令：/w 名字 文本、/invite 名字、/trade 名字、/emote 名字。",
     "ui.crafting.ready_only": "只显示我现在能制作的",
     "ui.crafting.none_ready": "这里现在没有能制作的东西：去收集材料。",

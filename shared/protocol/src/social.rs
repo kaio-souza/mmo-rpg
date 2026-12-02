@@ -167,7 +167,10 @@ pub struct SocialRulesInfo {
     pub postage: u64,
     pub per_attachment: u64,
     pub max_attachments: u8,
+    /// Protocol 38: level to send letters and to use the market.
+    pub mail_level: u8,
     pub market: bool,
+    pub market_level: u8,
     pub listing_cost: u64,
     pub market_fee_permille: u32,
     pub guilds: bool,

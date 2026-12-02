@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": "Rueda del ratón: zoom; sobre una ventana o el registro, la desplaza.",
     "ui.help.tip_drag": "Arrastra técnicas (desde su ventana) y consumibles (desde la mochila) a la barra.",
     "ui.help.tip_markers": "Sobre las cabezas: ! una misión para aceptar, ? una misión para entregar, $ una tienda.",
+    "ui.hint.talk": "Acércate a alguien con ! sobre la cabeza y pulsa {key} para hablar.",
     "ui.help.tip_chat": "Todo tiene también un comando de chat: /w NOMBRE TEXTO, /invite NOMBRE, /trade NOMBRE, /emote NOMBRE.",
     "ui.crafting.ready_only": "Solo lo que puedo fabricar ahora",
     "ui.crafting.none_ready": "Aquí no se puede fabricar nada ahora: recolecta los materiales.",

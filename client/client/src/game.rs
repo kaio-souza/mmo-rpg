@@ -188,7 +188,13 @@ impl App {
         if let Some(pack) = self.state.take_text_pack() {
             self.texts.received(pack, hash);
         }
-        for (msg, window) in self.state.take_system() {
+        // Before the text pack they would stay ids ("#678") in the log.
+        let system = if self.texts.ready() {
+            self.state.take_system()
+        } else {
+            Vec::new()
+        };
+        for (msg, window) in system {
             let text = self.texts.show(&msg);
             // Routine messages share the System color, without a window.
             let kind = if window {

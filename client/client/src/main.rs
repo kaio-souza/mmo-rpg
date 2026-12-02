@@ -833,6 +833,11 @@ impl App {
         if self.typing != out.typing && self.touch_mode {
             web::keyboard(out.typing);
         }
+        // A field takes the keys: their releases will not come here, so a
+        // movement key held now would stay pressed after typing.
+        if out.typing && !self.typing {
+            self.held = [false; 4];
+        }
         self.typing = out.typing;
     }
 
@@ -1093,6 +1098,11 @@ impl ApplicationHandler for App {
                 if self.flow.in_game() {
                     self.input.wheel += lines;
                 }
+            }
+            // Alt+Tab with a key down: its release goes to another window.
+            WindowEvent::Focused(false) => {
+                self.held = [false; 4];
+                self.modifiers = Default::default();
             }
             WindowEvent::ModifiersChanged(m) => self.modifiers = m.state(),
             WindowEvent::Ime(ime) => match ime {

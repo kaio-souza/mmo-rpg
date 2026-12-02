@@ -838,7 +838,9 @@ impl Gateway {
                 postage: r.mail.postage,
                 per_attachment: r.mail.per_attachment,
                 max_attachments: r.mail.max_attachments,
+                mail_level: r.mail.min_level,
                 market: r.market.on,
+                market_level: r.market.min_level,
                 listing_cost: r.market.listing_cost,
                 market_fee_permille: r.market.fee_permille,
                 guilds: r.guilds.on,
@@ -950,6 +952,13 @@ impl Gateway {
                 if !rules.mail.on {
                     return self.reply_error(c, ErrorCode::SocialOff, Vec::new());
                 }
+                if my_level < rules.mail.min_level {
+                    return self.reply_error(
+                        c,
+                        ErrorCode::LevelTooLow,
+                        vec![Arg::Int(i64::from(rules.mail.min_level))],
+                    );
+                }
                 if items.len() > usize::from(rules.mail.max_attachments) {
                     return self.reply_error(c, ErrorCode::ListFull, Vec::new());
                 }
@@ -987,6 +996,13 @@ impl Gateway {
                 if !rules.market.on {
                     return self.reply_error(c, ErrorCode::SocialOff, Vec::new());
                 }
+                if my_level < rules.market.min_level {
+                    return self.reply_error(
+                        c,
+                        ErrorCode::LevelTooLow,
+                        vec![Arg::Int(i64::from(rules.market.min_level))],
+                    );
+                }
                 if price == 0 || qty == 0 {
                     return self.reply_error(c, ErrorCode::InvalidSlot, Vec::new());
                 }
@@ -1003,6 +1019,13 @@ impl Gateway {
             SocialMsg::MarketBuy { listing, price } => {
                 if !rules.market.on {
                     return self.reply_error(c, ErrorCode::SocialOff, Vec::new());
+                }
+                if my_level < rules.market.min_level {
+                    return self.reply_error(
+                        c,
+                        ErrorCode::LevelTooLow,
+                        vec![Arg::Int(i64::from(rules.market.min_level))],
+                    );
                 }
                 self.post(player, me, Vec::new(), price, None, 0, Posting::Buy { listing });
             }

@@ -104,6 +104,11 @@ impl Texts {
         self.bundle = Some((content_hash, bundle));
     }
 
+    /// The pack arrived: texts show as words, not ids.
+    pub fn ready(&self) -> bool {
+        self.bundle.is_some()
+    }
+
     /// Translated text, or the numeric id until the pack arrives.
     pub fn show(&self, r: &TextRef) -> String {
         match &self.bundle {

@@ -140,6 +140,7 @@ impl Ui {
         };
         f.placed.clear();
         f.panels.clear();
+        let focus_before = *f.focus;
         draw(&mut f, &mut hud, &mut screens);
         if input.touch {
             overlay::draw_touch(&mut f);
@@ -150,6 +151,12 @@ impl Ui {
         let (over_ui, actions, ime_area) = (f.over_ui, f.actions, f.ime_area);
         self.placed = f.placed;
         self.panels = f.panels;
+        // A focus whose field was not drawn (its window closed, Tab past the
+        // last field) would keep swallowing every shortcut: drop it. A focus
+        // set this frame gets its field drawn next frame.
+        if ime_area.is_none() && self.focus.is_some() && self.focus == focus_before {
+            self.focus = None;
+        }
         let out = FrameOut {
             over_ui,
             actions,

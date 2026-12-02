@@ -263,6 +263,7 @@
     "ui.help.tip_wheel": "Mausrad: zoomen; über einem Fenster oder dem Protokoll scrollt es.",
     "ui.help.tip_drag": "Zieh Techniken (aus ihrem Fenster) und Verbrauchsgüter (aus dem Rucksack) auf die Leiste.",
     "ui.help.tip_markers": "Über den Köpfen: ! eine Aufgabe zum Annehmen, ? eine Aufgabe zum Abgeben, $ ein Laden.",
+    "ui.hint.talk": "Geh zu jemandem mit ! über dem Kopf und drücke {key}, um zu sprechen.",
     "ui.help.tip_chat": "Alles hat auch einen Chatbefehl: /w NAME TEXT, /invite NAME, /trade NAME, /emote NAME.",
     "ui.crafting.ready_only": "Nur was ich jetzt herstellen kann",
     "ui.crafting.none_ready": "Hier lässt sich jetzt nichts herstellen: Sammle Materialien.",
