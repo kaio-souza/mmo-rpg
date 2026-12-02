@@ -302,6 +302,7 @@ impl Zone {
         crate::portal::run(self, out);
         fight::ai(self, out);
         crate::companion::ai(self, out);
+        crate::home::run(self);
         fight::attacks(self, out);
         crate::status::run(self, out);
         fight::regen(self);

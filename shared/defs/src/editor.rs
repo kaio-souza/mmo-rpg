@@ -159,6 +159,16 @@ pub const KINDS: &[Kind] = &[
         texts: &["dungeon.{id}.name"],
     },
     Kind {
+        name: "home",
+        path: "homes/{id}.ron",
+        texts: &["home.{id}.plot"],
+    },
+    Kind {
+        name: "crop",
+        path: "crops/{id}.ron",
+        texts: &["crop.{id}.name"],
+    },
+    Kind {
         name: "ranking",
         path: "rankings/{id}.ron",
         texts: &["ranking.{id}.name"],
@@ -318,6 +328,8 @@ macro_rules! by_kind {
             "appearance" => Some($f::<AppearanceFile>($($arg),*)),
             "gifts" => Some($f::<crate::gift::GiftsFile>($($arg),*)),
             "status" => Some($f::<crate::statuses::StatusFile>($($arg),*)),
+            "home" => Some($f::<crate::home::HomeFile>($($arg),*)),
+            "crop" => Some($f::<crate::home::CropFile>($($arg),*)),
             "progression_formulas" => Some($f::<ProgressionFormulas>($($arg),*)),
             "combat_formulas" => Some($f::<CombatFormulas>($($arg),*)),
             "economy_formulas" => Some($f::<EconomyFormulas>($($arg),*)),

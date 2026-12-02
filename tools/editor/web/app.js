@@ -287,6 +287,8 @@ const CATS = [
   { id: "special_attribute", kinds: ["special_attribute"] },
   { id: "damage_type", kinds: ["damage_type"] },
   { id: "status", kinds: ["status"] },
+  { id: "home", kinds: ["home"] },
+  { id: "crop", kinds: ["crop"] },
   { id: "ranking", kinds: ["ranking"] },
   { id: "dungeon", kinds: ["dungeon"] },
   { id: "goal", kinds: ["goal"] },
@@ -467,7 +469,7 @@ function railBtn(ic, label, on, onclick, badge) {
 
 // The rail groups the categories by what a designer is working on.
 const SECTIONS = [
-  ["world", ["map", "npc", "monster", "gather_node", "shop", "dungeon"]],
+  ["world", ["map", "npc", "monster", "gather_node", "shop", "dungeon", "home", "crop"]],
   ["items", ["item", "recipe", "loot_table"]],
   ["progress", ["technique", "proficiency", "class", "title", "special_attribute", "damage_type", "status", "ranking"]],
   ["story", ["quest", "dialogue", "emote", "goal"]],

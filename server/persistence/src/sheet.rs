@@ -8,7 +8,7 @@ use crate::RepoError;
 use serde::{Deserialize, Serialize};
 
 /// Version written by this build.
-pub const SHEET_VERSION: u16 = 13;
+pub const SHEET_VERSION: u16 = 14;
 
 /// The current sheet. Name and position live in columns, not here.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -41,6 +41,8 @@ pub struct SavedSheet {
     pub companions: Vec<(String, u64, Option<String>)>,
     /// The companion that follows, by position in `companions` (v11).
     pub summoned: Option<u8>,
+    /// What grows in the home (v14): `(plot, crop id, world day planted)`.
+    pub home_plots: Vec<(u16, String, u64)>,
 }
 
 /// Level 0: never played in phase 4 (starts at level 1).
@@ -240,6 +242,22 @@ struct SheetV12 {
 struct SheetV13 {
     v12: SheetV12,
     look: Vec<(String, String, String)>,
+}
+
+/// Version 14: what grows in the character's home. Frozen.
+#[derive(Serialize, Deserialize)]
+struct SheetV14 {
+    v13: SheetV13,
+    home_plots: Vec<(u16, String, u64)>,
+}
+
+impl From<SheetV14> for SavedSheet {
+    fn from(v: SheetV14) -> Self {
+        SavedSheet {
+            home_plots: v.home_plots,
+            ..SavedSheet::from(v.v13)
+        }
+    }
 }
 
 impl From<SheetV13> for SavedSheet {
@@ -598,7 +616,11 @@ pub(crate) fn encode(sheet: &SavedSheet) -> Result<(u16, Vec<u8>), RepoError> {
         v12,
         look: sheet.look.clone(),
     };
-    postcard::to_stdvec(&v13)
+    let v14 = SheetV14 {
+        v13,
+        home_plots: sheet.home_plots.clone(),
+    };
+    postcard::to_stdvec(&v14)
         .map(|b| (SHEET_VERSION, b))
         .map_err(|e| RepoError::Corrupt(e.to_string()))
 }
@@ -644,6 +666,9 @@ pub(crate) fn decode(version: u16, bytes: &[u8]) -> Result<SavedSheet, RepoError
         13 => postcard::from_bytes::<SheetV13>(bytes)
             .map(SavedSheet::from)
             .map_err(|e| RepoError::Corrupt(format!("sheet v13: {e}"))),
+        14 => postcard::from_bytes::<SheetV14>(bytes)
+            .map(SavedSheet::from)
+            .map_err(|e| RepoError::Corrupt(format!("sheet v14: {e}"))),
         v => Err(RepoError::Corrupt(format!("unknown sheet version {v}"))),
     }
 }
@@ -718,13 +743,19 @@ mod tests {
                 ("bear".into(), 1_700_000_200, None),
             ],
             summoned: Some(1),
+            home_plots: vec![(0, "wheat".into(), 20_000), (3, "carrot".into(), 20_001)],
         };
         let (v, bytes) = encode(&s).unwrap();
-        assert_eq!(v, 13);
+        assert_eq!(v, 14);
         assert_eq!(decode(v, &bytes).unwrap(), s);
+        // The same sheet as v13 wrote it: nothing grows.
+        let v13 = postcard::from_bytes::<SheetV14>(&bytes).unwrap().v13;
+        let old13 = decode(13, &postcard::to_stdvec(&v13).unwrap()).unwrap();
+        assert!(old13.home_plots.is_empty());
+        assert_eq!(old13.look, s.look);
         // The same sheet as v12 wrote it: the look by part from its four
         // fields; other parts (`cape`) are not in v12 and take their first.
-        let v12 = postcard::from_bytes::<SheetV13>(&bytes).unwrap().v12;
+        let v12 = v13.v12;
         let old = decode(12, &postcard::to_stdvec(&v12).unwrap()).unwrap();
         assert_eq!(old.look, s.look[..2].to_vec());
     }

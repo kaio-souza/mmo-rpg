@@ -349,6 +349,23 @@ impl Zone {
                 look: base::Look::default(),
             });
         }
+        if let Ok(p) = self.world.get::<&crate::home::PlotComp>(h) {
+            let home = cat.home_of_zone(self.zone_id())?;
+            let today = crate::home::world_day(cat, self.now_unix);
+            return Some(EntityState {
+                id,
+                kind: EntityKind::Node,
+                pos: b.pos,
+                direction: b.facing,
+                appearance: cat.sprite_index(crate::home::sprite(cat, home, &p, today)),
+                label: EntityLabel::Node(crate::home::label(cat, home, &p)),
+                health: 100,
+                equipment: (0, 0, 0),
+                light: 0,
+                level: 0,
+                look: base::Look::default(),
+            });
+        }
         if let Ok(c) = self.world.get::<&crate::companion::CompanionComp>(h) {
             let def = cat.monster(c.monster)?;
             return Some(EntityState {

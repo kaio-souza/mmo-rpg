@@ -287,6 +287,9 @@ impl Zone {
             .map(|b| b.pos)
             .map_err(|_| Refusal::NothingToGather)?;
         let th = *self.by_id.get(&target).ok_or(Refusal::NothingToGather)?;
+        if self.world.get::<&crate::home::PlotComp>(th).is_ok() {
+            return self.tend(player, target, out);
+        }
         let node_pos = self
             .world
             .get::<&Body>(th)

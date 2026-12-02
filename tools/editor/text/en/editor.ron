@@ -1282,4 +1282,12 @@
     "editor.deleted": (text: "Deleted", note: "Label of the content editor (a tool for game designers). Placeholders in braces are filled by the editor.", max_chars: 200),
     "editor.kind.status": (text: "Statuses", note: "Label of the content editor (a tool for game designers): statuses a blow leaves (poison, stun, slow) and the engine effect behind one.", max_chars: 80),
     "editor.field.effect": (text: "Effect", note: "Label of the content editor (a tool for game designers): statuses a blow leaves (poison, stun, slow) and the engine effect behind one.", max_chars: 80),
+    "editor.kind.home": (text: "Homes", note: "Label of the content editor (a tool for game designers): player homes, a private copy of a zone entered with a deed item.", max_chars: 80),
+    "editor.kind.crop": (text: "Crops", note: "Label of the content editor (a tool for game designers): what grows on the plots of a home, stage by stage.", max_chars: 80),
+    "editor.field.deed": (text: "Deed (item that takes its holder home)", note: "Label of the content editor (a tool for game designers): the item a player uses to go to their home.", max_chars: 80),
+    "editor.field.plots": (text: "Plots (tiles that take seeds)", note: "Label of the content editor (a tool for game designers): tiles of a home where crops are planted.", max_chars: 80),
+    "editor.field.plot_sprite": (text: "Empty plot picture", note: "Label of the content editor (a tool for game designers): the sprite of a plot with nothing planted.", max_chars: 80),
+    "editor.field.stages": (text: "Growth pictures (the last is ripe)", note: "Label of the content editor (a tool for game designers): one sprite per growth stage of a crop.", max_chars: 80),
+    "editor.field.days_per_stage": (text: "World days per stage", note: "Label of the content editor (a tool for game designers): how long a crop stays in each stage.", max_chars: 80),
+    "editor.field.seed": (text: "Seed (item planted)", note: "Label of the content editor (a tool for game designers): the item spent to plant a crop.", max_chars: 80),
 }

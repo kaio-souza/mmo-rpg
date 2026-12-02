@@ -1,0 +1,303 @@
+//! Homes: the deed takes its holder to their own copy; a seed planted on a
+//! plot grows by world days, kept in the sheet, and is harvested ripe.
+
+use crate::*;
+use base::{CharacterName, PlayerId, TilePos};
+use std::sync::Arc;
+
+fn content() -> Arc<Content> {
+    let keys = [
+        "home.cottage.plot",
+        "crop.wheat.name",
+        "item.deed.name",
+        "item.deed.desc",
+        "item.seed.name",
+        "item.seed.desc",
+        "item.grain.name",
+        "item.grain.desc",
+        "proficiency.farming.name",
+        "proficiency.unarmed.name",
+        "system.crop_planted",
+        "system.crop_growing",
+        "system.plot_no_seed",
+        "system.xp",
+        "system.level_up",
+        "system.points",
+        "system.proficiency_up",
+        "loot.coins",
+        "loot.item",
+    ];
+    let text = format!(
+        "{{ {} }}",
+        keys.iter()
+            .map(|k| format!("\"{k}\": \"x\""))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let row = |n: usize| format!("\"{}\"", ".".repeat(n));
+    let map = |w: usize, h: usize| {
+        format!(
+            "(legend: {{ '.': (floor: 1) }}, rows: [{}])",
+            vec![row(w); h].join(",")
+        )
+    };
+    let files: Vec<(String, String)> = vec![
+        ("text/en/a.ron".into(), text),
+        (
+            "zones/field/zone.ron".into(),
+            "(origin: (x: 0, y: 0), view_radius: 20, spawn: (x: 1, y: 1), starting: true)".into(),
+        ),
+        ("zones/field/map.ron".into(), map(10, 5)),
+        (
+            "zones/cottage/zone.ron".into(),
+            "(origin: (x: 100, y: 0), view_radius: 20, spawn: (x: 100, y: 3), \
+             instance: Some((exit: (x: 2, y: 2))))"
+                .into(),
+        ),
+        ("zones/cottage/map.ron".into(), map(6, 4)),
+        (
+            "items/deed.ron".into(),
+            "(kind: Quest, binding: Character)".into(),
+        ),
+        ("items/seed.ron".into(), "(kind: Material, max_stack: 20)".into()),
+        ("items/grain.ron".into(), "(kind: Material, max_stack: 20)".into()),
+        (
+            "loot/wheat.ron".into(),
+            "(entries: [(item: \"grain\", chance: 1000, qty: (3, 3))])".into(),
+        ),
+        ("proficiencies/farming.ron".into(), "(kind: Production)".into()),
+        ("proficiencies/unarmed.ron".into(), "(kind: Weapon)".into()),
+        (
+            "homes/cottage.ron".into(),
+            "(zone: \"cottage\", deed: \"deed\", plot_sprite: \"plot\", \
+             plots: [(x: 101, y: 1), (x: 102, y: 1)])"
+                .into(),
+        ),
+        (
+            "crops/wheat.ron".into(),
+            "(seed: \"seed\", stages: [\"wheat_1\", \"wheat_2\", \"wheat_ripe\"], days_per_stage: 1, \
+             loot: \"wheat\", proficiency: \"farming\", xp: 20)"
+                .into(),
+        ),
+    ];
+    let refs: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    Arc::new(Content::new(defs::from_text(&refs).unwrap().validate().unwrap()))
+}
+
+fn tick(z: &mut Zone, out: &mut TickOutput, commands: &[Command], now_unix: u64) {
+    let input = TickInput {
+        commands,
+        now_unix,
+        load: LoadLevel::N0,
+    };
+    z.tick(&input, out);
+}
+
+fn sheet_of(z: &Zone, p: PlayerId) -> CharacterSheet {
+    z.players().into_iter().find(|(q, _, _)| *q == p).unwrap().1
+}
+
+fn plots(z: &Zone) -> Vec<EntityState> {
+    let mut v: Vec<EntityState> = z
+        .entity_states()
+        .into_iter()
+        .filter(|e| e.kind == EntityKind::Node)
+        .collect();
+    v.sort_by_key(|e| e.pos.x);
+    v
+}
+
+#[test]
+fn the_deed_leads_home_where_a_seed_grows_by_days_and_is_harvested() {
+    let c = content();
+    let cat = &c.catalog;
+    let (field, _) = cat.zone_by_name("field").unwrap();
+    let (cottage, _) = cat.zone_by_name("cottage").unwrap();
+    let day = u64::from(cat.formulas().progression.day_secs);
+    let t0 = 1_000 * day;
+    let p1 = PlayerId::new(1);
+    let mut f = Zone::new(c.clone(), field, 1).unwrap();
+    let mut out = TickOutput::default();
+    let mut hero = CharacterSheet::new(CharacterName::try_from("hero").unwrap());
+    hero.backpack = vec![
+        Some(SavedStack {
+            item: "deed".into(),
+            qty: 1,
+        }),
+        Some(SavedStack {
+            item: "seed".into(),
+            qty: 2,
+        }),
+    ];
+    tick(
+        &mut f,
+        &mut out,
+        &[Command::Enter {
+            player: p1,
+            sheet: Box::new(hero),
+            pos: Some(TilePos::new(4, 1)),
+        }],
+        t0,
+    );
+    // The deed: a hand-off to the cottage, keyed by its owner alone.
+    tick(&mut f, &mut out, &[Command::UseItem { player: p1, slot: 0 }], t0);
+    let (who, to, arrival) = out.handoffs.pop().expect("sent home");
+    assert_eq!((who, to, arrival.party), (p1, cottage, Some(p1)));
+
+    let mut k = Zone::new(c.clone(), cottage, 2).unwrap();
+    let mut kout = TickOutput::default();
+    tick(&mut k, &mut kout, &[Command::Arrive { player: p1, arrival }], t0);
+    tick(&mut k, &mut kout, &[], t0);
+    let ps = plots(&k);
+    assert_eq!(ps.len(), 2, "the plots appear with their owner");
+    let plot_sprite = cat.sprite_index("plot");
+    assert!(ps.iter().all(|p| p.appearance == plot_sprite));
+
+    // Walk next to the first plot and plant: a seed is spent.
+    let first = ps[0].id;
+    tick(
+        &mut k,
+        &mut kout,
+        &[Command::Move {
+            player: p1,
+            destination: TilePos::new(101, 2),
+        }],
+        t0,
+    );
+    for _ in 0..40 {
+        tick(&mut k, &mut kout, &[], t0);
+    }
+    tick(
+        &mut k,
+        &mut kout,
+        &[Command::Gather {
+            player: p1,
+            target: first,
+        }],
+        t0,
+    );
+    let s = sheet_of(&k, p1);
+    assert_eq!(
+        s.home_plots,
+        vec![SavedPlot {
+            plot: 0,
+            crop: "wheat".into(),
+            planted_day: t0 / day,
+        }]
+    );
+    assert!(
+        s.backpack
+            .iter()
+            .flatten()
+            .any(|b| b.item == "seed" && b.qty == 1)
+    );
+    assert_eq!(plots(&k)[0].appearance, cat.sprite_index("wheat_1"));
+
+    // Not ripe yet: nothing harvested, the player hears how long.
+    tick(
+        &mut k,
+        &mut kout,
+        &[Command::Gather {
+            player: p1,
+            target: first,
+        }],
+        t0 + day,
+    );
+    assert!(kout.system.iter().any(|(p, _)| *p == p1));
+    assert!(
+        !sheet_of(&k, p1)
+            .backpack
+            .iter()
+            .flatten()
+            .any(|b| b.item == "grain")
+    );
+
+    // The owner leaves and comes back two days later: it kept growing.
+    tick(&mut k, &mut kout, &[Command::Leave { player: p1 }], t0 + day);
+    let (_, saved, _) = kout.left.pop().unwrap();
+    let mut k = Zone::new(c.clone(), cottage, 3).unwrap();
+    let mut kout = TickOutput::default();
+    tick(
+        &mut k,
+        &mut kout,
+        &[Command::Enter {
+            player: p1,
+            sheet: Box::new(saved),
+            pos: Some(TilePos::new(101, 2)),
+        }],
+        t0 + 2 * day,
+    );
+    for _ in 0..100 {
+        tick(&mut k, &mut kout, &[], t0 + 2 * day);
+    }
+    let ps = plots(&k);
+    assert_eq!(ps[0].appearance, cat.sprite_index("wheat_ripe"));
+    tick(
+        &mut k,
+        &mut kout,
+        &[Command::Gather {
+            player: p1,
+            target: ps[0].id,
+        }],
+        t0 + 2 * day,
+    );
+    let s = sheet_of(&k, p1);
+    assert!(s.home_plots.is_empty(), "harvested: the plot is empty again");
+    assert!(
+        s.backpack
+            .iter()
+            .flatten()
+            .any(|b| b.item == "grain" && b.qty == 3)
+    );
+    assert!(s.progress.proficiencies.iter().any(|(p, _, _)| p == "farming"));
+}
+
+#[test]
+fn a_home_needs_a_bound_deed_and_no_portal_leads_in() {
+    let base = |extra: &str, deed: &str| {
+        let files: Vec<(String, String)> = vec![
+            (
+                "text/en/a.ron".into(),
+                "{ \"home.cottage.plot\": \"x\", \"item.deed.name\": \"x\", \"item.deed.desc\": \"x\" }"
+                    .into(),
+            ),
+            (
+                "zones/field/zone.ron".into(),
+                format!(
+                    "(origin: (x: 0, y: 0), view_radius: 20, spawn: (x: 1, y: 1), starting: true{extra})"
+                ),
+            ),
+            (
+                "zones/field/map.ron".into(),
+                "(legend: { '.': (floor: 1) }, rows: [\"....\", \"....\"])".into(),
+            ),
+            (
+                "zones/cottage/zone.ron".into(),
+                "(origin: (x: 100, y: 0), view_radius: 20, spawn: (x: 100, y: 1), \
+                 instance: Some((exit: (x: 2, y: 1))))"
+                    .into(),
+            ),
+            (
+                "zones/cottage/map.ron".into(),
+                "(legend: { '.': (floor: 1) }, rows: [\"....\", \"....\"])".into(),
+            ),
+            ("items/deed.ron".into(), format!("(kind: Quest{deed})")),
+            (
+                "homes/cottage.ron".into(),
+                "(zone: \"cottage\", deed: \"deed\", plot_sprite: \"plot\")".into(),
+            ),
+        ];
+        let refs: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+        defs::from_text(&refs).unwrap().validate().map(|_| ())
+    };
+    assert!(base("", ", binding: Character").is_ok());
+    assert!(base("", "").is_err(), "a deed that can change hands");
+    assert!(
+        base(
+            ", portals: [(min: (x: 3, y: 0), max: (x: 3, y: 0), to: (x: 101, y: 1))]",
+            ", binding: Character"
+        )
+        .is_err(),
+        "a portal into the home"
+    );
+}

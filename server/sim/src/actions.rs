@@ -348,6 +348,10 @@ impl Zone {
                 let Some(item) = p.data.stack_at(usize::from(*slot)) else {
                     return fail(Refusal::InvalidSlot);
                 };
+                // A deed takes its holder home.
+                if let Some(home) = cat.home_of_deed(item) {
+                    return self.go_home(player, home, out).map_err(|r| (player, r));
+                }
                 let Some((def, effect)) = cat.item(item).and_then(|d| Some((d, d.use_effect?))) else {
                     return fail(Refusal::InvalidSlot);
                 };

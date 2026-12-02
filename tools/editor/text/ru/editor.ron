@@ -1282,4 +1282,12 @@
     "editor.deleted": "Удалено",
     "editor.kind.status": "Состояния",
     "editor.field.effect": "Эффект",
+    "editor.kind.home": "Дома",
+    "editor.kind.crop": "Посевы",
+    "editor.field.deed": "Купчая (предмет, ведущий домой)",
+    "editor.field.plots": "Грядки (клетки для семян)",
+    "editor.field.plot_sprite": "Картинка пустой грядки",
+    "editor.field.stages": "Картинки роста (последняя — спелая)",
+    "editor.field.days_per_stage": "Мировых дней на стадию",
+    "editor.field.seed": "Семя (сажаемый предмет)",
 }

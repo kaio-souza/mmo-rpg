@@ -22,6 +22,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `damage_types/<id>.ron` | a damage type (fire, frost...) that blows carry and targets resist | [damage types](../damage-types.md) |
 | `goals/<id>.ron` | a server goal: one quest the whole server works on (`/goals`) | [characters](characters.md#server-goals) |
 | `dungeons/<id>.ron` | the rules of an instance zone | [world](world.md#dungeons) |
+| `homes/<id>.ron`, `crops/<id>.ron` | a player home entered with a deed, and what grows on its plots | [homes](homes.md) |
 | `appearance/appearance.ron` | the parts and palettes of a character's look | [characters](characters.md#appearance) |
 | `progression/formulas.ron`, `combat/formulas.ron` | level curve, points, death, day length; hit and crit numbers | [characters](characters.md#formulas) |
 | `items/<id>.ron` | an item | [items and economy](items-and-economy.md) |

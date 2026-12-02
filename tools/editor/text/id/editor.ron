@@ -1282,4 +1282,12 @@
     "editor.deleted": "Dihapus",
     "editor.kind.status": "Status",
     "editor.field.effect": "Efek",
+    "editor.kind.home": "Rumah",
+    "editor.kind.crop": "Tanaman",
+    "editor.field.deed": "Akta (item yang membawa pulang)",
+    "editor.field.plots": "Petak (ubin untuk benih)",
+    "editor.field.plot_sprite": "Gambar petak kosong",
+    "editor.field.stages": "Gambar pertumbuhan (terakhir matang)",
+    "editor.field.days_per_stage": "Hari dunia per tahap",
+    "editor.field.seed": "Benih (item yang ditanam)",
 }

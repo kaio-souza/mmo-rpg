@@ -74,6 +74,9 @@ pub struct Catalog {
     pub(crate) damage_types: BTreeMap<String, String>,
     /// `statuses/`: what blows leave, by name.
     pub(crate) statuses: BTreeMap<String, String>,
+    /// `homes/` and `crops/`: player homes and what grows in them.
+    pub(crate) homes: BTreeMap<String, String>,
+    pub(crate) crops: BTreeMap<String, String>,
     /// `counters.ron` and the three formula files.
     pub(crate) counters: Option<String>,
     pub(crate) progression_formulas: Option<String>,
@@ -146,6 +149,9 @@ pub struct ValidatedCatalog {
     /// Damage types, sorted by id.
     damage_types: Vec<crate::DamageTypeDef>,
     statuses: Vec<crate::StatusDef>,
+    /// Homes and crops, sorted by id.
+    homes: Vec<crate::HomeDef>,
+    crops: Vec<crate::CropDef>,
     /// Sprite names used by NPCs, monsters and equipment, sorted; entity
     /// `appearance` and equipment visuals are the position + 1 (0: none).
     sprites: Vec<String>,
@@ -937,6 +943,171 @@ impl Catalog {
             }
             out
         };
+        // Homes and crops: a home is an instance zone entered only with
+        // its deed, so one copy holds its owner and nobody else.
+        let homes = {
+            let mut out: Vec<crate::HomeDef> = Vec::new();
+            for (id, text) in &self.homes {
+                let path = format!("homes/{id}.ron");
+                let mut err = |m: String| {
+                    problems.push(ContentProblem::File {
+                        path: path.clone(),
+                        message: m,
+                    })
+                };
+                let f = match crate::home::parse_home(id, text) {
+                    Ok(f) => f,
+                    Err(m) => {
+                        err(m);
+                        continue;
+                    }
+                };
+                let Some(zi) = zones.iter().position(|z| z.name == f.zone) else {
+                    err(format!("zone `{}` not found", f.zone));
+                    continue;
+                };
+                let zone_def = zones.get(zi);
+                if zone_def.is_some_and(|z| z.instance.is_none()) {
+                    err(format!("zone `{}` is not an instance", f.zone));
+                }
+                if dungeons.iter().any(|d| d.zone.index() == zi) {
+                    err(format!("zone `{}` is a dungeon", f.zone));
+                }
+                if out.iter().any(|h| h.zone.index() == zi) {
+                    err(format!("zone `{}` already has a home", f.zone));
+                }
+                for pos in &f.plots {
+                    let ok = zone_def
+                        .and_then(|z| z.tile_at(*pos))
+                        .is_some_and(|t| !t.blocks_movement);
+                    if !ok {
+                        err(format!(
+                            "plot ({}, {}): not walkable ground of `{}`",
+                            pos.x, pos.y, f.zone
+                        ));
+                    }
+                }
+                let deed = match item_ids.get(&f.deed) {
+                    Some(&d) => {
+                        if items
+                            .get(d.index())
+                            .is_some_and(|i| i.binding != crate::Binding::Character)
+                        {
+                            err(format!("deed `{}` must have `binding: Character`", f.deed));
+                        }
+                        d
+                    }
+                    None => {
+                        err(format!("item `{}` not found", f.deed));
+                        continue;
+                    }
+                };
+                if out.iter().any(|h| h.deed == deed) {
+                    err(format!("deed `{}` already opens a home", f.deed));
+                }
+                if f.plot_sprite.is_empty() {
+                    err("plot_sprite: a sprite name".into());
+                }
+                let Some(plot_name) = keys.id(&crate::home_plot_key(id)) else {
+                    err(format!("text `{}` missing", crate::home_plot_key(id)));
+                    continue;
+                };
+                out.push(crate::HomeDef {
+                    id: id.clone(),
+                    plot_name,
+                    zone: base::ZoneId::new(u32::try_from(zi).unwrap_or(u32::MAX)),
+                    deed,
+                    plots: f.plots,
+                    plot_sprite: f.plot_sprite,
+                });
+            }
+            out
+        };
+        // Nothing but the deed leads into a home.
+        for h in &homes {
+            let Some(hz) = zones.get(h.zone.index()) else {
+                continue;
+            };
+            for z in &zones {
+                for p in &z.portals {
+                    if hz.tile_at(p.to).is_some() {
+                        problems.push(ContentProblem::Zone {
+                            zone: z.name.clone(),
+                            message: format!(
+                                "a portal leads into the home zone `{}`: only its deed does",
+                                hz.name
+                            ),
+                        });
+                    }
+                }
+            }
+            for d in &dialogues {
+                let effects = d.nodes.iter().flat_map(|n| &n.options).flat_map(|o| &o.effects);
+                for e in effects {
+                    if let crate::Effect::Teleport(to) = e
+                        && hz.tile_at(*to).is_some()
+                    {
+                        problems.push(ContentProblem::File {
+                            path: format!("npcs/dialogues/{}.ron", d.id),
+                            message: format!(
+                                "Teleport into the home zone `{}`: only its deed leads there",
+                                hz.name
+                            ),
+                        });
+                    }
+                }
+            }
+        }
+        let crops = {
+            let mut out: Vec<crate::CropDef> = Vec::new();
+            for (id, text) in &self.crops {
+                let path = format!("crops/{id}.ron");
+                let mut err = |m: String| {
+                    problems.push(ContentProblem::File {
+                        path: path.clone(),
+                        message: m,
+                    })
+                };
+                let f = match crate::home::parse_crop(id, text) {
+                    Ok(f) => f,
+                    Err(m) => {
+                        err(m);
+                        continue;
+                    }
+                };
+                let Some(&seed) = item_ids.get(&f.seed) else {
+                    err(format!("item `{}` not found", f.seed));
+                    continue;
+                };
+                if out.iter().any(|c| c.seed == seed) {
+                    err(format!("seed `{}` already grows another crop", f.seed));
+                }
+                let Some(&loot) = table_ids.get(&f.loot) else {
+                    err(format!("loot table `{}` not found", f.loot));
+                    continue;
+                };
+                let Some(&proficiency) = prof_ids.get(&f.proficiency) else {
+                    err(format!("proficiency `{}` not found", f.proficiency));
+                    continue;
+                };
+                let Some(name) = keys.id(&crate::crop_name_key(id)) else {
+                    err(format!("text `{}` missing", crate::crop_name_key(id)));
+                    continue;
+                };
+                out.push(crate::CropDef {
+                    id: id.clone(),
+                    name,
+                    seed,
+                    stages: f.stages,
+                    days_per_stage: f.days_per_stage,
+                    loot,
+                    proficiency,
+                    min_points: f.min_points,
+                    xp: f.xp,
+                });
+            }
+            out
+        };
         let rankings = {
             let p = &mut problems;
             let (monsters, quests, dungeon_files) = (&self.monsters, &self.quests, &self.dungeons);
@@ -1071,6 +1242,16 @@ impl Catalog {
             .chain(visuals.map(|v| ("items/".to_owned(), v)))
             .chain(nodes.iter().map(|n| (format!("nodes/{}.ron", n.id), &n.sprite)))
             .chain(
+                homes
+                    .iter()
+                    .map(|h| (format!("homes/{}.ron", h.id), &h.plot_sprite)),
+            )
+            .chain(
+                crops
+                    .iter()
+                    .flat_map(|c| c.stages.iter().map(move |s| (format!("crops/{}.ron", c.id), s))),
+            )
+            .chain(
                 appearance
                     .parts
                     .iter()
@@ -1181,6 +1362,8 @@ impl Catalog {
             gifts,
             damage_types,
             statuses,
+            homes,
+            crops,
             sprites: sprites.into_iter().collect(),
             icons: icons.into_iter().collect(),
             hash: hash.finish(),
@@ -2113,6 +2296,35 @@ impl ValidatedCatalog {
     /// Server goals, sorted by id.
     pub fn goals(&self) -> &[crate::GoalDef] {
         &self.goals
+    }
+
+    /// Player homes, sorted by id.
+    pub fn homes(&self) -> &[crate::HomeDef] {
+        &self.homes
+    }
+
+    /// The home whose copies run `zone`, if any.
+    pub fn home_of_zone(&self, zone: ZoneId) -> Option<&crate::HomeDef> {
+        self.homes.iter().find(|h| h.zone == zone)
+    }
+
+    /// The home `deed` takes its holder to, if it is a deed.
+    pub fn home_of_deed(&self, deed: ItemId) -> Option<&crate::HomeDef> {
+        self.homes.iter().find(|h| h.deed == deed)
+    }
+
+    /// Crops, sorted by id.
+    pub fn crops(&self) -> &[crate::CropDef] {
+        &self.crops
+    }
+
+    pub fn crop_by_name(&self, id: &str) -> Option<&crate::CropDef> {
+        self.crops.iter().find(|c| c.id == id)
+    }
+
+    /// The crop `seed` grows into, if it is a seed.
+    pub fn crop_of_seed(&self, seed: ItemId) -> Option<&crate::CropDef> {
+        self.crops.iter().find(|c| c.seed == seed)
     }
 
     /// Statuses by name, sorted by id.

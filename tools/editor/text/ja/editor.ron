@@ -1282,4 +1282,12 @@
     "editor.deleted": "削除しました",
     "editor.kind.status": "状態異常",
     "editor.field.effect": "効果",
+    "editor.kind.home": "家",
+    "editor.kind.crop": "作物",
+    "editor.field.deed": "権利書（家へ戻るアイテム）",
+    "editor.field.plots": "畑（種をまけるマス）",
+    "editor.field.plot_sprite": "空いた畑の画像",
+    "editor.field.stages": "成長の画像（最後が収穫期）",
+    "editor.field.days_per_stage": "段階ごとの世界日数",
+    "editor.field.seed": "種（植えるアイテム）",
 }

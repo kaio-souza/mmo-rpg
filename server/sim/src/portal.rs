@@ -67,6 +67,18 @@ pub(crate) fn evict(z: &mut Zone, to: TilePos, out: &mut TickOutput) {
 /// Sends `player` to `to`: a jump in this zone, or a hand-off to the zone
 /// whose map holds it. A tile in no zone does nothing (content checks it).
 pub(crate) fn teleport(z: &mut Zone, player: PlayerId, to: TilePos, out: &mut TickOutput) {
+    teleport_as(z, player, to, None, out);
+}
+
+/// [`teleport`], with the party the gateway keys an instance copy by:
+/// `None` is the player's group (its leader); a home names its owner.
+pub(crate) fn teleport_as(
+    z: &mut Zone,
+    player: PlayerId,
+    to: TilePos,
+    party: Option<PlayerId>,
+    out: &mut TickOutput,
+) {
     let content = z.content.clone();
     let cat = &content.catalog;
     let Some(&h) = z.by_player.get(&player) else {
@@ -115,10 +127,11 @@ pub(crate) fn teleport(z: &mut Zone, player: PlayerId, to: TilePos, out: &mut Ti
     }
     let (vigor, mp) = z.world.get::<&Fighter>(h).map_or((0, 0), |f| (f.vigor, f.mp));
     let facing = z.world.get::<&Body>(h).map_or(base::Direction::S, |b| b.facing);
-    let party = z
-        .party_members(player)
-        .and_then(|m| m.first().copied())
-        .unwrap_or(player);
+    let party = party.unwrap_or_else(|| {
+        z.party_members(player)
+            .and_then(|m| m.first().copied())
+            .unwrap_or(player)
+    });
     let Some((sheet, from, entity)) = z.take_player(player) else {
         return;
     };

@@ -1282,4 +1282,12 @@
     "editor.deleted": "Eliminato",
     "editor.kind.status": "Stati",
     "editor.field.effect": "Effetto",
+    "editor.kind.home": "Case",
+    "editor.kind.crop": "Coltivazioni",
+    "editor.field.deed": "Atto (oggetto che porta a casa)",
+    "editor.field.plots": "Aiuole (caselle per i semi)",
+    "editor.field.plot_sprite": "Immagine dell'aiuola vuota",
+    "editor.field.stages": "Immagini di crescita (l'ultima è matura)",
+    "editor.field.days_per_stage": "Giorni del mondo per fase",
+    "editor.field.seed": "Seme (oggetto piantato)",
 }

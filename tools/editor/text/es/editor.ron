@@ -1282,4 +1282,12 @@
     "editor.deleted": "Borrado",
     "editor.kind.status": "Estados",
     "editor.field.effect": "Efecto",
+    "editor.kind.home": "Casas",
+    "editor.kind.crop": "Cultivos",
+    "editor.field.deed": "Escritura (objeto que lleva a casa)",
+    "editor.field.plots": "Parcelas (casillas que aceptan semillas)",
+    "editor.field.plot_sprite": "Imagen de parcela vacía",
+    "editor.field.stages": "Imágenes de crecimiento (la última madura)",
+    "editor.field.days_per_stage": "Días del mundo por etapa",
+    "editor.field.seed": "Semilla (objeto plantado)",
 }

@@ -50,6 +50,7 @@ What the engine does today, configured by [content](content/README.md), and the 
 
 **Social**
 - Local chat and whispers, reports, mute; emotes with an image.
+- Homes: a deed takes its holder to their own copy of a home zone; plots grow crops by world days (never dying) and are harvested for loot and a proficiency ([homes](content/homes.md)).
 - Taming: monsters with a `tame` block (requirements the game chooses, weakened, a chance) become companions that follow, fight beside their owner and rest when they fall; window P calls, sends back and releases them.
 - Companions get a name from their owner (window P). A bestiary (window J, scrolls) lists every monster defeated or tamed, with its HP, whether it attacks first, its drops and whether it can be tamed.
 - Groups of up to 6 sharing XP by contribution, with a loot rule the leader picks (free for all, in turns, leader) and kills that count for every member's quests; direct trade with confirmations on both sides, saved atomically.

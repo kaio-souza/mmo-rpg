@@ -39,6 +39,17 @@ pub struct CharacterSheet {
     pub companions: Vec<SavedCompanion>,
     /// The companion following the character, by position in `companions`.
     pub summoned: Option<u8>,
+    /// What grows in the character's home (sheet v14), by plot.
+    pub home_plots: Vec<SavedPlot>,
+}
+
+/// A planted plot of the character's home: crop id and the world day it
+/// was planted (its stage is counted from there).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedPlot {
+    pub plot: u16,
+    pub crop: String,
+    pub planted_day: u64,
 }
 
 /// A tamed monster kept by a character, by monster id.
@@ -150,6 +161,7 @@ impl CharacterSheet {
             shop_sales: Vec::new(),
             companions: Vec::new(),
             summoned: None,
+            home_plots: Vec::new(),
         }
     }
 }

@@ -44,6 +44,9 @@ pub struct EntitySnapshot {
     /// A player's companion.
     #[serde(default)]
     pub(crate) companion: Option<crate::companion::CompanionComp>,
+    /// A plot of a home.
+    #[serde(default)]
+    pub(crate) plot: Option<crate::home::PlotComp>,
 }
 
 /// Complete zone state, entities sorted by id.

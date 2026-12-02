@@ -1282,4 +1282,12 @@
     "editor.deleted": "삭제됨",
     "editor.kind.status": "상태 이상",
     "editor.field.effect": "효과",
+    "editor.kind.home": "집",
+    "editor.kind.crop": "작물",
+    "editor.field.deed": "증서 (집으로 가는 아이템)",
+    "editor.field.plots": "밭 (씨앗을 심는 칸)",
+    "editor.field.plot_sprite": "빈 밭 그림",
+    "editor.field.stages": "성장 그림 (마지막이 수확기)",
+    "editor.field.days_per_stage": "단계당 세계 일수",
+    "editor.field.seed": "씨앗 (심는 아이템)",
 }

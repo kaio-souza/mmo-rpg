@@ -1282,4 +1282,12 @@
     "editor.deleted": "Apagado",
     "editor.kind.status": "Status",
     "editor.field.effect": "Efeito",
+    "editor.kind.home": "Casas",
+    "editor.kind.crop": "Plantações",
+    "editor.field.deed": "Escritura (item que leva para casa)",
+    "editor.field.plots": "Canteiros (tiles que aceitam sementes)",
+    "editor.field.plot_sprite": "Imagem do canteiro vazio",
+    "editor.field.stages": "Imagens do crescimento (a última é madura)",
+    "editor.field.days_per_stage": "Dias do mundo por estágio",
+    "editor.field.seed": "Semente (item plantado)",
 }

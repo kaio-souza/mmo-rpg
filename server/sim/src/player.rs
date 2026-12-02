@@ -78,6 +78,9 @@ pub(crate) struct PlayerData {
     pub companions: Vec<crate::types::SavedCompanion>,
     /// The one that follows, by position in `companions`.
     pub summoned: Option<u8>,
+    /// What grows in the home, by plot, sorted (kept as saved: a crop gone
+    /// from the content stays planted and shows an empty plot).
+    pub home_plots: Vec<crate::types::SavedPlot>,
 }
 
 /// Why a change cannot be done.
@@ -155,6 +158,12 @@ impl PlayerData {
             summoned: sheet
                 .summoned
                 .filter(|i| usize::from(*i) < sheet.companions.len()),
+            home_plots: {
+                let mut h = sheet.home_plots.clone();
+                h.sort_by_key(|s| s.plot);
+                h.dedup_by_key(|s| s.plot);
+                h
+            },
         }
     }
 
@@ -202,6 +211,7 @@ impl PlayerData {
         sheet.shop_sales = self.shop_sales.clone();
         sheet.companions = self.companions.clone();
         sheet.summoned = self.summoned;
+        sheet.home_plots = self.home_plots.clone();
         sheet.recipes = self
             .recipes
             .iter()

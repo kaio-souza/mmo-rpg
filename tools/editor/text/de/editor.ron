@@ -1282,4 +1282,12 @@
     "editor.deleted": "Gelöscht",
     "editor.kind.status": "Zustände",
     "editor.field.effect": "Wirkung",
+    "editor.kind.home": "Häuser",
+    "editor.kind.crop": "Feldfrüchte",
+    "editor.field.deed": "Urkunde (Gegenstand, der nach Hause bringt)",
+    "editor.field.plots": "Beete (Felder für Samen)",
+    "editor.field.plot_sprite": "Bild des leeren Beets",
+    "editor.field.stages": "Wachstumsbilder (das letzte ist reif)",
+    "editor.field.days_per_stage": "Welttage pro Stufe",
+    "editor.field.seed": "Samen (gepflanzter Gegenstand)",
 }

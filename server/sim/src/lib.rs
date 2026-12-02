@@ -18,6 +18,7 @@ mod fight;
 mod gear;
 mod goal;
 mod growth;
+mod home;
 mod interest;
 mod movement;
 mod player;
@@ -41,6 +42,8 @@ mod tests_escrow;
 #[cfg(test)]
 mod tests_fight;
 #[cfg(test)]
+mod tests_home;
+#[cfg(test)]
 mod tests_pace;
 #[cfg(test)]
 mod tests_seam;
@@ -58,8 +61,8 @@ pub use types::{
     BestiaryView, CharacterSheet, ClearOut, CoinFlow, CombatOut, Command, CompanionView, DeliveredOut,
     DialogueOut, EntityKind, EntityLabel, EntityState, EquipSlot, EscrowOut, EscrowParcel, InstanceView,
     InventoryView, InviteKind, InviteOut, ItemPlace, LoadLevel, ObjectiveView, PartyView, QuestMarker,
-    QuestView, Refusal, SavedCompanion, SavedItem, SavedPower, SavedProgress, SavedQuest, SavedStack,
-    ShopLineView, ShopView, StatsView, TickInput, TickOutput, TradeView, View,
+    QuestView, Refusal, SavedCompanion, SavedItem, SavedPlot, SavedPower, SavedProgress, SavedQuest,
+    SavedStack, ShopLineView, ShopView, StatsView, TickInput, TickOutput, TradeView, View,
 };
 pub use zone::{
     BLOCKED_GIVE_UP_TICKS, MAX_MOVE_DISTANCE, PATH_MAX_NODES, STEP_TICKS, TALK_RADIUS, Zone, ZoneError,

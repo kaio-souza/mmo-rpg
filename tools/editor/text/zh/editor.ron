@@ -1282,4 +1282,12 @@
     "editor.deleted": "已删除",
     "editor.kind.status": "状态",
     "editor.field.effect": "效果",
+    "editor.kind.home": "住宅",
+    "editor.kind.crop": "作物",
+    "editor.field.deed": "地契（回家的物品）",
+    "editor.field.plots": "田地（可播种的格子）",
+    "editor.field.plot_sprite": "空田图片",
+    "editor.field.stages": "生长图片（最后一张为成熟）",
+    "editor.field.days_per_stage": "每阶段世界天数",
+    "editor.field.seed": "种子（种下的物品）",
 }
