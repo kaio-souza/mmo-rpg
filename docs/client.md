@@ -25,7 +25,7 @@ What players get with every game made with the kit.
 | `X` | rest: sit down or stand up (the figure sits; on touch, a button in the status strip) |
 | `Enter` | chat |
 | `F1` | help: keys and tips |
-| `F9` / `F10` | mute all sound / options (volume per channel, test sound) |
+| `F9` / `F10` | mute all sound / options (volume per channel, test sound, interface size, log out to the character selection, quit) |
 | `Alt` | show names |
 | `F12` | screenshot, saved as PNG in the user folder's `screenshots/` |
 

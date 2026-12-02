@@ -351,6 +351,8 @@
     "ui.options.scale": (text: "Interface size", note: "Options window row: size of the interface, in percent.", max_chars: 24),
     "ui.options.stick_on": (text: "Thumb stick: on", note: "Options window button: the on-screen thumb stick is shown; pressing hides it.", max_chars: 30),
     "ui.options.stick_off": (text: "Thumb stick: off", note: "Options window button: the on-screen thumb stick is hidden; pressing shows it.", max_chars: 30),
+    "ui.options.logout": (text: "Log out", note: "Options window button: leaves the world and goes back to the character selection.", max_chars: 20),
+    "ui.options.quit": (text: "Quit game", note: "Options window button: closes the game.", max_chars: 20),
     "ui.options.no_sound": (text: "No sound device found: the game is silent.", note: "Options window: shown when the computer has no sound server.", max_chars: 60),
     "ui.help.open_options": (text: "Options (sound)", note: "Help window: key action.", max_chars: 30),
     "ui.help.toggle_mute": (text: "Mute or unmute", note: "Help window: key action.", max_chars: 30),

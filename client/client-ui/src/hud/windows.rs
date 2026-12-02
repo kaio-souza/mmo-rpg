@@ -1412,7 +1412,7 @@ pub(super) fn options(f: &mut Frame<'_>, m: &HudModel) -> bool {
     let w = f.px(380.0).min(f.input.screen.0 - 2.0 * pad);
     let title_h = f.line_height(Role::Title, s.title);
     let notice = usize::from(!m.sound.live);
-    let rows = 1 + m.sound.volumes.len() + 1 + notice + 3;
+    let rows = 1 + m.sound.volumes.len() + 1 + notice + 4;
     let h = title_h + rows as f32 * row + 4.0 * pad;
     let top = under_status(f) + f.px(40.0);
     let r = Rect::new((f.input.screen.0 - w) / 2.0, top, w, h);
@@ -1496,6 +1496,16 @@ pub(super) fn options(f: &mut Frame<'_>, m: &HudModel) -> bool {
     });
     if f.button(Rect::new(x, y, inner, lh), &stick) {
         f.actions.push(UiAction::ToggleStick);
+    }
+    y += row;
+    // Leaving: back to the character selection, or close the game.
+    let logout = f.tr("ui.options.logout");
+    if f.button(Rect::new(x, y, half, lh), &logout) {
+        f.actions.push(UiAction::Logout);
+    }
+    let quit = f.tr("ui.options.quit");
+    if f.button(Rect::new(x + half + pad, y, half, lh), &quit) {
+        f.actions.push(UiAction::Quit);
     }
     closed
 }

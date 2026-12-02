@@ -682,6 +682,10 @@ impl App {
             A::SendChat(text) => self.chat(&text),
             A::Social(act) => self.social_act(act),
             A::Quit => event_loop.exit(),
+            A::Logout => {
+                self.ui.hud.toggle_options();
+                self.flow.log_out();
+            }
             _ => {}
         }
     }

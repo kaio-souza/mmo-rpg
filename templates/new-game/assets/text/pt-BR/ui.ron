@@ -351,6 +351,8 @@
     "ui.options.scale": "Tamanho da interface",
     "ui.options.stick_on": "Analógico: ligado",
     "ui.options.stick_off": "Analógico: desligado",
+    "ui.options.logout": "Sair do personagem",
+    "ui.options.quit": "Fechar o jogo",
     "ui.options.no_sound": "Nenhum dispositivo de som: o jogo está mudo.",
     "ui.help.open_options": "Opções (som)",
     "ui.help.toggle_mute": "Mudo ligado ou desligado",

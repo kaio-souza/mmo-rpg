@@ -350,6 +350,8 @@
     "ui.options.scale": "Ukuran antarmuka",
     "ui.options.stick_on": "Stik: nyala",
     "ui.options.stick_off": "Stik: mati",
+    "ui.options.logout": "Keluar karakter",
+    "ui.options.quit": "Tutup game",
     "ui.options.no_sound": "Tidak ada perangkat suara: permainan tanpa suara.",
     "ui.help.open_options": "Opsi (suara)",
     "ui.help.toggle_mute": "Bisukan atau nyalakan",

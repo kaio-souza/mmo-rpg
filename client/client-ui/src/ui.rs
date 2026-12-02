@@ -160,6 +160,7 @@ pub enum UiAction {
     Emote(base::EmoteId),
     /// Dialogue option, by index in the list shown.
     ChooseOption(u16),
+    /// Closes the game (Options window).
     Quit,
     /// Options window: one 10% step of a volume.
     SoundStep {
@@ -180,6 +181,8 @@ pub enum UiAction {
     },
     /// Options window: the floating stick on or off.
     ToggleStick,
+    /// Leaves the world for the character selection (Options window).
+    Logout,
 }
 
 /// What the social, mail and market windows ask for. The server checks

@@ -351,6 +351,8 @@
     "ui.options.scale": "인터페이스 크기",
     "ui.options.stick_on": "스틱: 켜짐",
     "ui.options.stick_off": "스틱: 꺼짐",
+    "ui.options.logout": "로그아웃",
+    "ui.options.quit": "게임 종료",
     "ui.options.no_sound": "음향 장치가 없습니다: 게임이 무음입니다.",
     "ui.help.open_options": "옵션(소리)",
     "ui.help.toggle_mute": "음소거 켜기/끄기",

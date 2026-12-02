@@ -350,6 +350,8 @@
     "ui.options.scale": "Tamaño de la interfaz",
     "ui.options.stick_on": "Joystick: activado",
     "ui.options.stick_off": "Joystick: desactivado",
+    "ui.options.logout": "Cerrar sesión",
+    "ui.options.quit": "Salir del juego",
     "ui.options.no_sound": "No hay dispositivo de sonido: el juego está en silencio.",
     "ui.help.open_options": "Opciones (sonido)",
     "ui.help.toggle_mute": "Silenciar o activar",

@@ -351,6 +351,8 @@
     "ui.options.scale": "界面大小",
     "ui.options.stick_on": "摇杆：开",
     "ui.options.stick_off": "摇杆：关",
+    "ui.options.logout": "登出",
+    "ui.options.quit": "退出游戏",
     "ui.options.no_sound": "未找到音频设备：游戏无声。",
     "ui.help.open_options": "选项（声音）",
     "ui.help.toggle_mute": "静音/取消静音",

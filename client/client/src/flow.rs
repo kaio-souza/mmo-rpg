@@ -472,6 +472,12 @@ impl Flow {
         self.stage = stage;
     }
 
+    /// Leaves the world: like leaving the queue, a new connection
+    /// resumes the session and shows the selection again.
+    pub fn log_out(&mut self) {
+        self.cancel_queue();
+    }
+
     /// Leaves the queue: a new connection resumes the session and shows
     /// the selection again.
     pub fn cancel_queue(&mut self) {

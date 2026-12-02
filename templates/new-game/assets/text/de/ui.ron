@@ -351,6 +351,8 @@
     "ui.options.scale": "Oberflächengröße",
     "ui.options.stick_on": "Stick: an",
     "ui.options.stick_off": "Stick: aus",
+    "ui.options.logout": "Abmelden",
+    "ui.options.quit": "Spiel beenden",
     "ui.options.no_sound": "Kein Audiogerät gefunden: das Spiel ist stumm.",
     "ui.help.open_options": "Optionen (Ton)",
     "ui.help.toggle_mute": "Stumm an/aus",

@@ -350,6 +350,8 @@
     "ui.options.scale": "インターフェースの大きさ",
     "ui.options.stick_on": "スティック：オン",
     "ui.options.stick_off": "スティック：オフ",
+    "ui.options.logout": "ログアウト",
+    "ui.options.quit": "ゲーム終了",
     "ui.options.no_sound": "音声デバイスがありません：無音で動作中。",
     "ui.help.open_options": "オプション（サウンド）",
     "ui.help.toggle_mute": "ミュート切り替え",

@@ -351,6 +351,8 @@
     "ui.options.scale": "Dimensione interfaccia",
     "ui.options.stick_on": "Levetta: attiva",
     "ui.options.stick_off": "Levetta: disattiva",
+    "ui.options.logout": "Esci dal personaggio",
+    "ui.options.quit": "Chiudi il gioco",
     "ui.options.no_sound": "Nessun dispositivo audio: il gioco è muto.",
     "ui.help.open_options": "Opzioni (suono)",
     "ui.help.toggle_mute": "Silenzia o riattiva",
