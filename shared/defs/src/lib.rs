@@ -65,8 +65,8 @@ pub use gift::{Gift, GiftDef, MAX_GIFTS, gift_desc_key, gift_name_key};
 pub use goal::{GoalDef, goal_desc_key, goal_name_key};
 pub use home::{CropDef, HomeDef, MAX_PLOTS, crop_name_key, home_plot_key};
 pub use item::{
-    Binding, Equip, Furniture, HiddenRoll, ItemDef, ItemLight, MAX_LIGHT_RADIUS, MAX_STACK, UseEffect,
-    item_desc_key, item_name_key,
+    Binding, Equip, Furniture, HiddenRoll, ItemDef, ItemLight, MAX_FURNITURE_STORAGE, MAX_LIGHT_RADIUS,
+    MAX_STACK, UseEffect, item_desc_key, item_name_key,
 };
 pub use load::{ContentErrors, from_text, load, read_effects, read_files, read_sounds};
 pub use locales::{LocaleDef, parse_locales};

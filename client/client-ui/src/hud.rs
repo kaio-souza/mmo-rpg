@@ -213,6 +213,31 @@ pub struct ShopModel {
     pub close: String,
 }
 
+/// One stack of the open home storage.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StorageLineModel {
+    pub name: String,
+    pub icon: Option<[f32; 4]>,
+    pub qty: u32,
+    pub rarity: base::Rarity,
+    pub tooltip: Vec<String>,
+    /// An item this game no longer has: shown, never taken.
+    pub known: bool,
+}
+
+/// The open home storage, already written out.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StorageModel {
+    /// The piece of furniture it was opened from.
+    pub furniture: base::EntityId,
+    pub lines: Vec<StorageLineModel>,
+    /// Slots used of the slots there are (`3 / 10`).
+    pub used: String,
+    /// The line that takes the piece back to the bag.
+    pub pick_up: String,
+    pub close: String,
+}
+
 /// One recipe of the crafting window (phase 8).
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecipeModel {
@@ -568,6 +593,8 @@ pub struct HudModel {
     pub dialogue_close: String,
     /// Phase 7: the open shop (`None`: none).
     pub shop: Option<ShopModel>,
+    /// The open home storage (`None`: none).
+    pub storage: Option<StorageModel>,
     /// Phase 9: the player's group (`None`: not in one).
     pub party: Option<PartyModel>,
     /// What the player can do for others from the player menu.
@@ -887,12 +914,12 @@ impl HudState {
         }
         // A shop or a trade opens the backpack: selling or offering is a
         // click on an item. Set first: the tracker gives way to it.
-        if m.shop.is_some() || m.trade.is_some() {
+        if m.shop.is_some() || m.trade.is_some() || m.storage.is_some() {
             self.inventory = true;
         }
         self.resolve(f, m);
         // The open quests stay in sight while nothing else uses the right side.
-        let tracking = !self.quests && !self.inventory && m.shop.is_none();
+        let tracking = !self.quests && !self.inventory && m.shop.is_none() && m.storage.is_none();
         if self.animated(f, "tracker", tracking, |_, f| tracker(f, m)) {
             self.quests = true;
         }
@@ -902,6 +929,9 @@ impl HudState {
         }) {
             if m.shop.is_some() {
                 f.actions.push(UiAction::CloseShop);
+            }
+            if m.storage.is_some() {
+                f.actions.push(UiAction::CloseStorage);
             }
             self.inventory = false;
         }
@@ -931,7 +961,7 @@ impl HudState {
         // A shop or a trade takes the place beside the backpack that the
         // quest log would use.
         let (open, beside) = (
-            self.quests && m.shop.is_none() && m.trade.is_none(),
+            self.quests && m.shop.is_none() && m.trade.is_none() && m.storage.is_none(),
             self.inventory,
         );
         if self.animated(f, "quests", open, |s, f| {
@@ -959,6 +989,17 @@ impl HudState {
                 }
             }
             None => self.gone("shop"),
+        }
+        match m.storage.as_ref().filter(|_| m.shop.is_none()) {
+            Some(st) => {
+                let closed = self.appear(f, "storage", |s, f| {
+                    storage(f, st, &mut s.scroll[Scroll::Shop as usize])
+                });
+                if closed {
+                    f.actions.push(UiAction::CloseStorage);
+                }
+            }
+            None => self.gone("storage"),
         }
         let open = self.help;
         if self.animated(f, "help", open, |s, f| {

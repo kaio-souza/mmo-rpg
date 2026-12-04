@@ -532,6 +532,8 @@ pub(super) fn inventory(
     let shop_open = m.shop.is_some();
     rects.clear();
     let trade_open = m.trade.as_ref().is_some_and(|t| t.open);
+    // The home storage takes the clicks when no shop or trade does.
+    let storing = m.storage.is_some() && !shop_open && !trade_open;
     let offered = |i: usize| {
         m.trade
             .as_ref()
@@ -579,7 +581,7 @@ pub(super) fn inventory(
             ShopMode::Repair => b.can_repair,
             ShopMode::Appraise => b.can_shop_appraise,
         };
-        let tint = if shop_open && !trade_open && !fits {
+        let tint = if (shop_open && !trade_open && !fits) || (storing && b.unique) {
             [1.0, 1.0, 1.0, 0.35]
         } else {
             [1.0; 4]
@@ -646,6 +648,20 @@ pub(super) fn inventory(
                 // An open trade takes the clicks: one offers the whole stack.
                 if tap {
                     f.actions.push(UiAction::TradeAdd(i as u16));
+                }
+            } else if storing {
+                // A click stores the whole stack, Shift one piece; pieces
+                // with identity stay in the bag.
+                if b.unique {
+                    lines.push((f.tr("ui.storage.cannot"), c.dim_text));
+                } else {
+                    lines.push((f.tr("ui.storage.click_store"), c.highlight));
+                    if tap {
+                        f.actions.push(UiAction::Store {
+                            slot: i as u16,
+                            qty: if f.input.shift { 1 } else { b.count.max(1) },
+                        });
+                    }
                 }
             } else if shop_open {
                 let (key, color) = if fits {
@@ -753,6 +769,8 @@ pub(super) fn inventory(
         f.tr("ui.inventory.trade_hint")
     } else if shop_open {
         f.tr(mode.hint_key())
+    } else if storing {
+        f.tr("ui.storage.hint")
     } else {
         f.tr("ui.inventory.hint")
     };
@@ -1115,6 +1133,115 @@ pub(super) fn shop(
         );
         y += lh;
     }
+    if let Some(lines) = tooltip {
+        overlay::tooltip(f, &lines);
+    }
+    closed
+}
+
+/// The open home storage: one line per stored stack; a click takes the
+/// stack back (Shift: one piece). Storing happens in the backpack beside
+/// it. Returns true when its close button was clicked.
+pub(super) fn storage(f: &mut Frame<'_>, m: &StorageModel, first: &mut usize) -> bool {
+    let s = f.theme.sizes.clone();
+    let (pad, slot) = (f.px(s.padding), f.px(s.hotbar_slot));
+    let lh = f.line_height(Role::Text, s.small);
+    let w = f.px(320.0);
+    let rows = m.lines.len().max(1) as f32;
+    let h = f.line_height(Role::Title, s.title) + rows * (slot + pad / 2.0) + 4.0 * lh + 4.0 * pad;
+    // Left of the inventory, which a storage keeps open.
+    let top = right_top(f);
+    let r = Rect::new(
+        (f.input.screen.0 - inventory_width(f) - w - 2.0 * pad).max(pad),
+        top,
+        w,
+        h.min(f.input.screen.1 - top - f.px(90.0)),
+    );
+    let (mut y, closed) = window(f, r, "ui.storage.title", Some(""));
+    let c = f.theme.colors.clone();
+    let uw = f.fonts.measure(Role::Numbers, f.px(s.small), &m.used);
+    f.label(
+        Role::Numbers,
+        s.small,
+        (r.x + r.w - pad - uw, y),
+        c.dim_text,
+        &m.used,
+    );
+    y += lh + pad / 2.0;
+    let mut tooltip = None;
+    // The pick-up and close lines stay at the bottom; the stacks scroll.
+    let foot = 2.0 * lh + pad;
+    let area = Rect::new(r.x + pad, y, r.w - 2.0 * pad, r.y + r.h - pad - foot - y);
+    let heights = vec![slot + pad / 2.0; m.lines.len()];
+    let shown = scroll_rows(f, area, &heights, first);
+    for (i, line) in m.lines.iter().enumerate().skip(shown.start).take(shown.len()) {
+        let lr = Rect::new(area.x, y, area.w - pad / 2.0, slot);
+        let hover = lr.contains(f.input.mouse);
+        f.panel(lr, hover && line.known);
+        let ir = Rect::new(
+            lr.x + pad / 4.0,
+            lr.y + pad / 4.0,
+            slot - pad / 2.0,
+            slot - pad / 2.0,
+        );
+        if let Some(uv) = line.icon {
+            f.painter.image(ir, uv, [1.0; 4]);
+        }
+        rarity_corner(f, ir, line.rarity);
+        let text_x = lr.x + slot + pad / 2.0;
+        f.label_fit(
+            Role::Text,
+            s.small,
+            (text_x, lr.y + pad / 4.0),
+            lr.w - slot - pad,
+            c.of_rarity(line.rarity),
+            &line.name,
+        );
+        let qty = line.qty.to_string();
+        f.label(
+            Role::Numbers,
+            s.small,
+            (text_x, lr.y + pad / 4.0 + lh),
+            c.highlight,
+            &qty,
+        );
+        if hover {
+            let mut lines = item_title(f, &line.name, line.rarity);
+            lines.extend(line.tooltip.iter().map(|t| (t.clone(), c.text)));
+            if line.known {
+                lines.push((f.tr("ui.storage.click_take"), c.highlight));
+                if f.input.clicked {
+                    let qty = if f.input.shift { 1 } else { line.qty };
+                    f.actions.push(UiAction::TakeStored { index: i as u16, qty });
+                }
+            }
+            tooltip = Some(lines);
+        }
+        y += slot + pad / 2.0;
+    }
+    y = r.y + r.h - pad - foot + pad / 2.0;
+    let pr = Rect::new(r.x + pad, y, r.w - 2.0 * pad, lh);
+    let hover = pr.contains(f.input.mouse);
+    f.label_fit(
+        Role::Text,
+        s.small,
+        (pr.x, pr.y),
+        pr.w,
+        if hover { c.highlight } else { c.secondary },
+        &m.pick_up,
+    );
+    if hover && f.input.clicked {
+        f.actions.push(UiAction::PickUp(m.furniture));
+    }
+    y += lh;
+    f.label_fit(
+        Role::Text,
+        s.small,
+        (r.x + pad, y),
+        r.w - 2.0 * pad,
+        c.dim_text,
+        &m.close,
+    );
     if let Some(lines) = tooltip {
         overlay::tooltip(f, &lines);
     }

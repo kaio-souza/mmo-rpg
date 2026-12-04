@@ -635,6 +635,13 @@ impl App {
             }
             A::MoveItem { from, to } => self.send(&ClientMsg::MoveItem { from, to }),
             A::CloseShop => self.send(&ClientMsg::CloseShop),
+            A::Store { slot, qty } => {
+                self.mark_bag(slot);
+                self.send(&ClientMsg::StoreItem { slot, qty });
+            }
+            A::TakeStored { index, qty } => self.send(&ClientMsg::TakeStored { index, qty }),
+            A::CloseStorage => self.send(&ClientMsg::CloseStorage),
+            A::PickUp(target) => self.send(&ClientMsg::PickUp { target }),
             A::Craft(recipe) => {
                 self.mark(client_ui::Pending {
                     recipe: Some(recipe),
@@ -1213,6 +1220,8 @@ impl App {
                     self.ui.hud.close_top();
                 } else if self.state.shop().is_some() {
                     self.send(&ClientMsg::CloseShop);
+                } else if self.state.storage().is_some() {
+                    self.send(&ClientMsg::CloseStorage);
                 } else if !self.ui.hud.close_top() {
                     if self.state.dialogue().is_some() {
                         self.send(&ClientMsg::CloseDialogue);

@@ -156,4 +156,5 @@
     "system.unique_item_exists": "「{name}」은(는) 이미 이 세계에 존재합니다.",
     "damage_type.fire.name": "화염",
     "damage_type.frost.name": "냉기",
+    "system.storage_not_empty": "이 가구를 회수하기 전에 보관함을 조금 비워라.",
 }

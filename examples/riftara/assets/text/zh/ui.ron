@@ -495,4 +495,13 @@
     "ui.market.list": "上架",
     "ui.market.not_found": "没有这个名字的物品。",
     "ui.social.window": "社交",
+    "ui.storage.title": "储物",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "点击：存入整组。Shift+点击：一个。",
+    "ui.storage.cannot": "此物品无法存放。",
+    "ui.storage.hint": "点击背包中的物品存入，Shift：一个。",
+    "ui.storage.click_take": "点击：取出整组。Shift+点击：一个。",
+    "ui.storage.unknown": "未知物品",
+    "ui.storage.pick_up": "将此家具收回背包",
+    "ui.storage.close": "Esc：关闭储物",
 }

@@ -496,4 +496,13 @@
     "ui.market.list": "등록",
     "ui.market.not_found": "그 이름의 아이템이 없습니다.",
     "ui.social.window": "소셜",
+    "ui.storage.title": "보관함",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "클릭: 묶음 보관. Shift+클릭: 하나.",
+    "ui.storage.cannot": "이 물건은 보관할 수 없다.",
+    "ui.storage.hint": "가방의 물건을 클릭해 보관, Shift: 하나.",
+    "ui.storage.click_take": "클릭: 묶음 꺼내기. Shift+클릭: 하나.",
+    "ui.storage.unknown": "알 수 없는 물건",
+    "ui.storage.pick_up": "이 가구를 가방에 다시 넣기",
+    "ui.storage.close": "Esc: 보관함 닫기",
 }

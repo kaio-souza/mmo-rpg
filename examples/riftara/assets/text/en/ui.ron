@@ -495,4 +495,13 @@
     "ui.market.list": (text: "List for sale", note: "Button: put the item on the market.", max_chars: 20),
     "ui.market.not_found": (text: "No item has that name.", note: "Market search: no item has that name.", max_chars: 60),
     "ui.social.window": (text: "Social", note: "Social window title: friends, guild, relations and bounties.", max_chars: 30),
+    "ui.storage.title": (text: "Storage", note: "Title of the home storage window.", max_chars: 24),
+    "ui.storage.used": (text: "{used}/{total}", note: "Home storage slots used; {used}: taken; {total}: all.", max_chars: 12),
+    "ui.storage.click_store": (text: "Click: store the stack. Shift+click: one.", note: "Backpack tooltip while the home storage is open: how to store.", max_chars: 50),
+    "ui.storage.cannot": (text: "This piece cannot be stored.", note: "Backpack tooltip while the home storage is open: a piece with its own record (equipment) stays in the bag.", max_chars: 50),
+    "ui.storage.hint": (text: "Click an item in the bag to store it, Shift: one piece.", note: "Hint under the backpack while the home storage is open.", max_chars: 80),
+    "ui.storage.click_take": (text: "Click: take the stack. Shift+click: one.", note: "Home storage tooltip: how to take a stack back to the bag.", max_chars: 50),
+    "ui.storage.unknown": (text: "Unknown item", note: "Home storage line: an item this game no longer has, kept for later.", max_chars: 30),
+    "ui.storage.pick_up": (text: "Take this furniture back to the bag", note: "Clickable line of the home storage window: takes the piece of furniture back.", max_chars: 50),
+    "ui.storage.close": (text: "Esc: close the storage", note: "Hint under the home storage: how to close it.", max_chars: 40),
 }

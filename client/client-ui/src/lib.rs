@@ -21,8 +21,8 @@ pub use hud::{
     GuildModel, HelpModel, HotbarSlot, HudModel, HudState, InterfaceModel, LineKind, ListingModel, LogLine,
     LogTab, MailModel, MarketModel, MenuButton, MenuWindow, Minimap, PartyMember, PartyModel, Pending,
     PersonModel, PlayerMenu, QuestModel, RecipeModel, SheetModel, ShopLineModel, ShopMode, ShopModel,
-    SocialModel, SocialRulesModel, SoundModel, Support, TargetModel, TechniqueModel, TradeLine, TradeModel,
-    VolumeSlot,
+    SocialModel, SocialRulesModel, SoundModel, StorageLineModel, StorageModel, Support, TargetModel,
+    TechniqueModel, TradeLine, TradeModel, VolumeSlot,
 };
 pub use keys::{Action, Chord, KeyMap};
 pub use overlay::{FloatKind, FloatText, MarkerKind, Overhead, STICK_RADIUS};

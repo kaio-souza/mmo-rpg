@@ -495,4 +495,13 @@
     "ui.market.list": "Anbieten",
     "ui.market.not_found": "Kein Gegenstand heißt so.",
     "ui.social.window": "Soziales",
+    "ui.storage.title": "Lager",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "Klick: Stapel einlagern. Shift+Klick: eins.",
+    "ui.storage.cannot": "Dieses Stück kann nicht eingelagert werden.",
+    "ui.storage.hint": "Klicke einen Gegenstand in der Tasche, um ihn einzulagern, Shift: ein Stück.",
+    "ui.storage.click_take": "Klick: Stapel nehmen. Shift+Klick: eins.",
+    "ui.storage.unknown": "Unbekannter Gegenstand",
+    "ui.storage.pick_up": "Dieses Möbel zurück in die Tasche",
+    "ui.storage.close": "Esc: Lager schließen",
 }

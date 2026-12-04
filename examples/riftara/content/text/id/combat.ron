@@ -156,4 +156,5 @@
     "system.unique_item_exists": "{name} sudah ada di dunia ini.",
     "damage_type.fire.name": "api",
     "damage_type.frost.name": "es",
+    "system.storage_not_empty": "Kosongkan sebagian penyimpanan sebelum mengambil barang ini.",
 }

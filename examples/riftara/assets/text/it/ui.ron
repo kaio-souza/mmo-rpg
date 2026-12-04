@@ -495,4 +495,13 @@
     "ui.market.list": "Metti in vendita",
     "ui.market.not_found": "Nessun oggetto ha quel nome.",
     "ui.social.window": "Social",
+    "ui.storage.title": "Deposito",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "Clic: riponi la pila. Shift+clic: uno.",
+    "ui.storage.cannot": "Questo pezzo non si può riporre.",
+    "ui.storage.hint": "Clicca un oggetto nella borsa per riporlo, Shift: un pezzo.",
+    "ui.storage.click_take": "Clic: prendi la pila. Shift+clic: uno.",
+    "ui.storage.unknown": "Oggetto sconosciuto",
+    "ui.storage.pick_up": "Rimetti questo mobile nella borsa",
+    "ui.storage.close": "Esc: chiudi il deposito",
 }

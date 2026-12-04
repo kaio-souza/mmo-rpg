@@ -83,6 +83,9 @@ pub(crate) struct PlayerData {
     pub home_plots: Vec<crate::types::SavedPlot>,
     /// Furniture placed in the home, in the order placed (kept as saved).
     pub home_furniture: Vec<crate::types::SavedFurniture>,
+    /// What the home's storage holds, one stack per slot (kept as saved:
+    /// an item gone from the content keeps its slot).
+    pub home_storage: Vec<SavedStack>,
 }
 
 /// Why a change cannot be done.
@@ -167,6 +170,7 @@ impl PlayerData {
                 h
             },
             home_furniture: sheet.home_furniture.clone(),
+            home_storage: sheet.home_storage.clone(),
         }
     }
 
@@ -216,6 +220,7 @@ impl PlayerData {
         sheet.summoned = self.summoned;
         sheet.home_plots = self.home_plots.clone();
         sheet.home_furniture = self.home_furniture.clone();
+        sheet.home_storage = self.home_storage.clone();
         sheet.recipes = self
             .recipes
             .iter()

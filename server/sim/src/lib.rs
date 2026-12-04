@@ -19,6 +19,7 @@ mod gear;
 mod goal;
 mod growth;
 mod home;
+mod home_storage;
 mod interest;
 mod movement;
 mod player;
@@ -62,7 +63,8 @@ pub use types::{
     DialogueOut, EntityKind, EntityLabel, EntityState, EquipSlot, EscrowOut, EscrowParcel, InstanceView,
     InventoryView, InviteKind, InviteOut, ItemPlace, LoadLevel, ObjectiveView, PartyView, QuestMarker,
     QuestView, Refusal, SavedCompanion, SavedFurniture, SavedItem, SavedPlot, SavedPower, SavedProgress,
-    SavedQuest, SavedStack, ShopLineView, ShopView, StatsView, TickInput, TickOutput, TradeView, View,
+    SavedQuest, SavedStack, ShopLineView, ShopView, StatsView, StorageView, TickInput, TickOutput, TradeView,
+    View,
 };
 pub use zone::{
     BLOCKED_GIVE_UP_TICKS, MAX_MOVE_DISTANCE, PATH_MAX_NODES, STEP_TICKS, TALK_RADIUS, Zone, ZoneError,

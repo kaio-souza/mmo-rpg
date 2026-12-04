@@ -138,4 +138,5 @@
     "system.dungeon_cleared": "「{name}」を{seconds}秒でクリア！",
     "system.dungeon_first": "サーバー初！{party}が「{name}」をクリア。",
     "system.unique_item_exists": "「{name}」はすでにこの世界に存在する。",
+    "system.storage_not_empty": "この家具を戻す前に収納を少し空けよう。",
 }

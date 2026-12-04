@@ -156,4 +156,5 @@
     "system.unique_item_exists": "{name} ya existe en este mundo.",
     "damage_type.fire.name": "fuego",
     "damage_type.frost.name": "hielo",
+    "system.storage_not_empty": "Vacía parte del almacén antes de recoger esta pieza.",
 }

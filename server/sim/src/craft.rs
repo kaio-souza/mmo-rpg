@@ -290,8 +290,18 @@ impl Zone {
         if self.world.get::<&crate::home::PlotComp>(th).is_ok() {
             return self.tend(player, target, out);
         }
-        if self.world.get::<&crate::home::FurnitureComp>(th).is_ok() {
-            return self.pick_up(player, target);
+        if let Ok(f) = self.world.get::<&crate::home::FurnitureComp>(th).map(|f| f.item) {
+            // A piece with storage opens it; the others go back to the bag.
+            let storage = self
+                .content
+                .catalog
+                .item(f)
+                .and_then(|d| d.furniture.as_ref())
+                .map_or(0, |f| f.storage);
+            if storage > 0 {
+                return self.open_storage(player, target);
+            }
+            return self.pick_up(player, target, out);
         }
         let node_pos = self
             .world

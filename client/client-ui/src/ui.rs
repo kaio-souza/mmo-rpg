@@ -130,6 +130,19 @@ pub enum UiAction {
         to: u16,
     },
     CloseShop,
+    /// Puts pieces of a backpack slot into the open home storage.
+    Store {
+        slot: u16,
+        qty: u32,
+    },
+    /// Takes pieces of a storage line back to the backpack.
+    TakeStored {
+        index: u16,
+        qty: u32,
+    },
+    CloseStorage,
+    /// Takes a piece of furniture of the home back to the backpack.
+    PickUp(base::EntityId),
     /// Phase 8: crafts one batch of a recipe.
     Craft(base::RecipeId),
     /// Gathers a resource node by entity id.

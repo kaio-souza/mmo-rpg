@@ -156,4 +156,5 @@
     "system.unique_item_exists": "{name} já existe neste mundo.",
     "damage_type.fire.name": "fogo",
     "damage_type.frost.name": "gelo",
+    "system.storage_not_empty": "Esvazie parte do baú antes de recolher esta peça.",
 }

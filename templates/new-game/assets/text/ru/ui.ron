@@ -496,4 +496,13 @@
     "ui.market.list": "Выставить",
     "ui.market.not_found": "Нет предмета с таким именем.",
     "ui.social.window": "Общение",
+    "ui.storage.title": "Хранилище",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "Клик: убрать стопку. Shift+клик: одну.",
+    "ui.storage.cannot": "Этот предмет нельзя убрать.",
+    "ui.storage.hint": "Кликни предмет в сумке, чтобы убрать его; Shift: одну штуку.",
+    "ui.storage.click_take": "Клик: взять стопку. Shift+клик: одну.",
+    "ui.storage.unknown": "Неизвестный предмет",
+    "ui.storage.pick_up": "Убрать эту мебель в сумку",
+    "ui.storage.close": "Esc: закрыть хранилище",
 }

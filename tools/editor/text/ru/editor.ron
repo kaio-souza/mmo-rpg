@@ -1292,4 +1292,5 @@
     "editor.field.seed": "Семя (сажаемый предмет)",
     "editor.field.furniture": "Мебель (ставится в доме)",
     "editor.field.max_furniture": "Наибольшее число мебели",
+    "editor.field.storage": "Ячейки хранилища, которые добавляет",
 }

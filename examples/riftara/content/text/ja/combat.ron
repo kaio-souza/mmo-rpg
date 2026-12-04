@@ -156,4 +156,5 @@
     "system.unique_item_exists": "「{name}」はすでにこの世界に存在する。",
     "damage_type.fire.name": "炎",
     "damage_type.frost.name": "氷",
+    "system.storage_not_empty": "この家具を戻す前に収納を少し空けよう。",
 }

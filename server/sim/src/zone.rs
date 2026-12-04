@@ -313,6 +313,8 @@ impl Zone {
         self.close_far_shops(out);
         self.flush_player_views(out);
         self.flush_shops(out);
+        crate::home_storage::close_far(self, out);
+        crate::home_storage::flush(self, out);
         self.flush_shop_npcs(out);
         self.run_social(out);
         self.drain_coins(out);

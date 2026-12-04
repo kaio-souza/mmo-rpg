@@ -397,6 +397,17 @@ pub fn player_frames(out: &TickOutput) -> Vec<(PlayerId, Bytes)> {
         let msg = ServerMsg::Shops { npcs: npcs.clone() };
         push(&mut frames, *player, &msg);
     }
+    for (player, storage) in &out.storages {
+        let msg = match storage {
+            None => ServerMsg::StorageEnd,
+            Some(s) => ServerMsg::Storage(Box::new(protocol::StorageView {
+                furniture: s.furniture,
+                slots: s.slots,
+                items: s.items.clone(),
+            })),
+        };
+        push(&mut frames, *player, &msg);
+    }
     for (player, shop) in &out.shops {
         let msg = match shop {
             None => ServerMsg::ShopEnd,
@@ -610,6 +621,10 @@ pub fn fight_command(player: PlayerId, msg: protocol::ClientMsg) -> Option<sim::
         M::CloseDialogue => C::CloseDialogue { player },
         M::OpenShop { target } => C::OpenShop { player, target },
         M::CloseShop => C::CloseShop { player },
+        M::StoreItem { slot, qty } => C::StoreItem { player, slot, qty },
+        M::TakeStored { index, qty } => C::TakeStored { player, index, qty },
+        M::CloseStorage => C::CloseStorage { player },
+        M::PickUp { target } => C::PickUp { player, target },
         M::Buy { index, qty } => C::Buy { player, index, qty },
         M::Sell { slot, qty } => C::Sell { player, slot, qty },
         M::Repair { slot } => C::Repair { player, slot },
@@ -915,6 +930,14 @@ pub fn sheet_to_sim(name: base::CharacterName, saved: &persistence::SavedSheet) 
                 pos: base::TilePos::new(*x, *y),
             })
             .collect(),
+        home_storage: saved
+            .home_storage
+            .iter()
+            .map(|(item, qty)| sim::SavedStack {
+                item: item.clone(),
+                qty: *qty,
+            })
+            .collect(),
     }
 }
 
@@ -998,6 +1021,11 @@ pub fn sheet_to_saved(sheet: &sim::CharacterSheet) -> persistence::SavedSheet {
             .home_furniture
             .iter()
             .map(|f| (f.item.clone(), f.pos.x, f.pos.y))
+            .collect(),
+        home_storage: sheet
+            .home_storage
+            .iter()
+            .map(|s| (s.item.clone(), s.qty))
             .collect(),
     }
 }

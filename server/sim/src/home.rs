@@ -406,8 +406,14 @@ impl Zone {
         Ok(())
     }
 
-    /// A gather on furniture: its owner takes it back to the backpack.
-    pub(crate) fn pick_up(&mut self, player: PlayerId, target: EntityId) -> Result<(), Refusal> {
+    /// Its owner takes a piece of furniture back to the backpack; a piece
+    /// whose storage slots are still in use stays.
+    pub(crate) fn pick_up(
+        &mut self,
+        player: PlayerId,
+        target: EntityId,
+        out: &mut TickOutput,
+    ) -> Result<(), Refusal> {
         let content = self.content.clone();
         let cat = &content.catalog;
         let h = *self.by_player.get(&player).ok_or(Refusal::NothingToGather)?;
@@ -424,6 +430,23 @@ impl Zone {
             .map_err(|_| Refusal::NothingToGather)?;
         if f.owner != player {
             return Err(Refusal::NothingToGather);
+        }
+        let gives = crate::home_storage::slots_of(cat, f.item);
+        if gives > 0 {
+            let (slots, used) = self
+                .world
+                .get::<&PlayerComp>(h)
+                .map(|p| {
+                    (
+                        crate::home_storage::slots(cat, &p.data),
+                        p.data.home_storage.len(),
+                    )
+                })
+                .map_err(|_| Refusal::NothingToGather)?;
+            if usize::from(slots.saturating_sub(gives)) < used {
+                self.tell(out, player, "system.storage_not_empty", smallvec::smallvec![]);
+                return Ok(());
+            }
         }
         {
             let p = self

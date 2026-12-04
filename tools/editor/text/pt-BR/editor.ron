@@ -1292,4 +1292,5 @@
     "editor.field.seed": "Semente (item plantado)",
     "editor.field.furniture": "Móvel (colocado na casa)",
     "editor.field.max_furniture": "Máximo de móveis",
+    "editor.field.storage": "Espaços de baú que acrescenta",
 }

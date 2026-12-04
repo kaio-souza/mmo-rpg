@@ -138,4 +138,5 @@
     "system.dungeon_cleared": "{name} concluído em {seconds} s!",
     "system.dungeon_first": "Primeiro do servidor! {party} concluiu {name}.",
     "system.unique_item_exists": "{name} já existe neste mundo.",
+    "system.storage_not_empty": "Esvazie parte do baú antes de recolher esta peça.",
 }

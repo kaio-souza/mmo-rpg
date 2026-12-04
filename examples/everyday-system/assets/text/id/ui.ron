@@ -495,4 +495,13 @@
     "ui.market.list": "Pasang",
     "ui.market.not_found": "Tak ada barang bernama itu.",
     "ui.social.window": "Sosial",
+    "ui.storage.title": "Penyimpanan",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "Klik: simpan tumpukan. Shift+klik: satu.",
+    "ui.storage.cannot": "Barang ini tidak bisa disimpan.",
+    "ui.storage.hint": "Klik barang di tas untuk menyimpannya, Shift: satu buah.",
+    "ui.storage.click_take": "Klik: ambil tumpukan. Shift+klik: satu.",
+    "ui.storage.unknown": "Barang tak dikenal",
+    "ui.storage.pick_up": "Ambil kembali perabot ini ke tas",
+    "ui.storage.close": "Esc: tutup penyimpanan",
 }

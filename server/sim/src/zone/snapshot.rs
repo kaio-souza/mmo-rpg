@@ -62,6 +62,9 @@ impl Zone {
             if let Some(f) = &e.furniture {
                 builder.add(f.clone());
             }
+            if let Some(o) = &e.storage_open {
+                builder.add(o.clone());
+            }
             if let Some(g) = e
                 .gear
                 .as_deref()
@@ -124,6 +127,11 @@ impl Zone {
                     .get::<&crate::home::FurnitureComp>(h)
                     .ok()
                     .map(|f| crate::home::FurnitureComp::clone(&f));
+                let storage_open = self
+                    .world
+                    .get::<&crate::home_storage::StorageOpen>(h)
+                    .ok()
+                    .map(|o| crate::home_storage::StorageOpen::clone(&o));
                 Some(crate::replay::EntitySnapshot {
                     body,
                     walk,
@@ -139,6 +147,7 @@ impl Zone {
                     companion,
                     plot,
                     furniture,
+                    storage_open,
                 })
             })
             .collect();
@@ -233,6 +242,9 @@ impl Zone {
             }
             if let Ok(f) = self.world.get::<&crate::home::FurnitureComp>(handle) {
                 hash_encoded(&mut h, &mut buf, &*f);
+            }
+            if let Ok(o) = self.world.get::<&crate::home_storage::StorageOpen>(handle) {
+                hash_encoded(&mut h, &mut buf, &*o);
             }
             if let Ok(g) = self.world.get::<&Gear>(handle) {
                 hash_encoded(&mut h, &mut buf, &*g);

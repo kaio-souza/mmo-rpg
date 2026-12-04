@@ -267,6 +267,22 @@ pub enum ClientMsg {
     PartyLoot {
         loot: crate::social::LootRule,
     },
+    /// Protocol 40: puts `qty` of a backpack stack into the open home
+    /// storage.
+    StoreItem {
+        slot: u16,
+        qty: u32,
+    },
+    /// Protocol 40: takes `qty` of the storage slot `index` back.
+    TakeStored {
+        index: u16,
+        qty: u32,
+    },
+    CloseStorage,
+    /// Protocol 40: the owner takes a piece of furniture back to the bag.
+    PickUp {
+        target: EntityId,
+    },
 }
 
 /// Id of a ranking of `content/rankings/` (`hunters`).
@@ -557,6 +573,22 @@ pub enum ServerMsg {
     /// Protocol 37: the gifts a new character picks one from, sent with
     /// `Session` like `Appearances`; empty when the game offers none.
     Gifts(Vec<GiftInfo>),
+    /// Protocol 40: the open home storage. Replaces the previous one.
+    Storage(Box<StorageView>),
+    /// The storage closed (the player walked away or asked to close).
+    StorageEnd,
+}
+
+/// What the player sees of the home's storage (protocol 40).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageView {
+    /// The piece of furniture it was opened from.
+    pub furniture: EntityId,
+    /// Slots the placed furniture gives.
+    pub slots: u16,
+    /// One stack per used slot, in slot order (`None`: an item this game
+    /// no longer has, kept for later).
+    pub items: Vec<Option<(ItemId, u32)>>,
 }
 
 /// One support technique used (protocol 23).

@@ -495,4 +495,13 @@
     "ui.market.list": "出品する",
     "ui.market.not_found": "その名前のアイテムはありません。",
     "ui.social.window": "ソーシャル",
+    "ui.storage.title": "収納",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "クリック: まとめて収納。Shift+クリック: 1個。",
+    "ui.storage.cannot": "この品は収納できない。",
+    "ui.storage.hint": "バッグの品をクリックで収納、Shift: 1個。",
+    "ui.storage.click_take": "クリック: まとめて取り出す。Shift+クリック: 1個。",
+    "ui.storage.unknown": "不明な品",
+    "ui.storage.pick_up": "この家具をバッグに戻す",
+    "ui.storage.close": "Esc: 収納を閉じる",
 }

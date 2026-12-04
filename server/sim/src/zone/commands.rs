@@ -79,6 +79,22 @@ impl Zone {
                 parcel,
             } => self.deliver(*player, *escrow, parcel, out),
             Command::Evict { to } => crate::portal::evict(self, *to, out),
+            Command::StoreItem { player, slot, qty } => {
+                if let Err(reason) = self.store_item(*player, *slot, *qty) {
+                    out.refused.push((*player, reason));
+                }
+            }
+            Command::TakeStored { player, index, qty } => {
+                if let Err(reason) = self.take_stored(*player, *index, *qty) {
+                    out.refused.push((*player, reason));
+                }
+            }
+            Command::CloseStorage { player } => self.close_storage(*player, out),
+            Command::PickUp { player, target } => {
+                if let Err(reason) = self.pick_up(*player, *target, out) {
+                    out.refused.push((*player, reason));
+                }
+            }
             Command::GoalsDone { ids } => {
                 self.goals_done = ids.iter().cloned().collect();
             }

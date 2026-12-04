@@ -1292,4 +1292,5 @@
     "editor.field.seed": "Benih (item yang ditanam)",
     "editor.field.furniture": "Perabot (ditaruh di rumah)",
     "editor.field.max_furniture": "Batas perabot",
+    "editor.field.storage": "Slot penyimpanan yang ditambahkan",
 }

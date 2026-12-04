@@ -1292,4 +1292,5 @@
     "editor.field.seed": "Samen (gepflanzter Gegenstand)",
     "editor.field.furniture": "Möbel (im Haus aufgestellt)",
     "editor.field.max_furniture": "Höchstzahl an Möbeln",
+    "editor.field.storage": "Lagerplätze, die es hinzufügt",
 }

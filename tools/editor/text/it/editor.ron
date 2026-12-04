@@ -1292,4 +1292,5 @@
     "editor.field.seed": "Seme (oggetto piantato)",
     "editor.field.furniture": "Mobile (si mette in casa)",
     "editor.field.max_furniture": "Massimo di mobili",
+    "editor.field.storage": "Spazi di deposito che aggiunge",
 }

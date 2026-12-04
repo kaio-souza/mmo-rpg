@@ -156,4 +156,5 @@
     "system.unique_item_exists": "{name} esiste già in questo mondo.",
     "damage_type.fire.name": "fuoco",
     "damage_type.frost.name": "gelo",
+    "system.storage_not_empty": "Svuota parte del deposito prima di riprendere questo pezzo.",
 }

@@ -43,6 +43,8 @@ pub struct CharacterSheet {
     pub home_plots: Vec<SavedPlot>,
     /// Furniture placed in the home (sheet v15): item id and tile.
     pub home_furniture: Vec<SavedFurniture>,
+    /// What the home's storage holds (sheet v16), one stack per slot.
+    pub home_storage: Vec<SavedStack>,
 }
 
 /// A piece of furniture standing in the character's home.
@@ -172,6 +174,7 @@ impl CharacterSheet {
             summoned: None,
             home_plots: Vec::new(),
             home_furniture: Vec::new(),
+            home_storage: Vec::new(),
         }
     }
 }
@@ -497,6 +500,26 @@ pub enum Command {
     GoalsDone {
         ids: Vec<String>,
     },
+    /// Puts `qty` of a backpack stack into the open home storage.
+    StoreItem {
+        player: PlayerId,
+        slot: u16,
+        qty: u32,
+    },
+    /// Takes `qty` of the storage slot `index` back to the backpack.
+    TakeStored {
+        player: PlayerId,
+        index: u16,
+        qty: u32,
+    },
+    CloseStorage {
+        player: PlayerId,
+    },
+    /// The owner takes a piece of furniture back to the backpack.
+    PickUp {
+        player: PlayerId,
+        target: EntityId,
+    },
 }
 
 /// What custody holds, in saved form (rule 4). Each piece keeps
@@ -683,6 +706,8 @@ pub struct TickOutput {
     pub need_item_ids: bool,
     /// Shops opened, changed or closed this tick (phase 7), sorted by player.
     pub shops: Vec<(PlayerId, Option<ShopView>)>,
+    /// Home storages opened, changed or closed this tick, sorted by player.
+    pub storages: Vec<(PlayerId, Option<StorageView>)>,
     /// NPCs of the zone that keep a shop, for players who entered or whose
     /// content was reloaded (phase 7), sorted by player.
     pub shop_npcs: Vec<(PlayerId, Vec<EntityId>)>,
@@ -789,6 +814,18 @@ pub struct TradeView {
     pub theirs_confirmed: bool,
 }
 
+/// The open home storage as the client sees it: one stack per slot.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageView {
+    /// The piece of furniture it was opened from.
+    pub furniture: EntityId,
+    /// Slots the placed furniture gives.
+    pub slots: u16,
+    /// One stack per used slot, in slot order (`None`: an item the running
+    /// content lacks, kept as saved).
+    pub items: Vec<Option<(ItemId, u32)>>,
+}
+
 /// The open shop as the client sees it (phase 7).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ShopView {
@@ -837,6 +874,7 @@ impl TickOutput {
         self.dead.clear();
         self.need_item_ids = false;
         self.shops.clear();
+        self.storages.clear();
         self.shop_npcs.clear();
         self.coins.clear();
         self.parties.clear();

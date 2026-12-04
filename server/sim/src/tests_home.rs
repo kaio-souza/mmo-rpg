@@ -24,6 +24,9 @@ fn content() -> Arc<Content> {
         "system.furniture_no_room",
         "item.chair.name",
         "item.chair.desc",
+        "item.chest.name",
+        "item.chest.desc",
+        "system.storage_not_empty",
         "system.xp",
         "system.level_up",
         "system.points",
@@ -68,6 +71,10 @@ fn content() -> Arc<Content> {
         (
             "items/chair.ron".into(),
             "(kind: Material, furniture: Some((sprite: \"chair\")))".into(),
+        ),
+        (
+            "items/chest.ron".into(),
+            "(kind: Material, furniture: Some((sprite: \"chest\", storage: 1)))".into(),
         ),
         (
             "loot/wheat.ron".into(),
@@ -374,4 +381,139 @@ fn furniture_stands_where_it_was_placed_and_comes_back_to_the_bag() {
     assert!(s.home_furniture.is_empty());
     assert!(s.backpack.iter().flatten().any(|b| b.item == "chair"));
     assert!(!k.entity_states().iter().any(|e| e.appearance == chair));
+}
+
+#[test]
+fn a_chest_keeps_stacks_in_the_sheet_and_stays_while_it_holds_them() {
+    let c = content();
+    let cat = &c.catalog;
+    let (cottage, _) = cat.zone_by_name("cottage").unwrap();
+    let t0 = 1_000 * u64::from(cat.formulas().progression.day_secs);
+    let p1 = PlayerId::new(1);
+    let mut hero = CharacterSheet::new(CharacterName::try_from("hero").unwrap());
+    hero.backpack = vec![
+        Some(SavedStack {
+            item: "chest".into(),
+            qty: 1,
+        }),
+        Some(SavedStack {
+            item: "grain".into(),
+            qty: 30,
+        }),
+    ];
+    let mut k = Zone::new(c.clone(), cottage, 2).unwrap();
+    let mut out = TickOutput::default();
+    let enter = Command::Enter {
+        player: p1,
+        sheet: Box::new(hero),
+        pos: Some(TilePos::new(103, 3)),
+    };
+    tick(&mut k, &mut out, &[enter], t0);
+    tick(&mut k, &mut out, &[Command::UseItem { player: p1, slot: 0 }], t0);
+    let chest_sprite = cat.sprite_index("chest");
+    let chest = k
+        .entity_states()
+        .into_iter()
+        .find(|e| e.appearance == chest_sprite)
+        .unwrap()
+        .id;
+    // A click opens it: one slot, empty.
+    tick(
+        &mut k,
+        &mut out,
+        &[Command::Gather {
+            player: p1,
+            target: chest,
+        }],
+        t0,
+    );
+    let (_, view) = out.storages.last().cloned().unwrap();
+    let view = view.unwrap();
+    assert_eq!((view.slots, view.items.len()), (1, 0));
+    // One slot holds one stack: 20 of the 30 go in, 10 stay in the bag.
+    tick(
+        &mut k,
+        &mut out,
+        &[Command::StoreItem {
+            player: p1,
+            slot: 1,
+            qty: 30,
+        }],
+        t0,
+    );
+    let s = sheet_of(&k, p1);
+    assert_eq!(
+        s.home_storage,
+        vec![SavedStack {
+            item: "grain".into(),
+            qty: 20,
+        }]
+    );
+    assert_eq!(
+        s.backpack
+            .iter()
+            .flatten()
+            .find(|b| b.item == "grain")
+            .unwrap()
+            .qty,
+        10
+    );
+    // A chest in use stays; emptied, it goes back to the bag.
+    tick(
+        &mut k,
+        &mut out,
+        &[Command::PickUp {
+            player: p1,
+            target: chest,
+        }],
+        t0,
+    );
+    assert!(k.entity_states().iter().any(|e| e.id == chest));
+    tick(
+        &mut k,
+        &mut out,
+        &[Command::TakeStored {
+            player: p1,
+            index: 0,
+            qty: 5,
+        }],
+        t0,
+    );
+    assert_eq!(sheet_of(&k, p1).home_storage[0].qty, 15);
+    tick(
+        &mut k,
+        &mut out,
+        &[Command::TakeStored {
+            player: p1,
+            index: 0,
+            qty: 15,
+        }],
+        t0,
+    );
+    assert!(sheet_of(&k, p1).home_storage.is_empty());
+    tick(
+        &mut k,
+        &mut out,
+        &[Command::PickUp {
+            player: p1,
+            target: chest,
+        }],
+        t0,
+    );
+    assert!(!k.entity_states().iter().any(|e| e.id == chest));
+    assert!(
+        out.storages.iter().any(|(p, v)| *p == p1 && v.is_none()),
+        "the storage closed with it"
+    );
+    let s = sheet_of(&k, p1);
+    assert!(s.backpack.iter().flatten().any(|b| b.item == "chest"));
+    assert_eq!(
+        s.backpack
+            .iter()
+            .flatten()
+            .filter(|b| b.item == "grain")
+            .map(|b| b.qty)
+            .sum::<u32>(),
+        30
+    );
 }

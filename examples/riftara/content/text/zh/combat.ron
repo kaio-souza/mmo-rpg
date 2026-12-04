@@ -156,4 +156,5 @@
     "system.unique_item_exists": "「{name}」已存在于这个世界。",
     "damage_type.fire.name": "火焰",
     "damage_type.frost.name": "冰霜",
+    "system.storage_not_empty": "收回此家具前请先清空部分储物。",
 }

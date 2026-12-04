@@ -83,6 +83,17 @@ pub struct Furniture {
     /// Its picture once placed.
     #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
     pub sprite: String,
+    /// Slots it adds to the home's storage once placed (0: none).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "editor", schemars(range(max = 100)))]
+    pub storage: u16,
+}
+
+/// Most storage slots one piece of furniture adds.
+pub const MAX_FURNITURE_STORAGE: u16 = 100;
+
+fn is_zero(n: &u16) -> bool {
+    *n == 0
 }
 
 /// A power as written in the item file: a technique by id, or an
@@ -303,6 +314,13 @@ pub(crate) fn parse_item(id: &str, text: &str) -> Result<ItemFile, String> {
     let equipment = matches!(file.kind, ItemKind::Weapon | ItemKind::Armor | ItemKind::Offhand);
     if file.furniture.is_some() && (equipment || file.use_effect.is_some()) {
         return Err("furniture: not equipment and not used up".into());
+    }
+    if file
+        .furniture
+        .as_ref()
+        .is_some_and(|f| f.storage > MAX_FURNITURE_STORAGE)
+    {
+        return Err(format!("furniture storage must be 0 to {MAX_FURNITURE_STORAGE}"));
     }
     if file.unique && file.equip.is_none() {
         return Err("unique needs equipment (a piece with identity)".into());

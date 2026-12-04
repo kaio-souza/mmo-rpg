@@ -1292,4 +1292,5 @@
     "editor.field.seed": "Semilla (objeto plantado)",
     "editor.field.furniture": "Mueble (se coloca en casa)",
     "editor.field.max_furniture": "Máximo de muebles",
+    "editor.field.storage": "Huecos de almacén que añade",
 }

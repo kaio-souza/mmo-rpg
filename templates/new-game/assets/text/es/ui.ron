@@ -496,4 +496,13 @@
     "ui.market.list": "Poner en venta",
     "ui.market.not_found": "Ningún objeto tiene ese nombre.",
     "ui.social.window": "Social",
+    "ui.storage.title": "Almacén",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "Clic: guarda la pila. Shift+clic: una.",
+    "ui.storage.cannot": "Esta pieza no se puede guardar.",
+    "ui.storage.hint": "Haz clic en un objeto de la bolsa para guardarlo, Shift: una pieza.",
+    "ui.storage.click_take": "Clic: toma la pila. Shift+clic: una.",
+    "ui.storage.unknown": "Objeto desconocido",
+    "ui.storage.pick_up": "Devolver este mueble a la bolsa",
+    "ui.storage.close": "Esc: cerrar el almacén",
 }

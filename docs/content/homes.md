@@ -56,15 +56,28 @@ An item with a `furniture` part is placed instead of used:
 
 - **Using** it in the owner's home puts it on the tile the player faces, or the first free one around; never on a plot, a portal or the zone's `spawn`. Up to the home's `max_furniture` (`system.furniture_limit`); no free tile: `system.furniture_no_room`.
 - **Clicking** it takes it back to the backpack.
-- Not for equipment or items with `use`. Functions (storage, a crafting station, a bed) come later ([D96](../decisions.md)).
+- Not for equipment or items with `use`. Other functions (a crafting station, a bed) come later ([D96](../decisions.md)).
+
+## Storage
+
+`storage: N` on the furniture part (0 to 100) adds N slots to the home's storage once placed ([D97](../decisions.md)):
+
+```ron
+// items/oak_chest.ron
+(kind: Material, furniture: Some((sprite: "oak_chest", storage: 10)))
+```
+
+- The slots of every such piece are **one shared storage**; each slot holds one stack (up to the item's `max_stack`).
+- **Clicking** the piece opens the storage beside the backpack; walking away closes it. A click on a backpack stack stores it (Shift: one piece); a click on a stored line takes it back (Shift: one). Items with identity (equipment) stay in the bag.
+- The piece is taken back with the window's last line; while its slots are in use it stays (`system.storage_not_empty`).
 
 ## Kept in the sheet
 
-What grows (v14: plot, crop, day planted) and the furniture placed (v15: item and tile) are part of the owner's character sheet. A crop removed from the content stays saved and its plot shows empty; furniture whose tile is taken when the home opens waits in the sheet.
+What grows (v14: plot, crop, day planted), the furniture placed (v15: item and tile) and the storage (v16: item and quantity per slot) are part of the owner's character sheet; a stored item removed from the content keeps its slot. A crop removed from the content stays saved and its plot shows empty; furniture whose tile is taken when the home opens waits in the sheet.
 
 ## System texts
 
-`system.crop_planted` ({crop}), `system.crop_growing` ({crop}, {days}), `system.plot_no_seed`, `system.furniture_limit` ({max}) and `system.furniture_no_room`, in the kit's `kit.ron`.
+`system.crop_planted` ({crop}), `system.crop_growing` ({crop}, {days}), `system.plot_no_seed`, `system.furniture_limit` ({max}), `system.furniture_no_room` and `system.storage_not_empty`, in the kit's `kit.ron`.
 
 ## Editor
 

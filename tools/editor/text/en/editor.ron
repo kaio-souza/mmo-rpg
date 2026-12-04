@@ -1292,4 +1292,5 @@
     "editor.field.seed": (text: "Seed (item planted)", note: "Label of the content editor (a tool for game designers): the item spent to plant a crop.", max_chars: 80),
     "editor.field.furniture": (text: "Furniture (placed in a home)", note: "Label of the content editor (a tool for game designers): this item is placed on a tile of its owner's home instead of being used.", max_chars: 80),
     "editor.field.max_furniture": (text: "Most furniture at once", note: "Label of the content editor (a tool for game designers): how many pieces of furniture a home may hold.", max_chars: 80),
+    "editor.field.storage": (text: "Storage slots it adds", note: "Label of the content editor (a tool for game designers): storage slots a piece of furniture adds to its home once placed.", max_chars: 80),
 }

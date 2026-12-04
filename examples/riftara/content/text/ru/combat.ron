@@ -156,4 +156,5 @@
     "system.unique_item_exists": "«{name}» уже существует в этом мире.",
     "damage_type.fire.name": "огонь",
     "damage_type.frost.name": "холод",
+    "system.storage_not_empty": "Освободи часть хранилища, прежде чем убрать эту вещь.",
 }

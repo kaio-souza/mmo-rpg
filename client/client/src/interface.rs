@@ -1167,6 +1167,7 @@ pub fn model(
     m.quests = quests(state, texts, ui_text);
     m.minimap = minimap(state);
     m.shop = shop_model(state, texts, ui_text, input.gfx);
+    m.storage = storage_model(state, texts, ui_text, input.gfx);
     m.party = crate::social::party(state, texts);
     m.emotes = crate::social::emotes(state, texts, input.gfx);
     let (guild_invite, mentor, marriage) = crate::social::social_support(state);
@@ -1384,6 +1385,50 @@ fn shop_model(
             &[Arg::Int(i64::try_from(coins).unwrap_or(i64::MAX))],
         ),
         close: ui.t("ui.shop.close"),
+    })
+}
+
+/// The open home storage as the window shows it.
+fn storage_model(
+    state: &WorldState,
+    texts: &Texts,
+    ui: &UiText,
+    gfx: &crate::graphics::Graphics,
+) -> Option<client_ui::StorageModel> {
+    let view = state.storage()?;
+    let lines = view
+        .items
+        .iter()
+        .map(|line| {
+            let def = line.and_then(|(item, _)| state.item(item));
+            let mut tooltip = Vec::new();
+            if let Some(d) = def {
+                tooltip.push(texts.show(&TextRef::new(d.description)));
+                tooltip.extend(use_lines(d, ui));
+                tooltip.extend(light_lines(d, ui));
+            }
+            client_ui::StorageLineModel {
+                name: def.map_or_else(
+                    || ui.t("ui.storage.unknown"),
+                    |d| texts.show(&TextRef::new(d.name)),
+                ),
+                icon: gfx.icon_uv(def.and_then(|d| state.icon_name(d.icon)), "generic_item"),
+                qty: line.map_or(0, |(_, q)| q),
+                rarity: def.map_or(base::Rarity::Common, |d| d.rarity),
+                tooltip,
+                known: def.is_some(),
+            }
+        })
+        .collect();
+    Some(client_ui::StorageModel {
+        furniture: view.furniture,
+        lines,
+        used: ui.t_args(
+            "ui.storage.used",
+            &[Arg::Int(view.items.len() as i64), Arg::Int(i64::from(view.slots))],
+        ),
+        pick_up: ui.t("ui.storage.pick_up"),
+        close: ui.t("ui.storage.close"),
     })
 }
 

@@ -156,4 +156,5 @@
     "system.unique_item_exists": (text: "{name} already exists in this world.", note: "A unique item cannot be crafted: one piece already exists on the server. {name}: item name.", max_chars: 80),
     "damage_type.fire.name": (text: "fire", note: "Name of a damage type, used inside sentences ('Deals fire damage', '25% resistance to fire'): lower case where the language allows.", max_chars: 30),
     "damage_type.frost.name": (text: "frost", note: "Name of a damage type, used inside sentences ('Deals frost damage', '25% resistance to frost'): lower case where the language allows.", max_chars: 30),
+    "system.storage_not_empty": (text: "Empty part of the storage before taking this piece back.", note: "Furniture with storage could not be picked up: its slots are still in use.", max_chars: 90),
 }

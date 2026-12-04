@@ -50,6 +50,9 @@ pub struct EntitySnapshot {
     /// Furniture of a home.
     #[serde(default)]
     pub(crate) furniture: Option<crate::home::FurnitureComp>,
+    /// The home storage a player has open.
+    #[serde(default)]
+    pub(crate) storage_open: Option<crate::home_storage::StorageOpen>,
 }
 
 /// Complete zone state, entities sorted by id.

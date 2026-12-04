@@ -312,6 +312,10 @@ impl Gateway {
                 | ClientMsg::CloseDialogue
                 | ClientMsg::OpenShop { .. }
                 | ClientMsg::CloseShop
+                | ClientMsg::StoreItem { .. }
+                | ClientMsg::TakeStored { .. }
+                | ClientMsg::CloseStorage
+                | ClientMsg::PickUp { .. }
                 | ClientMsg::Buy { .. }
                 | ClientMsg::Sell { .. }
                 | ClientMsg::Repair { .. }

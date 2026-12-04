@@ -495,4 +495,13 @@
     "ui.market.list": "Anunciar",
     "ui.market.not_found": "Nenhum item tem esse nome.",
     "ui.social.window": "Social",
+    "ui.storage.title": "Baú",
+    "ui.storage.used": "{used}/{total}",
+    "ui.storage.click_store": "Clique: guarda a pilha. Shift+clique: uma.",
+    "ui.storage.cannot": "Esta peça não pode ser guardada.",
+    "ui.storage.hint": "Clique num item da bolsa para guardá-lo, Shift: uma peça.",
+    "ui.storage.click_take": "Clique: pega a pilha. Shift+clique: uma.",
+    "ui.storage.unknown": "Item desconhecido",
+    "ui.storage.pick_up": "Recolher este móvel para a bolsa",
+    "ui.storage.close": "Esc: fechar o baú",
 }

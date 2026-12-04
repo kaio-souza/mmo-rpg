@@ -62,6 +62,14 @@ impl Zone {
             if self.world.remove_one::<ShopOpen>(handle).is_ok() {
                 out.shops.push((player, None));
             }
+            // Furniture is spawned again: the storage closes with it.
+            if self
+                .world
+                .remove_one::<crate::home_storage::StorageOpen>(handle)
+                .is_ok()
+            {
+                out.storages.push((player, None));
+            }
         }
         // NPCs, monsters and nodes: the old ones leave every view, the new
         // ones enter. Content ids are positions in the new lists, so no

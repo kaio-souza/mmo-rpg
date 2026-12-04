@@ -230,6 +230,8 @@ pub struct WorldState {
     /// since the last frame.
     shop: Option<protocol::ShopView>,
     shop_changed: bool,
+    /// The open home storage (`None` when closed).
+    storage: Option<protocol::StorageView>,
     /// Phase 8: recipes of `Definitions`; `RecipeId` is the position.
     recipes: Vec<protocol::RecipeInfo>,
     /// Phase 7: NPCs of the zone that keep a shop.
@@ -392,6 +394,8 @@ impl WorldState {
                 self.content_hash = content_hash;
                 self.entities.clear();
                 self.dialogue = None;
+                // A storage stays in the zone it was opened in.
+                self.storage = None;
             }
             ServerMsg::Chunk { cx, cy, tiles } => {
                 self.chunks.insert((cx, cy), tiles);
@@ -568,6 +572,14 @@ impl WorldState {
             ServerMsg::Shops { npcs } => self.shop_npcs = npcs.into_iter().collect(),
             ServerMsg::Shop(view) => {
                 self.shop = Some(*view);
+                self.shop_changed = true;
+            }
+            ServerMsg::Storage(view) => {
+                self.storage = Some(*view);
+                self.shop_changed = true;
+            }
+            ServerMsg::StorageEnd => {
+                self.storage = None;
                 self.shop_changed = true;
             }
             ServerMsg::ShopEnd => {
@@ -902,6 +914,11 @@ impl WorldState {
     /// The open shop (phase 7).
     pub fn shop(&self) -> Option<&protocol::ShopView> {
         self.shop.as_ref()
+    }
+
+    /// The open home storage.
+    pub fn storage(&self) -> Option<&protocol::StorageView> {
+        self.storage.as_ref()
     }
 
     pub fn take_shop_changed(&mut self) -> bool {
