@@ -183,6 +183,122 @@ pub(super) fn bestiary(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> bo
     closed
 }
 
+/// The journal (B): every piece of lore the character has read, in reading
+/// order; a click opens one to read again. Returns `(closed, picked)`.
+pub(super) fn journal(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> (bool, Option<LoreModel>) {
+    let s = f.theme.sizes.clone();
+    let pad = f.px(s.padding);
+    let lh = f.line_height(Role::Text, s.text);
+    let row = lh + pad / 2.0;
+    let w = f.px(360.0).min(f.input.screen.0 - 2.0 * pad);
+    let th = f.line_height(Role::Title, s.title);
+    let want = th + m.journal.len().max(1) as f32 * row + 3.0 * pad;
+    let h = want.min(f.input.screen.1 - 2.0 * pad - f.px(s.hotbar_slot) - 2.0 * pad);
+    let r = Rect::new(
+        (f.input.screen.0 - w) / 2.0,
+        pad + (f.input.screen.1 - h) / 4.0,
+        w,
+        h,
+    );
+    let (y, closed) = window(f, r, "ui.journal.title", Some(&key_of(m, MenuWindow::Journal)));
+    let c = f.theme.colors.clone();
+    if m.journal.is_empty() {
+        let none = f.tr("ui.journal.none");
+        f.label_fit(
+            Role::Text,
+            s.small,
+            (r.x + pad, y),
+            r.w - 2.0 * pad,
+            c.dim_text,
+            &none,
+        );
+        return (closed, None);
+    }
+    let area = Rect::new(r.x, y, r.w, r.y + r.h - y - pad);
+    let heights = vec![row; m.journal.len()];
+    let shown = scroll_rows(f, area, &heights, first);
+    let mut picked = None;
+    for (n, i) in shown.enumerate() {
+        let Some(l) = m.journal.get(i) else { continue };
+        let b = Rect::new(r.x + pad, y + n as f32 * row, r.w - 2.0 * pad, lh);
+        if f.button(b, &l.title) {
+            picked = Some(l.clone());
+        }
+    }
+    (closed, picked)
+}
+
+/// A piece of lore open to read: its title, one page and the buttons to
+/// turn pages. Returns true when closed.
+pub(super) fn reading(f: &mut Frame<'_>, lore: &LoreModel, page: &mut usize) -> bool {
+    let s = f.theme.sizes.clone();
+    let pad = f.px(s.padding);
+    let lh = f.line_height(Role::Text, s.text);
+    let c = f.theme.colors.clone();
+    let w = f.px(420.0).min(f.input.screen.0 - 2.0 * pad);
+    let inner = w - 2.0 * pad;
+    let count = lore.pages.len().max(1);
+    *page = (*page).min(count - 1);
+    let px = f.px(s.text);
+    let text = lore.pages.get(*page).cloned().unwrap_or_default();
+    let lines: Vec<String> = text
+        .split('\n')
+        .flat_map(|para| {
+            if para.is_empty() {
+                vec![String::new()]
+            } else {
+                f.fonts.wrap(Role::Text, px, para, inner)
+            }
+        })
+        .collect();
+    let th = f.line_height(Role::Title, s.title);
+    let max_h = f.input.screen.1 - 2.0 * pad - f.px(s.hotbar_slot) - 2.0 * pad;
+    let h = (th + (lines.len() + 3) as f32 * lh + 5.0 * pad).min(max_h);
+    let r = Rect::new(
+        (f.input.screen.0 - w) / 2.0,
+        pad + (f.input.screen.1 - h) / 4.0,
+        w,
+        h,
+    );
+    let (mut y, closed) = window(f, r, "ui.journal.reading", None);
+    let x = r.x + pad;
+    f.label_fit(Role::Title, s.small, (x, y), inner, c.system, &lore.title);
+    y += lh + pad / 2.0;
+    let bottom = r.y + r.h - lh - pad;
+    for l in &lines {
+        if y + lh > bottom - pad / 2.0 {
+            break;
+        }
+        f.label(Role::Text, s.text, (x, y), c.text, l);
+        y += lh;
+    }
+    let button = lh * 1.3;
+    let prev = Rect::new(x, bottom, button, lh);
+    let next = Rect::new(x + inner - button, bottom, button, lh);
+    if *page > 0 && f.button(prev, "<") {
+        *page -= 1;
+    }
+    if *page + 1 < count && f.button(next, ">") {
+        *page += 1;
+    }
+    let label = f.tr_args(
+        "ui.journal.page",
+        &[
+            base::Arg::Int(i64::try_from(*page + 1).unwrap_or(i64::MAX)),
+            base::Arg::Int(i64::try_from(count).unwrap_or(i64::MAX)),
+        ],
+    );
+    let lw = f.fonts.measure(Role::Text, px, &label);
+    f.label(
+        Role::Text,
+        s.text,
+        (r.x + (r.w - lw) / 2.0, bottom),
+        c.dim_text,
+        &label,
+    );
+    closed
+}
+
 /// The companions window (P): every tamed monster with what it is doing
 /// and its buttons. Call makes it follow (the one out goes back), Send back
 /// dismisses it, Release lets it go after a second click.
@@ -1539,7 +1655,7 @@ pub(super) fn options(f: &mut Frame<'_>, m: &HudModel) -> bool {
     let w = f.px(380.0).min(f.input.screen.0 - 2.0 * pad);
     let title_h = f.line_height(Role::Title, s.title);
     let notice = usize::from(!m.sound.live);
-    let rows = 1 + m.sound.volumes.len() + 1 + notice + 4;
+    let rows = 1 + m.sound.volumes.len() + 1 + notice + 5;
     let h = title_h + rows as f32 * row + 4.0 * pad;
     let top = under_status(f) + f.px(40.0);
     let r = Rect::new((f.input.screen.0 - w) / 2.0, top, w, h);
@@ -1623,6 +1739,15 @@ pub(super) fn options(f: &mut Frame<'_>, m: &HudModel) -> bool {
     });
     if f.button(Rect::new(x, y, inner, lh), &stick) {
         f.actions.push(UiAction::ToggleStick);
+    }
+    y += row;
+    let motion = f.tr(if m.interface.motion {
+        "ui.options.motion_on"
+    } else {
+        "ui.options.motion_off"
+    });
+    if f.button(Rect::new(x, y, inner, lh), &motion) {
+        f.actions.push(UiAction::ToggleMotion);
     }
     y += row;
     // Leaving: back to the character selection, or close the game.

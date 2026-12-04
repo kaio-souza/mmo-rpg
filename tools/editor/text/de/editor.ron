@@ -1293,4 +1293,6 @@
     "editor.field.furniture": "Möbel (im Haus aufgestellt)",
     "editor.field.max_furniture": "Höchstzahl an Möbeln",
     "editor.field.storage": "Lagerplätze, die es hinzufügt",
+    "editor.dlg.e.lore": "öffnet {lore} zum Lesen",
+    "editor.field.lore": "Lore, die es öffnet (ein Buch)",
 }

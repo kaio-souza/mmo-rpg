@@ -53,6 +53,7 @@ function effectText(e) {
     case "SetPart": return fmt("editor.dlg.e.part", { part: v[0], id: v[1] });
     case "SetPartColor": return fmt("editor.dlg.e.part_color", { part: v[0], id: v[1] });
     case "Karma": return fmt("editor.dlg.e.karma", { n: v > 0 ? `+${v}` : v });
+    case "ReadLore": return fmt("editor.dlg.e.lore", { lore: dref("lore", v) });
     default: return k || "";
   }
 }

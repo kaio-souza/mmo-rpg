@@ -322,6 +322,7 @@ impl ZoneTask {
         // After the views: a dialogue may name an NPC the player just saw.
         frames.extend(translation::dialogue_frames(&self.out));
         frames.extend(translation::player_frames(&self.out));
+        frames.extend(translation::lore_frames(&self.out, &self.zone.content().catalog));
         let players: Vec<PlayerId> = self.players.iter().copied().collect();
         let zone = &self.zone;
         frames.extend(translation::combat_frames(&self.out, &players, &|p, e| {

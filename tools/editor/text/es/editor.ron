@@ -1293,4 +1293,6 @@
     "editor.field.furniture": "Mueble (se coloca en casa)",
     "editor.field.max_furniture": "Máximo de muebles",
     "editor.field.storage": "Huecos de almacén que añade",
+    "editor.dlg.e.lore": "abre {lore} para leer",
+    "editor.field.lore": "Lore que abre (un libro)",
 }

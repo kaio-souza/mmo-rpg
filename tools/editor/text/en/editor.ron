@@ -1293,4 +1293,6 @@
     "editor.field.furniture": (text: "Furniture (placed in a home)", note: "Label of the content editor (a tool for game designers): this item is placed on a tile of its owner's home instead of being used.", max_chars: 80),
     "editor.field.max_furniture": (text: "Most furniture at once", note: "Label of the content editor (a tool for game designers): how many pieces of furniture a home may hold.", max_chars: 80),
     "editor.field.storage": (text: "Storage slots it adds", note: "Label of the content editor (a tool for game designers): storage slots a piece of furniture adds to its home once placed.", max_chars: 80),
+    "editor.dlg.e.lore": (text: "opens {lore} to read", note: "Label of the content editor (a tool for game designers). A dialogue effect sentence: the player reads a piece of lore. {lore}: its title.", max_chars: 80),
+    "editor.field.lore": (text: "Lore it opens (a book)", note: "Label of the content editor (a tool for game designers): using this item opens a piece of lore to read; the item is kept.", max_chars: 80),
 }

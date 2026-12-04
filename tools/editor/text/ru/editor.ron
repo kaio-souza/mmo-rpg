@@ -1293,4 +1293,6 @@
     "editor.field.furniture": "Мебель (ставится в доме)",
     "editor.field.max_furniture": "Наибольшее число мебели",
     "editor.field.storage": "Ячейки хранилища, которые добавляет",
+    "editor.dlg.e.lore": "открывает {lore} для чтения",
+    "editor.field.lore": "Открываемый текст лора (книга)",
 }

@@ -72,6 +72,9 @@ pub struct ItemDef {
     pub resist: Vec<(base::DamageTypeId, i16)>,
     /// Placed in a home instead of used ([homes](../../../docs/content/homes.md)).
     pub furniture: Option<Furniture>,
+    /// A book or a letter: using it opens this piece of lore (`lore/`) to
+    /// read, and the item is kept. Empty: not a book.
+    pub lore: String,
 }
 
 /// An item that is placed on a tile of its owner's home: a chair, a lamp.
@@ -297,6 +300,14 @@ pub(crate) struct ItemFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "editor", schemars(extend("x-when" = {"kind": ["Material", "Consumable", "Quest"]})))]
     pub furniture: Option<Furniture>,
+    /// A book or a letter: using it opens this piece of lore to read; the
+    /// item is kept. Not equipment, furniture or a consumable.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[cfg_attr(
+        feature = "editor",
+        schemars(with = "crate::editor::LoreRef", extend("x-when" = {"kind": ["Material", "Consumable", "Quest"]}))
+    )]
+    pub lore: String,
 }
 
 fn one() -> u16 {
@@ -321,6 +332,9 @@ pub(crate) fn parse_item(id: &str, text: &str) -> Result<ItemFile, String> {
         .is_some_and(|f| f.storage > MAX_FURNITURE_STORAGE)
     {
         return Err(format!("furniture storage must be 0 to {MAX_FURNITURE_STORAGE}"));
+    }
+    if !file.lore.is_empty() && (equipment || file.use_effect.is_some() || file.furniture.is_some()) {
+        return Err("lore: a book is not equipment, furniture or used up".into());
     }
     if file.unique && file.equip.is_none() {
         return Err("unique needs equipment (a piece with identity)".into());

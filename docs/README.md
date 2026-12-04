@@ -13,7 +13,7 @@ Start here, then read only the page you need.
 | [Editor on a published game](editor-live.md) | VPN, login and roles, draft and publish, history, test world |
 | [Content format](content/format.md) | `format.ron` and `mmo upgrade`: a game keeps working when the kit is updated |
 | [Homes and crops](content/homes.md) | Built: a home entered with a deed, plots and crops that grow by world days |
-| [Lore](content/lore.md) | Built: written pieces of the world in pages. Open: how players read them |
+| [Lore](content/lore.md) | Written pieces of the world in pages, read from dialogues, signs and books; the journal |
 | [Assets](assets.md) | Images, animation strips, tiles, icons, themes, fonts, sounds |
 | [Client](client.md) | Screens, controls, chat commands, what the client keeps |
 | [Browser client](web.md) | Build the client for the browser, serve it, and the server's WebSocket port |

@@ -173,6 +173,7 @@ impl Zone {
         // Techniques live in the sheet: taught once the rest succeeded.
         let mut taught = Vec::new();
         let mut teleport = None;
+        let mut reads = Vec::new();
         let mut karma = 0i32;
         // A barber or a tailor: `(part, option, colour)`, set once the
         // rest succeeded.
@@ -186,6 +187,7 @@ impl Zone {
                 Effect::Karma(d) => karma = karma.saturating_add(*d),
                 Effect::LearnTechnique(t) => taught.push(*t),
                 Effect::Teleport(p) => teleport = Some(*p),
+                Effect::ReadLore(id) => reads.push(id.clone()),
                 Effect::CompleteQuest(q) => {
                     data = self.apply_effect(&content, npc, data, effect)?;
                     taught.extend(cat.quest(*q).into_iter().flat_map(|d| d.techniques()));
@@ -211,6 +213,10 @@ impl Zone {
         }
         if karma != 0 {
             p.growth.sheet.change_karma(karma);
+        }
+        for id in reads {
+            let new = crate::lore::note_read(&mut p.data, &id);
+            self.lore_opened.push((player, id, new));
         }
         for (part, option, color) in looks {
             cat.appearance()
@@ -281,7 +287,8 @@ impl Zone {
             | Effect::SetHairStyle(_)
             | Effect::SetHairColor(_)
             | Effect::SetPart(..)
-            | Effect::SetPartColor(..) => {}
+            | Effect::SetPartColor(..)
+            | Effect::ReadLore(_) => {}
             Effect::StartQuest(q) => data.start(cat, *q, self.now_unix).map_err(fail)?,
             Effect::CompleteQuest(q) => data.complete(cat, *q, self.now_unix).map_err(fail)?,
             Effect::Affinity(d) => data.change_affinity(npc, *d),

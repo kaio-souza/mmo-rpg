@@ -505,4 +505,12 @@
     "ui.storage.unknown": "Unbekannter Gegenstand",
     "ui.storage.pick_up": "Dieses Möbel zurück in die Tasche",
     "ui.storage.close": "Esc: Lager schließen",
+    "ui.journal.title": "Tagebuch",
+    "ui.journal.none": "Noch nichts gelesen.",
+    "ui.journal.reading": "Lesen",
+    "ui.journal.page": "Seite {page} von {count}",
+    "ui.menu.journal": "Was du gelesen hast, zum erneuten Lesen.",
+    "ui.help.open_journal": "Tagebuch",
+    "ui.options.motion_on": "Wackeln und Blitze: an",
+    "ui.options.motion_off": "Wackeln und Blitze: aus",
 }

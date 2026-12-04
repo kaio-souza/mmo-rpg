@@ -80,6 +80,7 @@ impl App {
         }
         let cam = self.camera();
         let beings: Vec<(EntityId, u8)> = self.state.entities().map(|e| (e.id, e.health)).collect();
+        self.juice.enabled = self.prefs.motion;
         self.juice.glide(&beings, now_ms);
         self.floats.retain(|f| now_ms - f.born_ms < f.lasts_ms());
         let Some(render) = self.render.as_mut() else {
@@ -135,6 +136,9 @@ impl App {
                 pending: self.pending.map(|(p, _)| p).unwrap_or_default(),
             },
         );
+        if let Some(l) = self.state.take_lore() {
+            self.ui.hud.read(interface::lore_model(&l, &self.texts));
+        }
         model.sound = self.sound.model();
         model.interface = self.prefs.model();
         model.overhead = interface::overhead(
@@ -569,6 +573,7 @@ impl App {
             A::Press(key) => self.action(event_loop, key, true),
             A::UiScaleStep { up } => self.prefs.step_scale(up),
             A::ToggleStick => self.prefs.toggle_stick(),
+            A::ToggleMotion => self.prefs.toggle_motion(),
             A::SoundMute => self.sound.toggle_mute(),
             A::SoundTest => self.sound.play(SoundEvent::CombatHit, None, 0),
             A::HotbarAdd(t) => match self.bar.free() {
@@ -1202,6 +1207,7 @@ impl App {
             K::OpenTechniques => self.ui.hud.toggle_techniques(),
             K::OpenCompanions => self.ui.hud.toggle_companions(),
             K::OpenBestiary => self.ui.hud.toggle_bestiary(),
+            K::OpenJournal => self.ui.hud.toggle_journal(),
             K::OpenSocial => self.toggle_window(client_ui::MenuWindow::Social),
             K::OpenMail => self.toggle_window(client_ui::MenuWindow::Mail),
             K::OpenMarket => self.toggle_window(client_ui::MenuWindow::Market),

@@ -86,6 +86,9 @@ pub(crate) struct PlayerData {
     /// What the home's storage holds, one stack per slot (kept as saved:
     /// an item gone from the content keeps its slot).
     pub home_storage: Vec<SavedStack>,
+    /// Lore read, in reading order (kept as saved: a piece gone from the
+    /// content stays and is not shown).
+    pub lore_read: Vec<String>,
 }
 
 /// Why a change cannot be done.
@@ -171,6 +174,7 @@ impl PlayerData {
             },
             home_furniture: sheet.home_furniture.clone(),
             home_storage: sheet.home_storage.clone(),
+            lore_read: sheet.lore_read.clone(),
         }
     }
 
@@ -221,6 +225,7 @@ impl PlayerData {
         sheet.home_plots = self.home_plots.clone();
         sheet.home_furniture = self.home_furniture.clone();
         sheet.home_storage = self.home_storage.clone();
+        sheet.lore_read = self.lore_read.clone();
         sheet.recipes = self
             .recipes
             .iter()

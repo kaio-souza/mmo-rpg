@@ -1293,4 +1293,6 @@
     "editor.field.furniture": "Mobile (si mette in casa)",
     "editor.field.max_furniture": "Massimo di mobili",
     "editor.field.storage": "Spazi di deposito che aggiunge",
+    "editor.dlg.e.lore": "apre {lore} da leggere",
+    "editor.field.lore": "Lore che apre (un libro)",
 }

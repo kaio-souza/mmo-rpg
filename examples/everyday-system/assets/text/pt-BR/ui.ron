@@ -504,4 +504,12 @@
     "ui.storage.unknown": "Item desconhecido",
     "ui.storage.pick_up": "Recolher este móvel para a bolsa",
     "ui.storage.close": "Esc: fechar o baú",
+    "ui.journal.title": "Diário",
+    "ui.journal.none": "Nada lido ainda.",
+    "ui.journal.reading": "Leitura",
+    "ui.journal.page": "Página {page} de {count}",
+    "ui.menu.journal": "O que você leu, para ler de novo.",
+    "ui.help.open_journal": "Diário",
+    "ui.options.motion_on": "Tremor e clarões: ligado",
+    "ui.options.motion_off": "Tremor e clarões: desligado",
 }

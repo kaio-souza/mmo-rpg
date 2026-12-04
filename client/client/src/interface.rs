@@ -1168,6 +1168,7 @@ pub fn model(
     m.minimap = minimap(state);
     m.shop = shop_model(state, texts, ui_text, input.gfx);
     m.storage = storage_model(state, texts, ui_text, input.gfx);
+    m.journal = state.journal().iter().map(|l| lore_model(l, texts)).collect();
     m.party = crate::social::party(state, texts);
     m.emotes = crate::social::emotes(state, texts, input.gfx);
     let (guild_invite, mentor, marriage) = crate::social::social_support(state);
@@ -1243,6 +1244,7 @@ fn help(keys: &client_ui::KeyMap, ui: &UiText) -> client_ui::HelpModel {
         (A::OpenTechniques, "ui.help.open_techniques"),
         (A::OpenCompanions, "ui.help.open_companions"),
         (A::OpenBestiary, "ui.help.open_bestiary"),
+        (A::OpenJournal, "ui.help.open_journal"),
         (A::OpenSocial, "ui.help.open_social"),
         (A::OpenMail, "ui.help.open_mail"),
         (A::OpenMarket, "ui.help.open_market"),
@@ -1287,6 +1289,7 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
         (MenuWindow::Crafting, A::OpenCrafting, "ui_crafting", false),
         (MenuWindow::Companions, A::OpenCompanions, "ui_companions", false),
         (MenuWindow::Bestiary, A::OpenBestiary, "ui_bestiary", false),
+        (MenuWindow::Journal, A::OpenJournal, "ui_journal", false),
         (MenuWindow::Social, A::OpenSocial, "ui_social", false),
         (
             MenuWindow::Mail,
@@ -1303,6 +1306,8 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
     // The companions button shows up with the first tamed monster.
     .filter(|(w, ..)| *w != MenuWindow::Companions || !m.companions.is_empty())
     .filter(|(w, ..)| *w != MenuWindow::Bestiary || !m.bestiary.is_empty())
+    // The journal button shows up with the first piece read.
+    .filter(|(w, ..)| *w != MenuWindow::Journal || !m.journal.is_empty())
     // Mail and market show up when the rules have them, from their level
     // (a new player meets fewer buttons); a letter shows mail sooner.
     .filter(|(w, ..)| {
@@ -1386,6 +1391,14 @@ fn shop_model(
         ),
         close: ui.t("ui.shop.close"),
     })
+}
+
+/// A piece of lore in the player's language.
+pub fn lore_model(l: &protocol::LoreInfo, texts: &Texts) -> client_ui::LoreModel {
+    client_ui::LoreModel {
+        title: texts.show(&TextRef::new(l.title)),
+        pages: l.pages.iter().map(|p| texts.show(&TextRef::new(*p))).collect(),
+    }
 }
 
 /// The open home storage as the window shows it.

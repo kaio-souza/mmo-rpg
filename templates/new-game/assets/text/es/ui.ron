@@ -505,4 +505,12 @@
     "ui.storage.unknown": "Objeto desconocido",
     "ui.storage.pick_up": "Devolver este mueble a la bolsa",
     "ui.storage.close": "Esc: cerrar el almacén",
+    "ui.journal.title": "Diario",
+    "ui.journal.none": "Aún no has leído nada.",
+    "ui.journal.reading": "Lectura",
+    "ui.journal.page": "Página {page} de {count}",
+    "ui.menu.journal": "Lo que has leído, para volver a leerlo.",
+    "ui.help.open_journal": "Diario",
+    "ui.options.motion_on": "Temblor y destellos: sí",
+    "ui.options.motion_off": "Temblor y destellos: no",
 }

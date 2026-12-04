@@ -173,6 +173,8 @@ pub struct InterfaceModel {
     pub scale_pct: u16,
     /// The floating stick shows in touch mode.
     pub stick: bool,
+    /// Camera shake and hit flashes are on.
+    pub motion: bool,
 }
 
 /// The help window: what each key does and a few tips.
@@ -452,14 +454,17 @@ pub enum MenuWindow {
     Mail,
     /// The players' market.
     Market,
+    /// Lore the character has read, to read again.
+    Journal,
 }
 
 impl MenuWindow {
-    pub const ALL: [MenuWindow; 12] = [
+    pub const ALL: [MenuWindow; 13] = [
         MenuWindow::Social,
         MenuWindow::Mail,
         MenuWindow::Market,
         MenuWindow::Bestiary,
+        MenuWindow::Journal,
         MenuWindow::Inventory,
         MenuWindow::Sheet,
         MenuWindow::Techniques,
@@ -484,6 +489,7 @@ impl MenuWindow {
             MenuWindow::Social => "ui.social.window",
             MenuWindow::Mail => "ui.mail.title",
             MenuWindow::Market => "ui.market.title",
+            MenuWindow::Journal => "ui.journal.title",
         }
     }
 
@@ -501,8 +507,17 @@ impl MenuWindow {
             MenuWindow::Social => "ui.menu.social",
             MenuWindow::Mail => "ui.menu.mail",
             MenuWindow::Market => "ui.menu.market",
+            MenuWindow::Journal => "ui.menu.journal",
         }
     }
+}
+
+/// A piece of lore, its texts already in the player's language.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LoreModel {
+    pub title: String,
+    /// In order, from page 1.
+    pub pages: Vec<String>,
 }
 
 /// A monster of the bestiary window.
@@ -595,6 +610,8 @@ pub struct HudModel {
     pub shop: Option<ShopModel>,
     /// The open home storage (`None`: none).
     pub storage: Option<StorageModel>,
+    /// The journal: lore read, in reading order.
+    pub journal: Vec<LoreModel>,
     /// Phase 9: the player's group (`None`: not in one).
     pub party: Option<PartyModel>,
     /// What the player can do for others from the player menu.
@@ -655,8 +672,12 @@ pub struct HudState {
     pub release_confirm: Option<u8>,
     /// A companion being named: which one and the name typed so far.
     pub naming: Option<(u8, String)>,
-    /// The bestiary window (B).
+    /// The bestiary window (J).
     pub bestiary: bool,
+    /// The journal window (B).
+    pub journal: bool,
+    /// The piece being read and its page (from 0).
+    pub reading: Option<(LoreModel, usize)>,
     /// Social, mail and market windows and what they keep.
     pub community: CommunityState,
     /// The chat channel the field speaks in (`HudModel::chat_channels`).
@@ -694,7 +715,7 @@ pub struct HudState {
     /// Backpack slots as drawn last frame, for a drop between them.
     pub(crate) bag_rects: Vec<Rect>,
     /// First visible row of the windows that scroll (`Scroll::*`).
-    pub(crate) scroll: [usize; 6],
+    pub(crate) scroll: [usize; 7],
     /// `(text, shown at ms)`.
     system: Vec<(String, u64)>,
     /// Each window's fade: open or closing, since when (ms). See `anim`.
@@ -729,6 +750,7 @@ enum Scroll {
     Shop = 3,
     Help = 4,
     Bestiary = 5,
+    Journal = 6,
 }
 const ATTRS: [&str; 6] = ["str", "vit", "agi", "dex", "int", "spi"];
 /// How long a refusal stays over the hotbar.
@@ -754,6 +776,15 @@ impl HudState {
 
     pub fn toggle_bestiary(&mut self) {
         self.bestiary = !self.bestiary;
+    }
+
+    pub fn toggle_journal(&mut self) {
+        self.journal = !self.journal;
+    }
+
+    /// Opens a piece of lore at its first page.
+    pub fn read(&mut self, lore: LoreModel) {
+        self.reading = Some((lore, 0));
     }
 
     /// Status and crafting share the left side: one at a time.
@@ -807,6 +838,8 @@ impl HudState {
         } else if self.player_menu.is_some() || self.emotes_open {
             self.player_menu = None;
             self.emotes_open = false;
+        } else if self.reading.is_some() {
+            self.reading = None;
         } else if self.chat_open {
             self.chat_open = false;
         } else if self.community.social || self.community.mail || self.community.market {
@@ -951,6 +984,25 @@ impl HudState {
             bestiary(f, m, &mut s.scroll[Scroll::Bestiary as usize])
         }) {
             self.bestiary = false;
+        }
+        let open = self.journal;
+        if self.animated(f, "journal", open, |s, f| {
+            let (closed, picked) = journal(f, m, &mut s.scroll[Scroll::Journal as usize]);
+            if let Some(l) = picked {
+                s.reading = Some((l, 0));
+            }
+            closed
+        }) {
+            self.journal = false;
+        }
+        match self.reading.take() {
+            Some((lore, mut page)) => {
+                let closed = self.appear(f, "reading", |_, f| reading(f, &lore, &mut page));
+                if !closed {
+                    self.reading = Some((lore, page));
+                }
+            }
+            None => self.gone("reading"),
         }
         let open = self.sheet;
         if self.animated(f, "sheet", open, |s, f| {
@@ -1105,6 +1157,7 @@ impl HudState {
             MenuWindow::Options => self.options,
             MenuWindow::Companions => self.companions,
             MenuWindow::Bestiary => self.bestiary,
+            MenuWindow::Journal => self.journal,
             MenuWindow::Social => self.community.social,
             MenuWindow::Mail => self.community.mail,
             MenuWindow::Market => self.community.market,
@@ -1122,6 +1175,7 @@ impl HudState {
             MenuWindow::Options => self.toggle_options(),
             MenuWindow::Companions => self.toggle_companions(),
             MenuWindow::Bestiary => self.bestiary = !self.bestiary,
+            MenuWindow::Journal => self.journal = !self.journal,
             MenuWindow::Social => self.community.social = !self.community.social,
             MenuWindow::Mail => self.community.mail = !self.community.mail,
             MenuWindow::Market => self.community.market = !self.community.market,

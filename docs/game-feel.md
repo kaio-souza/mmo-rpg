@@ -19,6 +19,8 @@ flowchart LR
 | **Damage numbers** | a blow by or on the player | already built: the number rises over the target, bigger on a critical, "miss" on a miss |
 | **Particle bursts** | a hit, critical, miss, death, heal, revive or buff; a technique's cast, bolt and impact | bursts named in `assets/effects.ron` ([D86](decisions.md)) |
 
+Camera shake and hit flashes can be turned off in the **Options** window ("Shake and flashes"), for players sensitive to motion or flashing. The choice is kept on the device (`interface.ron`, `motion`), like the interface size.
+
 ## Effects as data
 
 `assets/effects.ron` names **bursts** (count, colours, size, spread, rise, gravity, life, glow) and binds them to the client's **events** (`hit`, `crit`, `miss`, `death`, `heal`, `revive`, `buff`) and to **techniques** by id: `cast` at the user, `bolt` thrown along a flight of `travel` ms, `impact` where it lands. An event with no line shows nothing. The editor's **Effects** screen edits it with a moving preview of each burst; `validate` checks it (`defs::EffectConfig`); the client reads it again a second after a save. The template ships the events; the example adds its techniques.
@@ -31,6 +33,5 @@ techniques: { "fireball": (cast: "embers", bolt: "embers", impact: "fire_burst",
 
 ## Next
 
-- ⚠ Open: an options switch to turn shake and flashes off, for players sensitive to motion or flashing (the switch exists in code, not on the options screen yet).
 - Numbers coloured by [damage type](damage-types.md): needs the type in the combat event (a protocol change).
 - Impact pause and camera easing; burst sprites (an image per particle) beside the squares.

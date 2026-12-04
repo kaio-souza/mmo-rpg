@@ -226,6 +226,28 @@ fn push(frames: &mut Vec<(PlayerId, Bytes)>, player: PlayerId, msg: &ServerMsg) 
     }
 }
 
+/// Lore opened this tick and journals that grew. A piece gone from the
+/// content is left out.
+pub fn lore_frames(out: &TickOutput, catalog: &defs::ValidatedCatalog) -> Vec<(PlayerId, Bytes)> {
+    let info = |id: &String| {
+        catalog.lore_by_id(id).map(|l| protocol::LoreInfo {
+            title: l.title,
+            pages: l.pages.clone(),
+        })
+    };
+    let mut frames = Vec::new();
+    for (player, journal) in &out.journals {
+        let msg = ServerMsg::Journal(journal.iter().filter_map(info).collect());
+        push(&mut frames, *player, &msg);
+    }
+    for (player, id) in &out.lore {
+        if let Some(l) = info(id) {
+            push(&mut frames, *player, &ServerMsg::Lore(Box::new(l)));
+        }
+    }
+    frames
+}
+
 /// A piece with identity as the client sees it.
 fn instance_info(i: &sim::InstanceView) -> protocol::InstanceInfo {
     protocol::InstanceInfo {
@@ -938,6 +960,7 @@ pub fn sheet_to_sim(name: base::CharacterName, saved: &persistence::SavedSheet) 
                 qty: *qty,
             })
             .collect(),
+        lore_read: saved.lore_read.clone(),
     }
 }
 
@@ -1027,6 +1050,7 @@ pub fn sheet_to_saved(sheet: &sim::CharacterSheet) -> persistence::SavedSheet {
             .iter()
             .map(|s| (s.item.clone(), s.qty))
             .collect(),
+        lore_read: sheet.lore_read.clone(),
     }
 }
 

@@ -21,6 +21,7 @@ mod growth;
 mod home;
 mod home_storage;
 mod interest;
+mod lore;
 mod movement;
 mod player;
 mod portal;
@@ -44,6 +45,8 @@ mod tests_escrow;
 mod tests_fight;
 #[cfg(test)]
 mod tests_home;
+#[cfg(test)]
+mod tests_lore;
 #[cfg(test)]
 mod tests_pace;
 #[cfg(test)]

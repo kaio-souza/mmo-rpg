@@ -449,6 +449,7 @@ impl Zone {
             ),
         );
         out.entered.push((player, id, pos));
+        self.push_journal(player, out);
         fight::announce(self, player, &titles, out);
         self.companion_enters(player);
         Some(h)

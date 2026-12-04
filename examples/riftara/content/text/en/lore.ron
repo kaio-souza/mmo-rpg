@@ -1,0 +1,6 @@
+// Lore: written pieces of the world, told in pages.
+{
+    "lore.fenwick_boardwalks.title": (text: "The Boardwalks of Fenwick", note: "Title of a piece of lore: the story of how the marsh village Fenwick was built on boardwalks.", max_chars: 60),
+    "lore.fenwick_boardwalks.page.1": (text: "Fenwick was not built on the marsh. It was built over it, plank by plank, by people who had nowhere drier to go.", note: "Page 1 of the lore piece about Fenwick, told by its elder.", max_chars: 400),
+    "lore.fenwick_boardwalks.page.2": (text: "Every family owes the village one board a year. The elders say the marsh takes one board for each one laid, and that the day Fenwick stops building, it starts to sink.", note: "Page 2 of the lore piece about Fenwick, told by its elder.", max_chars: 400),
+}

@@ -505,4 +505,12 @@
     "ui.storage.unknown": "Неизвестный предмет",
     "ui.storage.pick_up": "Убрать эту мебель в сумку",
     "ui.storage.close": "Esc: закрыть хранилище",
+    "ui.journal.title": "Дневник",
+    "ui.journal.none": "Пока ничего не прочитано.",
+    "ui.journal.reading": "Чтение",
+    "ui.journal.page": "Страница {page} из {count}",
+    "ui.menu.journal": "Прочитанное, чтобы перечитать.",
+    "ui.help.open_journal": "Дневник",
+    "ui.options.motion_on": "Тряска и вспышки: вкл.",
+    "ui.options.motion_off": "Тряска и вспышки: выкл.",
 }

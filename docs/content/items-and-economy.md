@@ -29,6 +29,7 @@ Examples to copy: [`templates/new-game/content/items/`](../../templates/new-game
 | `damage_type`, `resist` | weapons: the type of their blows; equipment: `[("frost", 100)]` resistance while worn ([damage types](../damage-types.md)) |
 | `light` | `Some((radius: 4))`: equipped, it lights the wearer (picture only); `burn` wears it per minute equipped |
 | `unique` | `true`: a relic, one piece on the whole server ([D65](../decisions.md)). While it exists it never drops and cannot be crafted (the player is told why); once it breaks or is sold it may appear again. Equipment only; never in a shop |
+| `lore` | a book or a letter: using it opens that piece of [lore](lore.md) to read and adds it to the journal; the item is kept. Not with `equip`, `use` or `furniture` |
 | `icon` | icon name; `visual` names the layer drawn over the body |
 
 Every non-stackable item has its own identity, stored with exactly one owner; items can never be copied ([security](../security.md)).

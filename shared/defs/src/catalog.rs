@@ -542,6 +542,7 @@ impl Catalog {
             monsters: &monster_ids,
             goals: &self.goals,
             looks: &appearance,
+            lore: &self.lore,
         };
         let key =
             |problems: &mut Vec<ContentProblem>, k: String, problem: &dyn Fn(String) -> ContentProblem| {
@@ -622,6 +623,12 @@ impl Catalog {
                         damage_type,
                         resist,
                         furniture: f.furniture,
+                        lore: if f.lore.is_empty() || self.lore.contains_key(&f.lore) {
+                            f.lore
+                        } else {
+                            problems.push(problem(format!("lore `{}` not found", f.lore)));
+                            String::new()
+                        },
                         powers: f
                             .powers
                             .iter()
@@ -2367,6 +2374,14 @@ impl ValidatedCatalog {
     /// Lore (`lore/`), sorted by id.
     pub fn lore(&self) -> &[LoreDef] {
         &self.lore
+    }
+
+    /// A piece of lore by id.
+    pub fn lore_by_id(&self, id: &str) -> Option<&LoreDef> {
+        self.lore
+            .binary_search_by(|l| l.id.as_str().cmp(id))
+            .ok()
+            .and_then(|i| self.lore.get(i))
     }
 
     pub fn emotes(&self) -> impl Iterator<Item = (EmoteId, &EmoteDef)> {

@@ -158,4 +158,5 @@
     "npc.guild_clerk.option.take_stonebrook": (text: "I will go to Stonebrook.", note: "Dialogue option the player picks with a number key. Starts the road to Stonebrook.", max_chars: 48),
     "npc.herbalist.option.letter": (text: "Do you need anything carried?", note: "Dialogue option the player picks with a number key. Starts the letter to Fenwick.", max_chars: 64),
     "npc.herbalist.letter": (text: "Yes! Take my greetings to the elder of Fenwick, in the marsh south of the fields.", note: "The herbalist gives the letter quest.", max_chars: 200),
+    "npc.fen_elder.option.story": (text: "Tell me about Fenwick.", note: "Dialogue option the player picks with a number key. Opens the story of Fenwick to read.", max_chars: 48),
 }

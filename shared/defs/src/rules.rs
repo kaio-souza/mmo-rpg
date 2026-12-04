@@ -94,6 +94,9 @@ pub enum Effect {
     SetPart(String, String),
     /// The part (first) takes this colour of its palette (second): a dyer.
     SetPartColor(String, String),
+    /// Opens a piece of lore (`lore/`) for the player to read and adds it
+    /// to their journal: a sign, a lectern, a sage telling a story.
+    ReadLore(String),
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -154,6 +157,7 @@ pub(crate) enum EffectFile {
     SetHairColor(String),
     SetPart(String, String),
     SetPartColor(String, String),
+    ReadLore(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::LoreRef"))] String),
 }
 
 /// The part `SetHairStyle` and `SetHairColor` change (older dialogues).
@@ -315,6 +319,13 @@ pub(crate) fn effect(names: &Names<'_>, problems: &mut Vec<String>, file: &Effec
                 return None;
             }
             Effect::SetPartColor(part.clone(), id.clone())
+        }
+        EffectFile::ReadLore(id) => {
+            if !names.lore.contains_key(id) {
+                problems.push(format!("lore `{id}` not found"));
+                return None;
+            }
+            Effect::ReadLore(id.clone())
         }
         EffectFile::LearnTechnique(name) => match names.techniques.get(name) {
             Some(t) => Effect::LearnTechnique(*t),

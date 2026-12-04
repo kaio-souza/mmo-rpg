@@ -1,5 +1,5 @@
 // Dialogue of the elder of Fenwick (alpha): the herbalist's letter, the marsh
-// remedy, the hag, and wisp essence again once an hour.
+// remedy, the hag, wisp essence again once an hour, and the village's story.
 (
     start: "greeting",
     nodes: {
@@ -13,6 +13,7 @@
                     effects: [CompleteQuest("letter_to_fenwick")],
                 ),
                 (text: "npc.fen_elder.option.work", next: "work"),
+                (text: "npc.fen_elder.option.story", effects: [ReadLore("fenwick_boardwalks")]),
                 (
                     text: "npc.fen_elder.option.remedy",
                     next: "paid",

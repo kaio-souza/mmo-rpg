@@ -504,4 +504,12 @@
     "ui.storage.unknown": (text: "Unknown item", note: "Home storage line: an item this game no longer has, kept for later.", max_chars: 30),
     "ui.storage.pick_up": (text: "Take this furniture back to the bag", note: "Clickable line of the home storage window: takes the piece of furniture back.", max_chars: 50),
     "ui.storage.close": (text: "Esc: close the storage", note: "Hint under the home storage: how to close it.", max_chars: 40),
+    "ui.journal.title": (text: "Journal", note: "Title of the journal window (B): pieces of lore the character has read.", max_chars: 24),
+    "ui.journal.none": (text: "Nothing read yet.", note: "Journal window when nothing was read yet.", max_chars: 60),
+    "ui.journal.reading": (text: "Reading", note: "Title of the window that shows a piece of lore (a book, a sign, a story) to read.", max_chars: 24),
+    "ui.journal.page": (text: "Page {page} of {count}", note: "Reading window, between the page buttons. {page}: current page number; {count}: number of pages.", max_chars: 30),
+    "ui.menu.journal": (text: "What you have read, to read again.", note: "Menu bar tooltip, second line.", max_chars: 60),
+    "ui.help.open_journal": (text: "Journal", note: "Help window: key action.", max_chars: 30),
+    "ui.options.motion_on": (text: "Shake and flashes: on", note: "Options window button: camera shake and hit flashes are on; pressing turns them off (for players sensitive to motion or flashing).", max_chars: 30),
+    "ui.options.motion_off": (text: "Shake and flashes: off", note: "Options window button: camera shake and hit flashes are off; pressing turns them on.", max_chars: 30),
 }

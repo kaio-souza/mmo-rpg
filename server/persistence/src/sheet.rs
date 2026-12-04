@@ -8,7 +8,7 @@ use crate::RepoError;
 use serde::{Deserialize, Serialize};
 
 /// Version written by this build.
-pub const SHEET_VERSION: u16 = 16;
+pub const SHEET_VERSION: u16 = 17;
 
 /// The current sheet. Name and position live in columns, not here.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -47,6 +47,8 @@ pub struct SavedSheet {
     pub home_furniture: Vec<(String, i32, i32)>,
     /// What the home's storage holds (v16): `(item id, quantity)` per slot.
     pub home_storage: Vec<(String, u32)>,
+    /// Lore the character has read (v17), by id, in reading order: the journal.
+    pub lore_read: Vec<String>,
 }
 
 /// Level 0: never played in phase 4 (starts at level 1).
@@ -267,6 +269,22 @@ struct SheetV15 {
 struct SheetV16 {
     v15: SheetV15,
     home_storage: Vec<(String, u32)>,
+}
+
+/// Version 17: the lore the character has read (the journal). Frozen.
+#[derive(Serialize, Deserialize)]
+struct SheetV17 {
+    v16: SheetV16,
+    lore_read: Vec<String>,
+}
+
+impl From<SheetV17> for SavedSheet {
+    fn from(v: SheetV17) -> Self {
+        SavedSheet {
+            lore_read: v.lore_read,
+            ..SavedSheet::from(v.v16)
+        }
+    }
 }
 
 impl From<SheetV16> for SavedSheet {
@@ -664,7 +682,11 @@ pub(crate) fn encode(sheet: &SavedSheet) -> Result<(u16, Vec<u8>), RepoError> {
         v15,
         home_storage: sheet.home_storage.clone(),
     };
-    postcard::to_stdvec(&v16)
+    let v17 = SheetV17 {
+        v16,
+        lore_read: sheet.lore_read.clone(),
+    };
+    postcard::to_stdvec(&v17)
         .map(|b| (SHEET_VERSION, b))
         .map_err(|e| RepoError::Corrupt(e.to_string()))
 }
@@ -719,6 +741,9 @@ pub(crate) fn decode(version: u16, bytes: &[u8]) -> Result<SavedSheet, RepoError
         16 => postcard::from_bytes::<SheetV16>(bytes)
             .map(SavedSheet::from)
             .map_err(|e| RepoError::Corrupt(format!("sheet v16: {e}"))),
+        17 => postcard::from_bytes::<SheetV17>(bytes)
+            .map(SavedSheet::from)
+            .map_err(|e| RepoError::Corrupt(format!("sheet v17: {e}"))),
         v => Err(RepoError::Corrupt(format!("unknown sheet version {v}"))),
     }
 }
@@ -796,12 +821,18 @@ mod tests {
             home_plots: vec![(0, "wheat".into(), 20_000), (3, "carrot".into(), 20_001)],
             home_furniture: vec![("oak_chair".into(), 503, -4)],
             home_storage: vec![("grain".into(), 12)],
+            lore_read: vec!["old_road".into()],
         };
         let (v, bytes) = encode(&s).unwrap();
-        assert_eq!(v, 16);
+        assert_eq!(v, 17);
         assert_eq!(decode(v, &bytes).unwrap(), s);
+        // The same sheet as v16 wrote it: nothing read yet.
+        let v16 = postcard::from_bytes::<SheetV17>(&bytes).unwrap().v16;
+        let old16 = decode(16, &postcard::to_stdvec(&v16).unwrap()).unwrap();
+        assert!(old16.lore_read.is_empty());
+        assert_eq!(old16.home_storage, s.home_storage);
         // The same sheet as v15 wrote it: an empty storage.
-        let v15 = postcard::from_bytes::<SheetV16>(&bytes).unwrap().v15;
+        let v15 = v16.v15;
         let old15 = decode(15, &postcard::to_stdvec(&v15).unwrap()).unwrap();
         assert!(old15.home_storage.is_empty());
         assert_eq!(old15.home_furniture, s.home_furniture);

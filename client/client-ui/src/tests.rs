@@ -219,11 +219,11 @@ fn key_map_defaults_and_overrides() {
     assert_eq!(k.actions(&chord("Digit0")), &[Action::Hotbar(9)]);
     assert!(k.actions(&chord("Escape")).contains(&Action::Menu));
     let (k, problems) = KeyMap::load(
-        r#"(wasd: false, keys: {"open_inventory": "KeyB", "hotbar_1": "Shift+Digit1", "fly": "KeyX"})"#,
+        r#"(wasd: false, keys: {"open_inventory": "KeyU", "hotbar_1": "Shift+Digit1", "fly": "KeyX"})"#,
     );
     assert_eq!(problems.len(), 1);
     assert!(k.actions(&chord("KeyW")).is_empty(), "WASD off");
-    assert_eq!(k.actions(&chord("KeyB")), &[Action::OpenInventory]);
+    assert_eq!(k.actions(&chord("KeyU")), &[Action::OpenInventory]);
     assert_eq!(k.actions(&chord("Shift+Digit1")), &[Action::Hotbar(0)]);
     assert!(k.actions(&chord("KeyI")).is_empty());
 }

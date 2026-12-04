@@ -1293,4 +1293,6 @@
     "editor.field.furniture": "家具（家に置く）",
     "editor.field.max_furniture": "家具の上限",
     "editor.field.storage": "追加する収納枠",
+    "editor.dlg.e.lore": "{lore} を読ませる",
+    "editor.field.lore": "開く伝承（本）",
 }

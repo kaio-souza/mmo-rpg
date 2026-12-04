@@ -40,6 +40,7 @@ What the engine does today, configured by [content](content/README.md), and the 
 - NPCs with dialogue graphs built from conditions and effects; affinity per NPC; karma, a hidden morality that dialogues move and that opens options and titles.
 - Server goals: one shared quest the whole server works on, announced at each quarter and at the end, read with `/goals`; a reached goal opens dialogue options.
 - Adventurer rank F to SSS: completing `quests_per_rank` quests of a rank raises it; a quest above the character's rank cannot start.
+- Lore read in game: a dialogue effect `ReadLore`, books (items with `lore`), a reading window and a journal of what was read ([lore](content/lore.md)).
 - Barbers, tailors and dyers: dialogue effects `SetPart`, `SetPartColor` (any part of the [look](content/characters.md#appearance)), `SetHairStyle` and `SetHairColor`.
 - Weather per zone (rain, snow, fog) with a chance per world hour, the same for every player (picture only).
 - Quests: talk, deliver, kill, travel and craft objectives, item, coin and technique rewards, repeatable quests with a cooldown, quest log, markers and a pointer to the goal.

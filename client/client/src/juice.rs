@@ -4,7 +4,7 @@
 //! Purely client side: nothing here reaches the simulation or the
 //! server, and it only reads what the server already sent. Every effect
 //! is short. `enabled` is the switch for players sensitive to motion
-//! or flashing; the options screen does not expose it yet.
+//! or flashing: the Options window's "Shake and flashes" (`motion`).
 
 use base::EntityId;
 use std::collections::BTreeMap;

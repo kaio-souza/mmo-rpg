@@ -577,6 +577,19 @@ pub enum ServerMsg {
     Storage(Box<StorageView>),
     /// The storage closed (the player walked away or asked to close).
     StorageEnd,
+    /// Protocol 41: a piece of lore to read now (a sign, a book, a sage).
+    Lore(Box<LoreInfo>),
+    /// Protocol 41: the whole journal, in reading order; sent on entering
+    /// and when it grows. The client reads it again without asking.
+    Journal(Vec<LoreInfo>),
+}
+
+/// A piece of lore as the client shows it: text ids of its pack.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LoreInfo {
+    pub title: TextId,
+    /// In order, from page 1.
+    pub pages: Vec<TextId>,
 }
 
 /// What the player sees of the home's storage (protocol 40).

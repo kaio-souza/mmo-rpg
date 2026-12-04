@@ -41,6 +41,7 @@ An option shows only when its `when` holds; choosing it runs its `effects` in or
 | `RecipeKnown(id)`, `TechniqueKnown(id)` | `LearnRecipe(id)`, `LearnTechnique(id)` |
 | `Moment(Night)`, `Moment(Rain)`... day, night or weather in the NPC's zone ([weather](world.md#weather)) | |
 | `Karma(n)` at least (`Not(Karma(n))`: below) | `Karma(n)` adds to it (hidden from the player) |
+| | `ReadLore("old_road")`: opens a piece of [lore](lore.md) to read and adds it to the journal (a sage, a sign) |
 | | `SetHairStyle("long")`, `SetHairColor("red")`: a barber; `SetPart("clothes", "clothes_a")`, `SetPartColor("body", "skin_2")`: any part (ids of `appearance.ron`) |
 | `GoalDone(id)` a [server goal](characters.md#server-goals) was reached | `Teleport((x: 300, y: 12))`: to a tile of the world; ends the dialogue |
 | `All([...])`, `Any([...])`, `Not(...)` | |

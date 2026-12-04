@@ -159,6 +159,8 @@ pub struct Zone {
     pub(crate) goals_done: std::collections::BTreeSet<String>,
     /// Teleports asked this tick (a dialogue), done after movement.
     pub(crate) teleports: Vec<(PlayerId, TilePos)>,
+    /// Lore opened this tick: `(player, lore id, first reading)`.
+    pub(crate) lore_opened: Vec<(PlayerId, String, bool)>,
     replay: ReplayLog,
     /// The zone's random numbers (combat, loot, spawns): saved in snapshots.
     pub(crate) rng: Rng64,
@@ -204,6 +206,7 @@ impl Zone {
             by_player: BTreeMap::new(),
             early_taken: BTreeMap::new(),
             teleports: Vec::new(),
+            lore_opened: Vec::new(),
             taken_items: std::collections::BTreeSet::new(),
             goals_done: std::collections::BTreeSet::new(),
             replay: ReplayLog::new(def.name.clone(), catalog.content_hash(), seed),
@@ -315,6 +318,7 @@ impl Zone {
         self.flush_shops(out);
         crate::home_storage::close_far(self, out);
         crate::home_storage::flush(self, out);
+        self.flush_lore(out);
         self.flush_shop_npcs(out);
         self.run_social(out);
         self.drain_coins(out);

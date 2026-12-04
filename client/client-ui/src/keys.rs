@@ -4,7 +4,7 @@
 //! `keybinds.ron` keeps only what differs from the default:
 //!
 //! ```ron
-//! (wasd: true, keys: {"open_inventory": "KeyB", "hotbar_1": "Shift+Digit1"})
+//! (wasd: true, keys: {"open_inventory": "KeyU", "hotbar_1": "Shift+Digit1"})
 //! ```
 
 use serde::Deserialize;
@@ -39,6 +39,8 @@ pub enum Action {
     OpenCompanions,
     /// The bestiary: monsters defeated and tamed.
     OpenBestiary,
+    /// The journal: lore read, to read again.
+    OpenJournal,
     /// The mailbox: letters, with items and coins.
     OpenMail,
     /// The players' market.
@@ -77,6 +79,7 @@ impl Action {
             Action::OpenCrafting,
             Action::OpenCompanions,
             Action::OpenBestiary,
+            Action::OpenJournal,
             Action::OpenMail,
             Action::OpenMarket,
             Action::Rest,
@@ -114,6 +117,7 @@ impl Action {
             Action::OpenOptions => "open_options".into(),
             Action::OpenCompanions => "open_companions".into(),
             Action::OpenBestiary => "open_bestiary".into(),
+            Action::OpenJournal => "open_journal".into(),
             Action::OpenMail => "open_mail".into(),
             Action::OpenMarket => "open_market".into(),
             Action::Rest => "rest".into(),
@@ -147,6 +151,7 @@ impl Action {
             Action::OpenOptions => "F10".into(),
             Action::OpenCompanions => "KeyP".into(),
             Action::OpenBestiary => "KeyJ".into(),
+            Action::OpenJournal => "KeyB".into(),
             Action::OpenMail => "KeyN".into(),
             Action::OpenMarket => "KeyH".into(),
             Action::Rest => "KeyX".into(),

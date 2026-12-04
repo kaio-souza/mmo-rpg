@@ -505,4 +505,12 @@
     "ui.storage.unknown": "Barang tak dikenal",
     "ui.storage.pick_up": "Ambil kembali perabot ini ke tas",
     "ui.storage.close": "Esc: tutup penyimpanan",
+    "ui.journal.title": "Jurnal",
+    "ui.journal.none": "Belum ada yang dibaca.",
+    "ui.journal.reading": "Membaca",
+    "ui.journal.page": "Halaman {page} dari {count}",
+    "ui.menu.journal": "Yang sudah kamu baca, untuk dibaca lagi.",
+    "ui.help.open_journal": "Jurnal",
+    "ui.options.motion_on": "Guncangan dan kilatan: aktif",
+    "ui.options.motion_off": "Guncangan dan kilatan: mati",
 }

@@ -232,6 +232,10 @@ pub struct WorldState {
     shop_changed: bool,
     /// The open home storage (`None` when closed).
     storage: Option<protocol::StorageView>,
+    /// Lore read, in reading order (protocol 41).
+    journal: Vec<protocol::LoreInfo>,
+    /// A piece the server opened to read, until the frame takes it.
+    lore: Option<protocol::LoreInfo>,
     /// Phase 8: recipes of `Definitions`; `RecipeId` is the position.
     recipes: Vec<protocol::RecipeInfo>,
     /// Phase 7: NPCs of the zone that keep a shop.
@@ -578,6 +582,8 @@ impl WorldState {
                 self.storage = Some(*view);
                 self.shop_changed = true;
             }
+            ServerMsg::Journal(j) => self.journal = j,
+            ServerMsg::Lore(l) => self.lore = Some(*l),
             ServerMsg::StorageEnd => {
                 self.storage = None;
                 self.shop_changed = true;
@@ -919,6 +925,16 @@ impl WorldState {
     /// The open home storage.
     pub fn storage(&self) -> Option<&protocol::StorageView> {
         self.storage.as_ref()
+    }
+
+    /// The journal: lore read, in reading order.
+    pub fn journal(&self) -> &[protocol::LoreInfo] {
+        &self.journal
+    }
+
+    /// A piece of lore to open now, once.
+    pub fn take_lore(&mut self) -> Option<protocol::LoreInfo> {
+        self.lore.take()
     }
 
     pub fn take_shop_changed(&mut self) -> bool {

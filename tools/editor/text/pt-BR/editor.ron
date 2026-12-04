@@ -1293,4 +1293,6 @@
     "editor.field.furniture": "Móvel (colocado na casa)",
     "editor.field.max_furniture": "Máximo de móveis",
     "editor.field.storage": "Espaços de baú que acrescenta",
+    "editor.dlg.e.lore": "abre {lore} para ler",
+    "editor.field.lore": "Lore que abre (um livro)",
 }

@@ -45,6 +45,8 @@ pub struct CharacterSheet {
     pub home_furniture: Vec<SavedFurniture>,
     /// What the home's storage holds (sheet v16), one stack per slot.
     pub home_storage: Vec<SavedStack>,
+    /// Lore read (sheet v17), by id, in reading order: the journal.
+    pub lore_read: Vec<String>,
 }
 
 /// A piece of furniture standing in the character's home.
@@ -175,6 +177,7 @@ impl CharacterSheet {
             home_plots: Vec::new(),
             home_furniture: Vec::new(),
             home_storage: Vec::new(),
+            lore_read: Vec::new(),
         }
     }
 }
@@ -708,6 +711,11 @@ pub struct TickOutput {
     pub shops: Vec<(PlayerId, Option<ShopView>)>,
     /// Home storages opened, changed or closed this tick, sorted by player.
     pub storages: Vec<(PlayerId, Option<StorageView>)>,
+    /// Lore opened this tick for its player to read, by id, in order.
+    pub lore: Vec<(PlayerId, String)>,
+    /// The whole journal (lore ids read, in reading order) of players who
+    /// entered or read something new this tick.
+    pub journals: Vec<(PlayerId, Vec<String>)>,
     /// NPCs of the zone that keep a shop, for players who entered or whose
     /// content was reloaded (phase 7), sorted by player.
     pub shop_npcs: Vec<(PlayerId, Vec<EntityId>)>,
@@ -875,6 +883,8 @@ impl TickOutput {
         self.need_item_ids = false;
         self.shops.clear();
         self.storages.clear();
+        self.lore.clear();
+        self.journals.clear();
         self.shop_npcs.clear();
         self.coins.clear();
         self.parties.clear();

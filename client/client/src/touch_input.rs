@@ -18,6 +18,9 @@ pub struct Prefs {
     pub scale_pct: u16,
     /// The floating stick shows in touch mode.
     pub stick: bool,
+    /// Camera shake and hit flashes; off for players sensitive to motion
+    /// or flashing.
+    pub motion: bool,
 }
 
 impl Default for Prefs {
@@ -25,6 +28,7 @@ impl Default for Prefs {
         Prefs {
             scale_pct: 100,
             stick: true,
+            motion: true,
         }
     }
 }
@@ -48,8 +52,8 @@ impl Prefs {
     fn save(&self) {
         let Some(dir) = config_dir() else { return };
         let text = format!(
-            "// Interface: size in percent ({} to {}), the thumb stick on phones.\n(scale_pct: {}, stick: {})\n",
-            SCALE_RANGE.0, SCALE_RANGE.1, self.scale_pct, self.stick
+            "// Interface: size in percent ({} to {}), the thumb stick on phones, camera shake and hit flashes.\n(scale_pct: {}, stick: {}, motion: {})\n",
+            SCALE_RANGE.0, SCALE_RANGE.1, self.scale_pct, self.stick, self.motion
         );
         let written =
             client_files::create_dir_all(&dir).and_then(|()| client_files::write(dir.join(FILE), text));
@@ -74,10 +78,16 @@ impl Prefs {
         self.save();
     }
 
+    pub fn toggle_motion(&mut self) {
+        self.motion = !self.motion;
+        self.save();
+    }
+
     pub fn model(&self) -> client_ui::InterfaceModel {
         client_ui::InterfaceModel {
             scale_pct: self.scale_pct,
             stick: self.stick,
+            motion: self.motion,
         }
     }
 }

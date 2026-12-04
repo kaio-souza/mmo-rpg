@@ -514,6 +514,7 @@ refs! {
     ZoneRef => "zone",
     DungeonRef => "dungeon",
     GoalRef => "goal",
+    LoreRef => "lore",
     DamageTypeRef => "damage_type",
 }
 

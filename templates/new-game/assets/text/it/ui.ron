@@ -505,4 +505,12 @@
     "ui.storage.unknown": "Oggetto sconosciuto",
     "ui.storage.pick_up": "Rimetti questo mobile nella borsa",
     "ui.storage.close": "Esc: chiudi il deposito",
+    "ui.journal.title": "Diario",
+    "ui.journal.none": "Niente letto finora.",
+    "ui.journal.reading": "Lettura",
+    "ui.journal.page": "Pagina {page} di {count}",
+    "ui.menu.journal": "Ciò che hai letto, da rileggere.",
+    "ui.help.open_journal": "Diario",
+    "ui.options.motion_on": "Scosse e lampi: sì",
+    "ui.options.motion_off": "Scosse e lampi: no",
 }

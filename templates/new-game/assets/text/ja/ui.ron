@@ -505,4 +505,12 @@
     "ui.storage.unknown": "不明な品",
     "ui.storage.pick_up": "この家具をバッグに戻す",
     "ui.storage.close": "Esc: 収納を閉じる",
+    "ui.journal.title": "日誌",
+    "ui.journal.none": "まだ何も読んでいません。",
+    "ui.journal.reading": "読む",
+    "ui.journal.page": "{count} ページ中 {page} ページ",
+    "ui.menu.journal": "読んだものを読み返せます。",
+    "ui.help.open_journal": "日誌",
+    "ui.options.motion_on": "揺れと点滅：オン",
+    "ui.options.motion_off": "揺れと点滅：オフ",
 }

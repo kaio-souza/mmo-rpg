@@ -1293,4 +1293,6 @@
     "editor.field.furniture": "Perabot (ditaruh di rumah)",
     "editor.field.max_furniture": "Batas perabot",
     "editor.field.storage": "Slot penyimpanan yang ditambahkan",
+    "editor.dlg.e.lore": "membuka {lore} untuk dibaca",
+    "editor.field.lore": "Lore yang dibuka (buku)",
 }

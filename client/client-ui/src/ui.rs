@@ -194,6 +194,8 @@ pub enum UiAction {
     },
     /// Options window: the floating stick on or off.
     ToggleStick,
+    /// Options window: camera shake and hit flashes on or off.
+    ToggleMotion,
     /// Leaves the world for the character selection (Options window).
     Logout,
 }

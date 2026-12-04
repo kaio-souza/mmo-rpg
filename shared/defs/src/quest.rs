@@ -225,6 +225,8 @@ pub(crate) struct Names<'a> {
     pub goals: &'a BTreeMap<String, String>,
     /// Looks a barber may give.
     pub looks: &'a crate::appearance::AppearanceDef,
+    /// Lore a dialogue may open (`lore/`, by id).
+    pub lore: &'a BTreeMap<String, String>,
 }
 
 pub(crate) fn parse_quest(

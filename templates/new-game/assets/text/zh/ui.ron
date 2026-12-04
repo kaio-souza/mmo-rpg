@@ -505,4 +505,12 @@
     "ui.storage.unknown": "未知物品",
     "ui.storage.pick_up": "将此家具收回背包",
     "ui.storage.close": "Esc：关闭储物",
+    "ui.journal.title": "日志",
+    "ui.journal.none": "尚未阅读任何内容。",
+    "ui.journal.reading": "阅读",
+    "ui.journal.page": "第 {page} 页，共 {count} 页",
+    "ui.menu.journal": "你读过的内容，可再次阅读。",
+    "ui.help.open_journal": "日志",
+    "ui.options.motion_on": "震动和闪光：开",
+    "ui.options.motion_off": "震动和闪光：关",
 }
