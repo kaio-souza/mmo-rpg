@@ -20,6 +20,7 @@ flowchart LR
     plot_sprite: "plot",           // picture of an empty plot
     plots: [(x: 503, y: 4), (x: 504, y: 4)],   // global tiles of the zone
     max_furniture: 40,             // furniture standing at once (default 40)
+    max_visitors: 8,               // others inside at once (default 8, 0: no visits)
 )
 ```
 
@@ -70,6 +71,26 @@ An item with a `furniture` part is placed instead of used:
 - The slots of every such piece are **one shared storage**; each slot holds one stack (up to the item's `max_stack`).
 - **Clicking** the piece opens the storage beside the backpack; walking away closes it. A click on a backpack stack stores it (Shift: one piece); a click on a stored line takes it back (Shift: one). Items with identity (equipment) stay in the bag.
 - The piece is taken back with the window's last line; while its slots are in use it stays (`system.storage_not_empty`).
+
+## Visits
+
+`max_visitors: 8` (0 to 32, default 8) caps the others inside at once; 0 turns visits off for that home ([D99](../decisions.md)).
+
+```mermaid
+flowchart LR
+    V[Visit beside a name] --> G{Gateway}
+    G -- owner not in their home --> A[social.visit_away]
+    G -- rule says no --> C[social.visit_closed]
+    G -- max_visitors reached --> F[social.visit_full]
+    G -- yes --> I[into the owner's copy, as a guest]
+    I -- owner leaves --> E[everyone to the exit]
+```
+
+- **Who may come** is the owner's choice in the social window (Friends tab): nobody (the default), friends (those the owner lists), the owner's group, guild, or everyone. Kept per character in the database.
+- **Visit** is a button beside an online friend or guild member, and an option in a group member's menu. Visits happen only while the owner stands in the home (D70).
+- A **guest** sees the plots, the furniture and the owner, and tends nothing: planting, harvesting, placing, taking back and the storage stay the owner's.
+- When the owner leaves the home (a portal, logging out), everyone else goes to the instance's `exit`.
+- Texts: `social.visit_away`, `social.visit_closed`, `social.visit_full` ({name}: the host) and `social.visitor` ({name}: the guest, told to the owner).
 
 ## Kept in the sheet
 

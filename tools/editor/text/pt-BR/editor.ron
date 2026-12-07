@@ -1295,4 +1295,5 @@
     "editor.field.storage": "Espaços de baú que acrescenta",
     "editor.dlg.e.lore": "abre {lore} para ler",
     "editor.field.lore": "Lore que abre (um livro)",
+    "editor.field.max_visitors": "Máximo de visitantes",
 }

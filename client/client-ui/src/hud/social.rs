@@ -50,6 +50,8 @@ pub struct Support {
     pub marriage: bool,
     /// Protocol 39: meets the game's taming rule; "Tame" shows only then.
     pub tame: bool,
+    /// Protocol 42: the game has homes ("Visit home" for group members).
+    pub homes: bool,
 }
 
 /// What the menu offers for `target`, in order.
@@ -84,6 +86,9 @@ fn acts(party: Option<&PartyModel>, menu: &PlayerMenu, support: Support) -> Vec<
     }
     if support.marriage {
         out.push((PlayerAct::Propose, "ui.player.propose"));
+    }
+    if member && support.homes {
+        out.push((PlayerAct::Visit, "ui.player.visit"));
     }
     if member && lead {
         out.push((PlayerAct::Lead, "ui.player.lead"));

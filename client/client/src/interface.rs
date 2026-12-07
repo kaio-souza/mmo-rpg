@@ -1182,8 +1182,9 @@ pub fn model(
         mentor,
         marriage,
         tame: state.stats().is_some_and(|s| s.can_tame),
+        homes: state.social().is_some_and(|v| v.home_visits.is_some()),
     };
-    m.social = crate::social::social_model(state);
+    m.social = crate::social::social_model(state, texts);
     m.mail = crate::social::mail_models(state, texts, ui_text, input.gfx);
     m.market = crate::social::market_model(state, texts, ui_text, input.gfx);
     m.ask = crate::social::ask(state, ui_text);

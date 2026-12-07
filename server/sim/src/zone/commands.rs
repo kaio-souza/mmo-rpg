@@ -42,6 +42,9 @@ impl Zone {
                 // The tick in transit counts toward the wait: the walk keeps
                 // its pace across the seam (no step on arrival).
                 let ready = self.tick.0.saturating_add(arrival.step_wait.saturating_sub(1));
+                // In a home copy keyed by someone else: a visitor.
+                let guest = arrival.party.is_some_and(|o| o != *player)
+                    && self.content.catalog.home_of_zone(self.zone_id()).is_some();
                 if let Ok((f, body, walk, p)) =
                     self.world
                         .query_one_mut::<(&mut Fighter, &mut Body, &mut Walk, &mut PlayerComp)>(h)
@@ -54,6 +57,7 @@ impl Zone {
                     // The client already holds this backpack. Quests and
                     // shops stay dirty: their markers name this zone's NPCs.
                     p.dirty_bag = false;
+                    p.guest = guest;
                 }
             }
             Command::Ghosts { from, diff } => self.apply_ghosts(*from, diff),
@@ -93,6 +97,14 @@ impl Zone {
             Command::PickUp { player, target } => {
                 if let Err(reason) = self.pick_up(*player, *target, out) {
                     out.refused.push((*player, reason));
+                }
+            }
+            Command::Visit { player, owner, to } => {
+                // A fallen player stays where they fell.
+                match self.by_player.get(player).copied() {
+                    Some(h) if !self.standing(h) => out.refused.push((*player, Refusal::Fallen)),
+                    Some(_) => crate::portal::teleport_as(self, *player, *to, Some(*owner), out),
+                    None => {}
                 }
             }
             Command::GoalsDone { ids } => {
@@ -443,6 +455,7 @@ impl Zone {
                     item_ready: Vec::new(),
                     dirty_shops: true,
                     emote_ready: 0,
+                    guest: false,
                 },
                 fighter,
                 gear,

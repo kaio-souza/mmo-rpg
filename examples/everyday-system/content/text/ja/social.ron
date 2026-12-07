@@ -22,4 +22,8 @@
     "social.divorced": "結婚を解消しました。",
     "social.wedding": "{name}と{spouse}が結婚しました！",
     "social.married": "{name}と結婚しました。",
+    "social.visit_away": "{name}は家にいません。",
+    "social.visit_closed": "{name}の家はあなたに開かれていません。",
+    "social.visit_full": "{name}の家は満員です。",
+    "social.visitor": "{name}があなたの家を訪ねてきました。",
 }

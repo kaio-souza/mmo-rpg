@@ -252,6 +252,16 @@ pub enum SocialAct {
     /// The group leader sets who takes the loot: 0 free for all, 1 round
     /// robin, 2 leader.
     PartyLoot(u8),
+    /// Who may visit the player's home (see `SocialModel::home_visits`).
+    HomeVisits(u8),
+    /// Goes to this character's home.
+    VisitHome(String),
+    /// Shows a ranking in the log.
+    Ranking(String),
+    /// Shows the server firsts in the log.
+    Firsts,
+    /// Shows the server goals in the log.
+    Goals,
 }
 
 /// What the player menu offers. The server checks every one of them.
@@ -282,6 +292,8 @@ pub enum PlayerAct {
     Mentor,
     /// Ask them in marriage.
     Propose,
+    /// A group member: go to their home.
+    Visit,
 }
 
 /// Where a dragged thing came from.

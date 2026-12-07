@@ -90,6 +90,9 @@ pub(crate) struct PlayerComp {
     pub dirty_shops: bool,
     /// Phase 9: first tick the player may emote again.
     pub emote_ready: u64,
+    /// In someone else's home (arrived as their visitor): tends nothing.
+    #[serde(default)]
+    pub guest: bool,
 }
 
 /// A content NPC placed in the zone by `npcs.ron`.

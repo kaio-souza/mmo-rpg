@@ -1295,4 +1295,5 @@
     "editor.field.storage": "추가하는 보관 칸",
     "editor.dlg.e.lore": "{lore} 읽기 창을 엶",
     "editor.field.lore": "여는 이야기 (책)",
+    "editor.field.max_visitors": "최대 방문자 수",
 }

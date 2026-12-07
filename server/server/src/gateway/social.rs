@@ -17,8 +17,8 @@ use persistence::{
     GuildRow, ListingRow, MailRow, Post, Posted, RANK_MEMBER, RANK_OFFICER, RepoError, SocialRefusal, Someone,
 };
 use protocol::{
-    AskKind, ChatChannel, ErrorCode, GuildInfo, ListingInfo, MailInfo, MailKind, MarketView, Person,
-    ServerMsg, SocialMsg, SocialRulesInfo, SocialView,
+    AskKind, ChatChannel, ErrorCode, GuildInfo, HomeVisits, ListingInfo, MailInfo, MailKind, MarketView,
+    Person, ServerMsg, SocialMsg, SocialRulesInfo, SocialView,
 };
 use server_net::ConnectionId;
 use sim::Command;
@@ -48,6 +48,8 @@ pub(crate) struct Social {
     guild_names: BTreeMap<u64, String>,
     /// Who lists each character in the game as a friend.
     fans: BTreeMap<CharacterId, Vec<CharacterId>>,
+    /// Who may visit each character in the game's home.
+    home_visits: BTreeMap<CharacterId, HomeVisits>,
     /// The open question of each player.
     asks: BTreeMap<PlayerId, Ask>,
     /// Deposits on their way, by tag.
@@ -128,11 +130,12 @@ pub enum SocialDone {
         total: u32,
         page: u32,
     },
-    /// Read on entering: fans, guild.
+    /// Read on entering: fans, guild, home visits.
     Entered {
         character: CharacterId,
         name: CharacterName,
         fans: Vec<CharacterId>,
+        home_visits: u8,
         guild: Option<GuildRow>,
     },
     /// A guild changed: these characters' cache entries are refreshed.
@@ -248,7 +251,7 @@ impl Gateway {
         }
     }
 
-    fn tell_player(&self, player: PlayerId, key: &str, args: Vec<Arg>) {
+    pub(super) fn tell_player(&self, player: PlayerId, key: &str, args: Vec<Arg>) {
         if let Some(&c) = self.players.get(&player) {
             self.system(c, key, args);
         }
@@ -281,10 +284,12 @@ impl Gateway {
         self.social_task(player, async move {
             let fans = repo.fans(character).await.unwrap_or_default();
             let guild = repo.guild_of(character).await.ok().flatten();
+            let home_visits = repo.home_visits(character).await.unwrap_or(0);
             SocialDone::Entered {
                 character,
                 name,
                 fans,
+                home_visits,
                 guild,
             }
         });
@@ -303,6 +308,7 @@ impl Gateway {
         self.social.asks.remove(&player);
         self.social.spoke.retain(|(p, _), _| *p != player);
         self.social.guilds.remove(&character);
+        self.social.home_visits.remove(&character);
         if let Some(fans) = self.social.fans.remove(&character)
             && self.rules().friends.online_notice
         {
@@ -366,6 +372,29 @@ impl Gateway {
                 Err(e) => warn!(error = %e, "mentor pay not written"),
             }
         });
+    }
+
+    /// `owner`'s rule lets `visitor` into their home.
+    pub(super) fn may_visit(&self, owner: (PlayerId, CharacterId), visitor: (PlayerId, CharacterId)) -> bool {
+        let rule = self.social.home_visits.get(&owner.1).copied().unwrap_or_default();
+        match rule {
+            HomeVisits::Private => false,
+            HomeVisits::Friends => self
+                .social
+                .fans
+                .get(&visitor.1)
+                .is_some_and(|f| f.contains(&owner.1)),
+            HomeVisits::Group => self
+                .social
+                .parties
+                .get(&owner.0)
+                .is_some_and(|m| m.contains(&visitor.0)),
+            HomeVisits::Guild => {
+                let guild = |c: CharacterId| self.social.guilds.get(&c).map(|(g, _)| *g);
+                guild(owner.1).is_some_and(|g| guild(visitor.1) == Some(g))
+            }
+            HomeVisits::Everyone => true,
+        }
     }
 
     pub(super) fn on_parties(&mut self, groups: Vec<(PlayerId, Option<Vec<PlayerId>>)>) {
@@ -665,11 +694,15 @@ impl Gateway {
                 character,
                 name,
                 fans,
+                home_visits,
                 guild,
             } => {
                 if !self.online_characters.contains(&character) {
                     return;
                 }
+                self.social
+                    .home_visits
+                    .insert(character, HomeVisits::from_code(home_visits));
                 if self.rules().friends.online_notice {
                     for f in &fans {
                         self.tell_character(*f, "social.friend_online", vec![Arg::Str(name.to_string())]);
@@ -856,6 +889,19 @@ impl Gateway {
                 global_chat: r.chat.global,
                 trade_chat: r.chat.trade,
             },
+            home_visits: self.has_homes().then(|| {
+                self.character_of(player)
+                    .and_then(|(me, _)| self.social.home_visits.get(&me).copied())
+                    .unwrap_or_default()
+            }),
+            rankings: self
+                .cfg
+                .content
+                .rankings
+                .iter()
+                .filter_map(|r| Some((protocol::RankingId::try_from(r.id.as_str()).ok()?, r.name)))
+                .collect(),
+            goals: !self.cfg.content.goals.is_empty(),
         };
         self.net.send_msg(c, &ServerMsg::Social(Box::new(view)));
     }
@@ -875,6 +921,17 @@ impl Gateway {
         let my_level = self.social.levels.get(&player).copied().unwrap_or(0);
         match msg {
             SocialMsg::Refresh => self.send_social(player),
+            SocialMsg::HomeVisits { rule } => {
+                self.social.home_visits.insert(me, rule);
+                let repo = repo.clone();
+                tokio::spawn(async move {
+                    if let Err(e) = repo.set_home_visits(me, rule.code()).await {
+                        warn!(error = %e, "home visits not written");
+                    }
+                });
+                self.send_social(player);
+            }
+            SocialMsg::VisitHome { name } => self.visit_home(player, me, &name),
             SocialMsg::AddFriend { name } => {
                 let max = rules.friends.max;
                 let done = self.done_tx.clone();

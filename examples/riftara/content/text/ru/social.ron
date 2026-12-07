@@ -22,4 +22,8 @@
     "social.divorced": "Ваш брак расторгнут.",
     "social.wedding": "{name} и {spouse} поженились!",
     "social.married": "Вы вступили в брак с {name}.",
+    "social.visit_away": "{name} нет дома.",
+    "social.visit_closed": "Дом {name} для вас закрыт.",
+    "social.visit_full": "Дом {name} переполнен.",
+    "social.visitor": "{name} пришёл к вам в гости.",
 }

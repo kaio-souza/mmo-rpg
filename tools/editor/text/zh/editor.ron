@@ -1295,4 +1295,5 @@
     "editor.field.storage": "增加的储物格数",
     "editor.dlg.e.lore": "打开 {lore} 供阅读",
     "editor.field.lore": "打开的传说（书）",
+    "editor.field.max_visitors": "访客上限",
 }

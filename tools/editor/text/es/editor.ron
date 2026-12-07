@@ -1295,4 +1295,5 @@
     "editor.field.storage": "Huecos de almacén que añade",
     "editor.dlg.e.lore": "abre {lore} para leer",
     "editor.field.lore": "Lore que abre (un libro)",
+    "editor.field.max_visitors": "Máximo de visitantes",
 }

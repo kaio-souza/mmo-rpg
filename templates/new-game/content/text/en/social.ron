@@ -22,4 +22,8 @@
     "social.divorced": (text: "Your marriage ended.", note: "System line: the marriage ended.", max_chars: 60),
     "social.wedding": (text: "{name} and {spouse} are married!", note: "Told to the whole server; {name}: who proposed; {spouse}: who accepted.", max_chars: 90),
     "social.married": (text: "You married {name}.", note: "System line; {name}: the new spouse.", max_chars: 60),
+    "social.visit_away": (text: "{name} is not at home.", note: "System line: a visit failed because the host is offline or not in their home; {name}: the host.", max_chars: 60),
+    "social.visit_closed": (text: "{name}'s home is not open to you.", note: "System line: the host's visit rule does not let this player in; {name}: the host.", max_chars: 60),
+    "social.visit_full": (text: "{name}'s home is full.", note: "System line: the host's home holds as many visitors as it may; {name}: the host.", max_chars: 60),
+    "social.visitor": (text: "{name} came to visit your home.", note: "System line to a home's owner; {name}: the visitor.", max_chars: 60),
 }

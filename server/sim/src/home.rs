@@ -1,8 +1,10 @@
 //! Player homes and farming ([homes](../../../docs/player-homes.md)).
 //!
-//! A home is a copy of an instance zone that only its owner enters, with
-//! the deed: the gateway keys the copy by the player, because the deed's
-//! teleport names the player as its own party. What grows is kept in the
+//! A home is a copy of an instance zone that its owner enters with the
+//! deed: the gateway keys the copy by the player, because the deed's
+//! teleport names the player as its own party. Visitors the gateway lets in
+//! (`Command::Visit`) arrive keyed by the owner and are marked `guest`:
+//! they see the home and tend nothing. What grows is kept in the
 //! owner's sheet (`SavedPlot`), so the copy itself keeps nothing:
 //!
 //! - The first tick someone stands in the copy, its plots appear from that
@@ -83,7 +85,12 @@ pub(crate) fn run(z: &mut Zone) {
     let any = z.world.query::<&PlotComp>().iter().next().is_some()
         || z.world.query::<&FurnitureComp>().iter().next().is_some();
     if !any {
-        let first = z.by_player.iter().next().map(|(p, h)| (*p, *h));
+        // The owner's sheet, never a visitor's.
+        let first = z
+            .by_player
+            .iter()
+            .find(|(_, h)| z.world.get::<&PlayerComp>(**h).is_ok_and(|p| !p.guest))
+            .map(|(p, h)| (*p, *h));
         if let Some((owner, h)) = first {
             let (plots, furniture) = z
                 .world
@@ -359,13 +366,14 @@ impl Zone {
             .get::<&Body>(h)
             .map(|b| (b.pos, b.facing))
             .map_err(|_| Refusal::NothingToUse)?;
+        let guest = self.world.get::<&PlayerComp>(h).is_ok_and(|p| p.guest);
         let mine = self
             .world
             .query::<&PlotComp>()
             .iter()
             .next()
             .is_none_or(|(_, p)| p.owner == player);
-        if !mine {
+        if guest || !mine {
             return Err(Refusal::NothingToUse);
         }
         let placed = self.world.query::<&FurnitureComp>().iter().count();

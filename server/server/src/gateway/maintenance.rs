@@ -86,6 +86,7 @@ impl Gateway {
         self.backup_if_due(now);
         self.heir_check_if_due(now);
         self.instances_second();
+        self.homes_second();
         let Some(m) = &mut self.maintenance else {
             return false;
         };

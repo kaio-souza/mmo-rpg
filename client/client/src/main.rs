@@ -72,7 +72,7 @@ const USAGE: &str = "usage: client [--server HOST:PORT] [--account NAME] [--regi
 With --account and GAME_PASSWORD set, the login screen is filled and sent.
 --dev uses plain TCP (server in --dev); with --name it skips the screens (DevLogin).
 --open opens windows on entering (social, mail, market, inventory, sheet; a tab
-  after a dash: social-guild, social-relations, social-bounties, market-sell, mail-new).
+  after a dash: social-guild, social-relations, social-bounties, social-server, market-sell, mail-new).
 F12 (or --screenshot-after) saves a PNG in the user folder's screenshots/.
 --record SECS saves every frame for SECS seconds (from --screenshot-after, or
   the start) in screenshots/record-<time>/, named by milliseconds, for GIFs.
@@ -595,6 +595,7 @@ impl App {
                     "guild" => c.tab = 1,
                     "relations" => c.tab = 2,
                     "bounties" => c.tab = 3,
+                    "server" => c.tab = 4,
                     "sell" => c.market_tab = 1,
                     "mine" => c.market_tab = 2,
                     "new" => c.compose = true,

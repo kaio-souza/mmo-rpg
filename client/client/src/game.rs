@@ -819,6 +819,7 @@ impl App {
             P::GuildInvite => self.social_act(client_ui::SocialAct::GuildInvite(name.to_owned())),
             P::Mentor => self.social_act(client_ui::SocialAct::OfferMentor(name.to_owned())),
             P::Propose => self.social_act(client_ui::SocialAct::Propose(name.to_owned())),
+            P::Visit => self.social_act(client_ui::SocialAct::VisitHome(name.to_owned())),
             P::Lead => self.send(&ClientMsg::PartyLead { target }),
             P::Kick => self.send(&ClientMsg::PartyKick { target }),
             P::Whisper => {
@@ -978,6 +979,24 @@ impl App {
                     _ => protocol::LootRule::FreeForAll,
                 };
                 self.send(&ClientMsg::PartyLoot { loot });
+                None
+            }
+            S::HomeVisits(n) => Some(SocialMsg::HomeVisits {
+                rule: protocol::HomeVisits::from_code(n),
+            }),
+            S::VisitHome(n) => name(&n).ok().map(|name| SocialMsg::VisitHome { name }),
+            S::Ranking(id) => {
+                if let Ok(id) = protocol::RankingId::try_from(id.as_str()) {
+                    self.send(&ClientMsg::Ranking { id: Some(id) });
+                }
+                None
+            }
+            S::Firsts => {
+                self.send(&ClientMsg::ServerFirsts);
+                None
+            }
+            S::Goals => {
+                self.send(&ClientMsg::ServerGoals);
                 None
             }
         };

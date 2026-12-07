@@ -111,6 +111,60 @@ pub enum SocialMsg {
     Answer {
         accept: bool,
     },
+    /// Protocol 42: who may visit the player's home.
+    HomeVisits {
+        rule: HomeVisits,
+    },
+    /// Protocol 42: goes to this character's home, while they are in it
+    /// and their rule lets the player in.
+    VisitHome {
+        name: CharacterName,
+    },
+}
+
+/// Who may visit a home (protocol 42). Stored as its position: append only.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HomeVisits {
+    /// Nobody.
+    #[default]
+    Private,
+    /// Characters the owner lists as friends.
+    Friends,
+    /// The owner's group.
+    Group,
+    /// The owner's guild.
+    Guild,
+    /// Anyone.
+    Everyone,
+}
+
+impl HomeVisits {
+    pub const ALL: [HomeVisits; 5] = [
+        HomeVisits::Private,
+        HomeVisits::Friends,
+        HomeVisits::Group,
+        HomeVisits::Guild,
+        HomeVisits::Everyone,
+    ];
+
+    /// Its stored number.
+    pub fn code(self) -> u8 {
+        match self {
+            HomeVisits::Private => 0,
+            HomeVisits::Friends => 1,
+            HomeVisits::Group => 2,
+            HomeVisits::Guild => 3,
+            HomeVisits::Everyone => 4,
+        }
+    }
+
+    /// From its stored number; an unknown one is `Private`.
+    pub fn from_code(n: u8) -> HomeVisits {
+        HomeVisits::ALL
+            .into_iter()
+            .find(|v| v.code() == n)
+            .unwrap_or_default()
+    }
 }
 
 /// What a `SocialAsk` asks.
@@ -158,6 +212,13 @@ pub struct SocialView {
     pub bounties: Vec<(CharacterName, u64)>,
     /// Costs and limits from `social/rules.ron`.
     pub rules: SocialRulesInfo,
+    /// Protocol 42: who may visit the player's home; `None`: the game has
+    /// no homes.
+    pub home_visits: Option<HomeVisits>,
+    /// Protocol 42: the game's rankings, for their buttons.
+    pub rankings: Vec<(crate::RankingId, base::TextId)>,
+    /// Protocol 42: the game has server goals.
+    pub goals: bool,
 }
 
 /// The parts of the rules the windows show before an action.

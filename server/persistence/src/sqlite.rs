@@ -261,6 +261,8 @@ const MIGRATIONS: &[&str] = &[
         spouse_id INTEGER NOT NULL REFERENCES characters(id),
         since INTEGER NOT NULL
     );",
+    // Who may visit each character's home (protocol `HomeVisits`, 0 private).
+    "ALTER TABLE characters ADD COLUMN home_visits INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// `name_key` of a deleted character: no valid name starts with `#`.

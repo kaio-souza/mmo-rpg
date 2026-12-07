@@ -517,3 +517,114 @@ fn a_chest_keeps_stacks_in_the_sheet_and_stays_while_it_holds_them() {
         30
     );
 }
+
+#[test]
+fn a_visitor_goes_to_the_owners_copy_and_tends_nothing() {
+    let c = content();
+    let cat = &c.catalog;
+    let (field, _) = cat.zone_by_name("field").unwrap();
+    let (cottage, _) = cat.zone_by_name("cottage").unwrap();
+    let t0 = 1_000 * u64::from(cat.formulas().progression.day_secs);
+    // The visitor's id sorts first: the plots must still be the owner's.
+    let (guest, owner) = (PlayerId::new(2), PlayerId::new(5));
+    let bag = |items: &[&str]| {
+        items
+            .iter()
+            .map(|i| {
+                Some(SavedStack {
+                    item: (*i).into(),
+                    qty: 1,
+                })
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut visitor = CharacterSheet::new(CharacterName::try_from("guest").unwrap());
+    visitor.backpack = bag(&["chair", "seed"]);
+    let mut host = CharacterSheet::new(CharacterName::try_from("host").unwrap());
+    host.backpack = bag(&["seed"]);
+
+    // The gateway's `Visit`: a hand-off keyed by the owner.
+    let mut f = Zone::new(c.clone(), field, 1).unwrap();
+    let mut out = TickOutput::default();
+    let spawn = cat.zone(cottage).unwrap().spawn;
+    tick(
+        &mut f,
+        &mut out,
+        &[Command::Enter {
+            player: guest,
+            sheet: Box::new(visitor),
+            pos: Some(TilePos::new(4, 1)),
+        }],
+        t0,
+    );
+    tick(
+        &mut f,
+        &mut out,
+        &[Command::Visit {
+            player: guest,
+            owner,
+            to: spawn,
+        }],
+        t0,
+    );
+    let (who, to, arrival) = out.handoffs.pop().expect("sent to the home");
+    assert_eq!((who, to, arrival.party), (guest, cottage, Some(owner)));
+
+    let mut k = Zone::new(c.clone(), cottage, 2).unwrap();
+    let mut kout = TickOutput::default();
+    tick(
+        &mut k,
+        &mut kout,
+        &[
+            Command::Enter {
+                player: owner,
+                sheet: Box::new(host),
+                pos: Some(TilePos::new(101, 2)),
+            },
+            Command::Arrive {
+                player: guest,
+                arrival,
+            },
+        ],
+        t0,
+    );
+    tick(&mut k, &mut kout, &[], t0);
+    let first = plots(&k)[0].id;
+    kout.refused.clear();
+    tick(
+        &mut k,
+        &mut kout,
+        &[
+            Command::Gather {
+                player: guest,
+                target: first,
+            },
+            Command::UseItem {
+                player: guest,
+                slot: 0,
+            },
+        ],
+        t0,
+    );
+    assert!(
+        sheet_of(&k, guest).home_plots.is_empty(),
+        "nothing planted by the guest"
+    );
+    let chair = cat.sprite_index("chair");
+    assert!(
+        !k.entity_states().iter().any(|e| e.appearance == chair),
+        "no furniture placed by the guest"
+    );
+    assert!(sheet_of(&k, guest).home_furniture.is_empty());
+    // The owner tends their own plot.
+    tick(
+        &mut k,
+        &mut kout,
+        &[Command::Gather {
+            player: owner,
+            target: first,
+        }],
+        t0,
+    );
+    assert_eq!(sheet_of(&k, owner).home_plots.len(), 1);
+}

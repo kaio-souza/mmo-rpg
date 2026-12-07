@@ -1295,4 +1295,5 @@
     "editor.field.storage": "追加する収納枠",
     "editor.dlg.e.lore": "{lore} を読ませる",
     "editor.field.lore": "開く伝承（本）",
+    "editor.field.max_visitors": "訪問者の上限",
 }

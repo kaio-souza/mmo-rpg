@@ -22,4 +22,8 @@
     "social.divorced": "Il tuo matrimonio è finito.",
     "social.wedding": "{name} e {spouse} si sono sposati!",
     "social.married": "Hai sposato {name}.",
+    "social.visit_away": "{name} non è in casa.",
+    "social.visit_closed": "La casa di {name} non è aperta a te.",
+    "social.visit_full": "La casa di {name} è piena.",
+    "social.visitor": "{name} è venuto a visitare la tua casa.",
 }

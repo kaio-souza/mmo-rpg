@@ -23,6 +23,8 @@ use serde::{Deserialize, Serialize};
 
 /// Most plots a home may have.
 pub const MAX_PLOTS: usize = 64;
+/// Most visitors a home may hold at once.
+pub const MAX_VISITORS: usize = 32;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HomeDef {
@@ -39,6 +41,8 @@ pub struct HomeDef {
     pub plot_sprite: String,
     /// Furniture that may stand in it at once.
     pub max_furniture: u16,
+    /// Visitors inside at once, besides the owner (0: no visits).
+    pub max_visitors: u8,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -60,6 +64,13 @@ pub(crate) struct HomeFile {
     /// Furniture that may stand in it at once.
     #[serde(default = "forty")]
     pub max_furniture: u16,
+    /// Visitors inside at once, besides the owner (0: no visits; at most 32).
+    #[serde(default = "eight")]
+    pub max_visitors: u8,
+}
+
+fn eight() -> u8 {
+    8
 }
 
 fn forty() -> u16 {

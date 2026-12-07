@@ -29,21 +29,24 @@ What players get with every game made with the kit.
 | `Alt` | show names |
 | `F12` | screenshot, saved as PNG in the user folder's `screenshots/` |
 
-Clicking a creature's body or its feet picks it: left click attacks a monster or talks to an NPC, right click opens an NPC's shop, a player's menu (whisper, trade, invite, revive, add friend, invite to guild, mentor, propose) or a monster's menu (attack, tame). The button left of the chat field picks the channel (Near, Group, World, Trade, Guild); the group panel shows the loot rule, which the leader changes with a click. `Tab` only selects a target; techniques on the hotbar act on it. Every key can be changed in `keybinds.ron` in the user folder (`~/.config/<game>/` on Linux, `%APPDATA%\<game>\` on Windows); a missing file means the defaults. `<game>` is the game's English title (`ui.game.title`) in lower case, with anything but letters, digits, `-` and `_` turned into `_`, so two games on one computer keep separate settings.
+Clicking a creature's body or its feet picks it: left click attacks a monster or talks to an NPC, right click opens an NPC's shop, a player's menu (whisper, trade, invite, revive, add friend, invite to guild, mentor, propose; for a group member, visit home) or a monster's menu (attack, tame). The button left of the chat field picks the channel (Near, Group, World, Trade, Guild); the group panel shows the loot rule, which the leader changes with a click. `Tab` only selects a target; techniques on the hotbar act on it. Every key can be changed in `keybinds.ron` in the user folder (`~/.config/<game>/` on Linux, `%APPDATA%\<game>\` on Windows); a missing file means the defaults. `<game>` is the game's English title (`ui.game.title`) in lower case, with anything but letters, digits, `-` and `_` turned into `_`, so two games on one computer keep separate settings.
 
 ## Chat commands
 
-| Command | Who | Does |
-|---|---|---|
-| `/w NAME TEXT` | everyone | whisper |
-| `/report NAME` | everyone | report a player's recent chat to moderators |
-| `/ranking [ID]`, `/firsts`, `/goals` | everyone | the game's rankings; the server firsts so far; the server goals and how far the server got |
-| `/emote NAME` or `/e NAME`; `/emote` lists them | everyone | play an emote |
-| `/invite NAME`, `/accept`, `/decline`, `/leave`, `/partykick NAME`, `/lead NAME` | everyone | groups (up to 6) |
-| `/trade NAME`, `/offer SLOT QTY ... [coins N]`, `/confirm`, `/cancel` | everyone | direct trade (also through the trade window) |
-| `/mute NAME 1h REASON`, `/suspend NAME 3d REASON`, `/ban NAME REASON`, `/kick NAME`, `/who NAME` | admins | moderation |
-| `/maintenance 10m` or `cancel` | admins | announced restart |
-| `/replay` | admins | every zone writes its recording to `replays/` |
+Chat commands are shortcuts only: **everything a player does has a window, button or menu** ([D99](decisions.md)). A new action gets its window path in the same change.
+
+| Command | Who | Does | Without chat |
+|---|---|---|---|
+| `/w NAME TEXT` | everyone | whisper | "Whisper" in the player menu or the friends tab starts it |
+| `/report NAME` | everyone | report a player's recent chat to moderators | player menu |
+| `/ranking [ID]`, `/firsts`, `/goals` | everyone | the game's rankings; the server firsts so far; the server goals and how far the server got | social window, Server tab |
+| `/emote NAME` or `/e NAME`; `/emote` lists them | everyone | play an emote | emote menu |
+| `/invite NAME`, `/accept`, `/decline`, `/leave`, `/partykick NAME`, `/lead NAME` | everyone | groups (up to 6) | player menu, invite question, group panel |
+| `/trade NAME`, `/offer SLOT QTY ... [coins N]`, `/confirm`, `/cancel` | everyone | direct trade | player menu and trade window |
+| `/mute NAME 1h REASON`, `/suspend NAME 3d REASON`, `/ban NAME REASON` | admins | moderation | editor, Moderation screen |
+| `/kick NAME`, `/who NAME` | admins | moderation | ⚠ Open: not in the editor yet |
+| `/maintenance 10m` or `cancel` | admins | announced restart | editor, live screen |
+| `/replay` | admins | every zone writes its recording to `replays/` | ⚠ Open: not in the editor yet |
 
 Whatever comes into the backpack (gathered, crafted, bought or looted) rises over the player as its icon and `+N`, besides the line in the chat; moving a piece between the backpack and the hands is not a gain.
 
@@ -55,4 +58,4 @@ Whatever comes into the backpack (gathered, crafted, bought or looted) rises ove
 
 ## Command line
 
-`client --server HOST:PORT --account NAME [--register --character NAME] [--trust-cert FILE] [--change-password] [--locale CODE] [--assets DIR] [--theme ID] [--screenshot-after SECS] [--record SECS]`, or `client --dev --server HOST:PORT --name NAME`. The password comes from `GAME_PASSWORD` or a prompt. `--screenshot-after SECS` takes one screenshot that many seconds after start, as F12 would (for documentation and bug reports); `--record SECS` then saves every frame for SECS seconds in `screenshots/record-<time>/`, each PNG named by its milliseconds, to be made into a GIF for the docs; `--open social,mail,market` opens windows on entering (a tab after a dash: `social-guild`, `social-relations`, `social-bounties`, `market-sell`, `mail-new`).
+`client --server HOST:PORT --account NAME [--register --character NAME] [--trust-cert FILE] [--change-password] [--locale CODE] [--assets DIR] [--theme ID] [--screenshot-after SECS] [--record SECS]`, or `client --dev --server HOST:PORT --name NAME`. The password comes from `GAME_PASSWORD` or a prompt. `--screenshot-after SECS` takes one screenshot that many seconds after start, as F12 would (for documentation and bug reports); `--record SECS` then saves every frame for SECS seconds in `screenshots/record-<time>/`, each PNG named by its milliseconds, to be made into a GIF for the docs; `--open social,mail,market` opens windows on entering (a tab after a dash: `social-guild`, `social-relations`, `social-bounties`, `social-server`, `market-sell`, `mail-new`).

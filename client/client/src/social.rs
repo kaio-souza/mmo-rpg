@@ -209,7 +209,7 @@ fn person(p: &protocol::Person) -> client_ui::PersonModel {
 }
 
 /// The social window, once the server sent it.
-pub fn social_model(state: &WorldState) -> Option<client_ui::SocialModel> {
+pub fn social_model(state: &WorldState, texts: &Texts) -> Option<client_ui::SocialModel> {
     let v = state.social()?;
     let r = &v.rules;
     Some(client_ui::SocialModel {
@@ -245,6 +245,17 @@ pub fn social_model(state: &WorldState) -> Option<client_ui::SocialModel> {
             mentoring: r.mentoring,
             marriage: r.marriage,
             marriage_cost: r.marriage_cost,
+        },
+        home_visits: v.home_visits.map(protocol::HomeVisits::code),
+        rankings: v
+            .rankings
+            .iter()
+            .map(|(id, name)| (id.to_string(), texts.show(&base::TextRef::new(*name))))
+            .collect(),
+        goals: v.goals,
+        me: match state.me().map(|e| &e.name) {
+            Some(protocol::EntityName::Player(n)) => n.to_string(),
+            _ => String::new(),
         },
     })
 }

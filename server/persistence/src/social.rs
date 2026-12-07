@@ -1191,6 +1191,33 @@ impl SqliteRepo {
         .await
     }
 
+    /// Who may visit the character's home, as stored (0: nobody).
+    pub async fn home_visits(&self, me: CharacterId) -> Result<u8, RepoError> {
+        self.run(move |c| {
+            let n: i64 = c
+                .prepare_cached("SELECT home_visits FROM characters WHERE id = ?1")
+                .map_err(db)?
+                .query_row(params![me.get()], |r| r.get(0))
+                .optional()
+                .map_err(db)?
+                .unwrap_or(0);
+            Ok(u8::try_from(n).unwrap_or(0))
+        })
+        .await
+    }
+
+    pub async fn set_home_visits(&self, me: CharacterId, rule: u8) -> Result<(), RepoError> {
+        self.run(move |c| {
+            c.execute(
+                "UPDATE characters SET home_visits = ?2 WHERE id = ?1",
+                params![me.get(), i64::from(rule)],
+            )
+            .map_err(db)?;
+            Ok(())
+        })
+        .await
+    }
+
     pub async fn spouse_of(&self, me: CharacterId) -> Result<Option<Someone>, RepoError> {
         self.run(move |c| match spouse(c, me)? {
             Some(s) => by_id(c, s),
@@ -1313,4 +1340,7 @@ delegate! {
     fn apprentice_level(apprentice: CharacterId, level: u8, graduate: u8, per_level: u64, now: u64) -> Option<(CharacterId, u64, bool)>;
     fn spouse_of(me: CharacterId) -> Option<Someone>;
     fn divorce(me: CharacterId) -> Option<CharacterId>;
+    /// Who may visit `me`'s home, as stored (0: nobody).
+    fn home_visits(me: CharacterId) -> u8;
+    fn set_home_visits(me: CharacterId, rule: u8) -> ();
 }

@@ -97,6 +97,11 @@ impl Gateway {
             return Some((to, arrival));
         };
         let party = arrival.party.unwrap_or(player);
+        // A visitor whose host's home closed meanwhile: to the exit.
+        if !self.visit_allowed(to, party, player) {
+            arrival.pos = rule.exit;
+            return Some((exit_zone, arrival));
+        }
         let runtime = match self.instances.by_party.get(&(to, party)) {
             Some(r) => *r,
             None => match self.open_instance(to, party) {

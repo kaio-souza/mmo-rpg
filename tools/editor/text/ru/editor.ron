@@ -1295,4 +1295,5 @@
     "editor.field.storage": "Ячейки хранилища, которые добавляет",
     "editor.dlg.e.lore": "открывает {lore} для чтения",
     "editor.field.lore": "Открываемый текст лора (книга)",
+    "editor.field.max_visitors": "Наибольшее число гостей",
 }

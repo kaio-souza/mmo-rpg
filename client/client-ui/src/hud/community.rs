@@ -73,6 +73,26 @@ pub struct SocialModel {
     pub unread_mail: u32,
     pub bounties: Vec<(String, u64)>,
     pub rules: SocialRulesModel,
+    /// Who may visit the player's home (0 nobody, 1 friends, 2 group,
+    /// 3 guild, 4 everyone); `None`: the game has no homes.
+    pub home_visits: Option<u8>,
+    /// The game's rankings: id and translated name.
+    pub rankings: Vec<(String, String)>,
+    /// The game has server goals.
+    pub goals: bool,
+    /// The player's own name (no "Visit" beside it).
+    pub me: String,
+}
+
+/// The text key of a home visit rule.
+fn visits_key(rule: u8) -> &'static str {
+    match rule {
+        1 => "ui.home.visits_friends",
+        2 => "ui.home.visits_group",
+        3 => "ui.home.visits_guild",
+        4 => "ui.home.visits_everyone",
+        _ => "ui.home.visits_private",
+    }
 }
 
 /// A stack or piece in a letter or on the market.
@@ -344,6 +364,7 @@ pub(super) fn social(f: &mut Frame<'_>, m: &HudModel, st: &mut CommunityState) -
         "ui.social.guild",
         "ui.social.relations",
         "ui.social.bounties",
+        "ui.social.server",
     ];
     y += bh + pad / 2.0;
     let (hit, th) = tabs(f, r.x + pad, y, &keys, st.tab);
@@ -358,7 +379,8 @@ pub(super) fn social(f: &mut Frame<'_>, m: &HudModel, st: &mut CommunityState) -
         0 => friends(f, sm, st, inner, lh, bh, fh),
         1 => guild(f, sm, st, inner, lh, bh, fh),
         2 => relations(f, sm, st, inner, lh, bh, fh),
-        _ => bounties(f, sm, st, inner, lh, bh, fh),
+        3 => bounties(f, sm, st, inner, lh, bh, fh),
+        _ => server(f, sm, inner, lh, bh),
     }
     closed
 }
@@ -385,8 +407,19 @@ fn friends(f: &mut Frame<'_>, sm: &SocialModel, st: &mut CommunityState, r: Rect
         ],
     );
     let mut y = r.y + fh + pad;
-    note(f, (r.x, y), r.w, &count);
-    y += lh + pad / 2.0;
+    if let Some(rule) = sm.home_visits {
+        // Who may visit: each click moves to the next rule.
+        let rw = f.px(220.0);
+        let label = f.tr_args("ui.social.home_visits", &[Arg::Str(f.tr(visits_key(rule)))]);
+        note(f, (r.x, y + (bh - lh) / 2.0), r.w - rw - pad, &count);
+        if f.button(Rect::new(r.x + r.w - rw, y, rw, bh), &label) {
+            push(f, SocialAct::HomeVisits((rule + 1) % 5));
+        }
+        y += bh + pad / 2.0;
+    } else {
+        note(f, (r.x, y), r.w, &count);
+        y += lh + pad / 2.0;
+    }
     if sm.friends.is_empty() {
         note_wrap(f, (r.x, y), r.w, &f.tr("ui.social.no_friends"));
         return;
@@ -399,7 +432,16 @@ fn friends(f: &mut Frame<'_>, sm: &SocialModel, st: &mut CommunityState, r: Rect
     for (n, i) in shown.enumerate() {
         let Some(p) = sm.friends.get(i) else { continue };
         let ry = y + n as f32 * row;
-        person_line(f, (r.x, ry + (bh - lh) / 2.0), r.w - 2.0 * sw - 2.0 * pad, p, "");
+        person_line(f, (r.x, ry + (bh - lh) / 2.0), r.w - 3.0 * sw - 3.0 * pad, p, "");
+        if p.online
+            && sm.home_visits.is_some()
+            && f.button(
+                Rect::new(r.x + r.w - 3.0 * sw - 2.0 * pad - f.px(8.0), ry, sw, bh),
+                &f.tr("ui.social.visit"),
+            )
+        {
+            push(f, SocialAct::VisitHome(p.name.clone()));
+        }
         if p.online
             && f.button(
                 Rect::new(r.x + r.w - 2.0 * sw - pad - f.px(8.0), ry, sw, bh),
@@ -544,12 +586,18 @@ fn guild(f: &mut Frame<'_>, sm: &SocialModel, st: &mut CommunityState, r: Rect, 
         person_line(
             f,
             (r.x, ry + (bh - lh) / 2.0),
-            r.w - 3.0 * sw - 3.0 * pad,
+            r.w - 4.0 * sw - 4.0 * pad,
             p,
             &label,
         );
         // A leader sets ranks; a leader or an officer removes those below.
         let mut bx = r.x + r.w - sw - f.px(8.0);
+        if p.online && sm.home_visits.is_some() && p.name != sm.me {
+            if f.button(Rect::new(bx, ry, sw, bh), &f.tr("ui.social.visit")) {
+                push(f, SocialAct::VisitHome(p.name.clone()));
+            }
+            bx -= sw + pad / 2.0;
+        }
         if g.rank < *rank && g.rank <= 1 {
             let id = format!("kick:{}", p.name);
             if confirm_button(
@@ -1389,5 +1437,34 @@ fn sell(
         push(f, SocialAct::MarketList { slot, qty, price });
         st.sell_slot = None;
         st.sell_price.clear();
+    }
+}
+
+/// The server tab: goals, firsts and rankings, shown in the log.
+fn server(f: &mut Frame<'_>, sm: &SocialModel, r: Rect, lh: f32, bh: f32) {
+    let pad = f.px(f.theme.sizes.padding);
+    let bw = (r.w - pad) / 2.0;
+    let mut y = r.y;
+    if sm.goals && f.button(Rect::new(r.x, y, bw, bh), &f.tr("ui.social.goals")) {
+        push(f, SocialAct::Goals);
+    }
+    if f.button(Rect::new(r.x + bw + pad, y, bw, bh), &f.tr("ui.social.firsts")) {
+        push(f, SocialAct::Firsts);
+    }
+    y += bh + pad;
+    if sm.rankings.is_empty() {
+        return;
+    }
+    note(f, (r.x, y), r.w, &f.tr("ui.social.rankings"));
+    y += lh + pad / 2.0;
+    for (i, (id, name)) in sm.rankings.iter().enumerate() {
+        let col = (i % 2) as f32;
+        let ry = y + (i / 2) as f32 * (bh + pad / 2.0);
+        if ry + bh > r.y + r.h {
+            break;
+        }
+        if f.button(Rect::new(r.x + col * (bw + pad), ry, bw, bh), name) {
+            push(f, SocialAct::Ranking(id.clone()));
+        }
     }
 }

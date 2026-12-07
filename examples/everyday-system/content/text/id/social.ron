@@ -22,4 +22,8 @@
     "social.divorced": "Pernikahanmu berakhir.",
     "social.wedding": "{name} dan {spouse} menikah!",
     "social.married": "Kamu menikahi {name}.",
+    "social.visit_away": "{name} tidak sedang di rumah.",
+    "social.visit_closed": "Rumah {name} tidak terbuka untukmu.",
+    "social.visit_full": "Rumah {name} sudah penuh.",
+    "social.visitor": "{name} datang mengunjungi rumahmu.",
 }

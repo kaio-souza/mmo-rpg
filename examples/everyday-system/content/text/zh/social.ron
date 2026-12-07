@@ -22,4 +22,8 @@
     "social.divorced": "你的婚姻结束了。",
     "social.wedding": "{name} 与 {spouse} 结婚了！",
     "social.married": "你与 {name} 结婚了。",
+    "social.visit_away": "{name}不在家。",
+    "social.visit_closed": "{name}的家不对你开放。",
+    "social.visit_full": "{name}的家已满。",
+    "social.visitor": "{name}来拜访你的家了。",
 }

@@ -18,6 +18,7 @@ mod dungeon;
 mod escrow;
 mod feats;
 mod goals;
+mod home;
 mod instance;
 mod maintenance;
 mod play;

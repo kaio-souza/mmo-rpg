@@ -22,4 +22,8 @@
     "social.divorced": "결혼이 끝났습니다.",
     "social.wedding": "{name}님과 {spouse}님이 결혼했습니다!",
     "social.married": "{name}님과 결혼했습니다.",
+    "social.visit_away": "{name}님은 집에 없습니다.",
+    "social.visit_closed": "{name}님의 집은 당신에게 열려 있지 않습니다.",
+    "social.visit_full": "{name}님의 집이 가득 찼습니다.",
+    "social.visitor": "{name}님이 당신의 집을 방문했습니다.",
 }

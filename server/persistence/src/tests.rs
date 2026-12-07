@@ -1128,6 +1128,19 @@ async fn server_goals_are_saved_and_updated() {
 }
 
 #[tokio::test]
+async fn home_visits_are_kept_per_character() {
+    let r = repo();
+    let acc = r.create_account(&account("Hosts"), None, 1).await.unwrap();
+    let a = r
+        .create_character(acc, &name("Alfa"), 3, &sheet(0), 1)
+        .await
+        .unwrap();
+    assert_eq!(r.home_visits(a).await.unwrap(), 0, "private by default");
+    r.set_home_visits(a, 3).await.unwrap();
+    assert_eq!(r.home_visits(a).await.unwrap(), 3);
+}
+
+#[tokio::test]
 async fn friends_are_listed_counted_and_unique() {
     let r = repo();
     let acc = r.create_account(&account("Pals"), None, 1).await.unwrap();

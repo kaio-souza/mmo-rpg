@@ -1016,6 +1016,9 @@ impl Catalog {
                 if f.plot_sprite.is_empty() {
                     err("plot_sprite: a sprite name".into());
                 }
+                if usize::from(f.max_visitors) > crate::home::MAX_VISITORS {
+                    err(format!("max_visitors: at most {}", crate::home::MAX_VISITORS));
+                }
                 let Some(plot_name) = keys.id(&crate::home_plot_key(id)) else {
                     err(format!("text `{}` missing", crate::home_plot_key(id)));
                     continue;
@@ -1028,6 +1031,7 @@ impl Catalog {
                     plots: f.plots,
                     plot_sprite: f.plot_sprite,
                     max_furniture: f.max_furniture,
+                    max_visitors: f.max_visitors,
                 });
             }
             out

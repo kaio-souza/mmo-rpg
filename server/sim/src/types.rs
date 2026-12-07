@@ -523,6 +523,13 @@ pub enum Command {
         player: PlayerId,
         target: EntityId,
     },
+    /// The gateway let `player` visit `owner`'s home: off to `to` (the
+    /// home zone's spawn), in the copy keyed by the owner.
+    Visit {
+        player: PlayerId,
+        owner: PlayerId,
+        to: TilePos,
+    },
 }
 
 /// What custody holds, in saved form (rule 4). Each piece keeps

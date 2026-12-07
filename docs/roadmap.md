@@ -55,7 +55,7 @@ Quests and money that answer the state of the world, all edited in the editor ([
 | W10 | **Mounts and companions** ([mounts](mounts-and-companions.md)) | a player rides and keeps a named pet that grows |
 | W11 | **NPC memory, ambition and roles** ([living NPCs](living-npcs.md)) | an NPC remembers what a player did and chases its own goal |
 | W12 | **Claimable towns, sieges, kingdoms** ([kingdoms](kingdoms-and-nations.md)) | a guild takes a town in a siege and rules it within limits |
-| W13 | **Player homes** with farming, breeding and carpentry ([homes](player-homes.md)); after G6 and W10. *Done: deed, own copy, plots and crops ([D95](decisions.md)); furniture placed and taken back ([D96](decisions.md)); storage furniture ([D97](decisions.md)). Next: visits, breeding* | a player plants, breeds and furnishes a home friends can visit |
+| W13 | **Player homes** with farming, breeding and carpentry ([homes](player-homes.md)); after G6 and W10. *Done: deed, own copy, plots and crops ([D95](decisions.md)); furniture placed and taken back ([D96](decisions.md)); storage furniture ([D97](decisions.md)); visits with a rule per owner ([D99](decisions.md)). Next: co-owners, helping, breeding* | a player plants, breeds and furnishes a home friends can visit |
 
 ### Genre mechanics
 
@@ -107,4 +107,5 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 | ⚠ Open: army companions that grow; group commands in the first version ([necromancy](necromancy.md#open)) | G14 |
 | ⚠ Open: spam filters for the World and Trade channels beyond level and pace ([social](social.md#next)) | busy servers |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
+| ⚠ Open: `/kick`, `/who` and `/replay` exist only as admin chat commands; the editor should offer them ([client](client.md#chat-commands)) | staff without chat |
 | ⚠ Open: monetization. The kit is free and the template sells nothing; should the kit offer an optional, off-by-default mechanism (a premium currency as data credited by an admin command, never real money in the kit; cosmetic-only or convenience limits the creator picks; supporter rewards or account subscription)? Competing platforms ship one ([competitors](competitors.md#monetization)) | creators who need income |
