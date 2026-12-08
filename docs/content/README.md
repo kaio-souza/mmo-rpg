@@ -30,6 +30,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `shops/<id>.ron`, `recipes/<id>.ron`, `nodes/<id>.ron` | a shop, a recipe, a resource node | [items and economy](items-and-economy.md) |
 | `economy/formulas.ron` | prices, repair, durability, crafting and rarity numbers | [items and economy](items-and-economy.md#economy-numbers) |
 | `social/rules.ron` | chat channels, friends, group loot, mail, market, guilds, fame, bounties, mentoring, marriage | [social](../social.md#rules) |
+| `economy/premium.ron` | a premium currency, off by default, credited by an admin, never real money | [premium currency](premium.md) |
 | `npcs/<id>.ron`, `npcs/dialogues/<id>.ron` | an NPC and its dialogue | [NPCs and quests](npcs-and-quests.md) |
 | `quests/<id>.ron` | a quest | [NPCs and quests](npcs-and-quests.md#quests) |
 | `lore/<id>.ron` | a written piece of the world, in pages | [lore](lore.md) |

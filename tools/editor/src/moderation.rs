@@ -266,6 +266,9 @@ pub struct ActionBody {
     character: String,
     #[serde(default)]
     new_name: String,
+    /// Premium currency to credit (`premium_credit`).
+    #[serde(default)]
+    amount: u32,
 }
 
 /// Runs one action; the answer is the line the terminal tool would print
@@ -276,7 +279,7 @@ pub async fn act(db: &Db, content: &Path, who: &crate::auth::Who, b: ActionBody)
     if who.role != persistence::Role::Admin
         && matches!(
             b.action.as_str(),
-            "promote" | "demote" | "maintenance" | "live_replay"
+            "promote" | "demote" | "maintenance" | "live_replay" | "premium_credit"
         )
     {
         return Err(format!("your role ({}) may not do this", who.role));
@@ -324,6 +327,10 @@ pub async fn act(db: &Db, content: &Path, who: &crate::auth::Who, b: ActionBody)
             character: b.character,
         },
         "live_replay" => Action::LiveReplay,
+        "premium_credit" => Action::PremiumCredit {
+            account: b.account,
+            amount: b.amount,
+        },
         "maintenance" => Action::Maintenance {
             secs: admin::maintenance_secs(&b.duration)?,
         },

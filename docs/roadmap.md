@@ -102,4 +102,3 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 |---|---|
 | ⚠ Open: how new art and sounds reach running clients without a new client package (E6, [editor live](editor-live.md)) | E6 |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
-| ⚠ Open: the premium currency content type, its editor form and the credit button ([D102](decisions.md)) | creators who need income |

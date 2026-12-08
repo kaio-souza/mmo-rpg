@@ -244,6 +244,11 @@ pub const KINDS: &[Kind] = &[
         texts: &[],
     },
     Kind {
+        name: "premium_currency",
+        path: "economy/premium.ron",
+        texts: &[],
+    },
+    Kind {
         name: "status",
         path: "statuses/{id}.ron",
         texts: &["status.{id}.name", "status.{id}.desc"],
@@ -335,6 +340,7 @@ macro_rules! by_kind {
             "economy_formulas" => Some($f::<EconomyFormulas>($($arg),*)),
             "counters" => Some($f::<CounterList>($($arg),*)),
             "social_rules" => Some($f::<crate::social::SocialRules>($($arg),*)),
+            "premium_currency" => Some($f::<crate::premium::PremiumCurrency>($($arg),*)),
             "moderation_reasons" => Some($f::<ReasonList>($($arg),*)),
             _ => None,
         }

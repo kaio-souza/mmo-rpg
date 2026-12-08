@@ -87,6 +87,12 @@ pub enum Action {
     },
     /// The server's zones write their replay logs, as `/replay` does.
     LiveReplay,
+    /// Adds premium currency to an account (D102): only when the game turns
+    /// it on in `economy/premium.ron`, and up to its `max_credit`.
+    PremiumCredit {
+        account: String,
+        amount: u32,
+    },
 }
 
 /// `admin_log` actions the server's poll reads for the editor's live
@@ -107,6 +113,21 @@ pub async fn apply(
 ) -> Result<String, String> {
     let e = |e: persistence::RepoError| e.to_string();
     match action {
+        Action::PremiumCredit { account, amount } => {
+            let rules = premium_rules(content)?;
+            if !rules.on {
+                return Err("the premium currency is off (economy/premium.ron)".into());
+            }
+            if amount == 0 || amount > rules.max_credit {
+                return Err(format!("amount must be 1 to {}", rules.max_credit));
+            }
+            let (_, row) = account_row(repo, &account).await?;
+            let balance = repo
+                .credit_premium(row.id, amount, actor, &account, now)
+                .await
+                .map_err(e)?;
+            Ok(format!("`{account}` now holds {balance} premium (+{amount})"))
+        }
         Action::Promote { account } => {
             let (_, row) = account_row(repo, &account).await?;
             repo.set_role(row.id, Role::Admin, actor, &account, now)
@@ -414,6 +435,19 @@ pub fn reasons(content: &Path) -> Result<Vec<String>, String> {
             .join("\n")
     })?;
     Ok(catalog.moderation_reasons().to_vec())
+}
+
+/// The premium currency rules of this content (`economy/premium.ron`).
+pub fn premium_rules(content: &Path) -> Result<defs::premium::PremiumCurrency, String> {
+    let catalog = defs::load(content).map_err(|e| e.to_string())?;
+    let catalog = catalog.validate().map_err(|problems| {
+        problems
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+    })?;
+    Ok(catalog.premium_currency().clone())
 }
 
 /// The full key of a reason; `cheating` is accepted for

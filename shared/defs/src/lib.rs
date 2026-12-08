@@ -29,6 +29,7 @@ mod load;
 mod locales;
 mod lore;
 mod npc;
+pub mod premium;
 mod problem;
 mod progress;
 mod quest;

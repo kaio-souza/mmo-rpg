@@ -1507,3 +1507,20 @@ async fn bounties_mentors_and_spouses() {
     assert_eq!(r.divorce(c).await.unwrap(), Some(a));
     assert_eq!(r.spouse_of(a).await.unwrap(), None);
 }
+
+/// D102: credits add up, are logged with who and how much, and an account
+/// with none holds 0.
+#[tokio::test]
+async fn premium_credits_add_up_and_are_logged() {
+    let r = repo();
+    let id = r.create_account(&account("kai"), None, 1).await.unwrap();
+    assert_eq!(r.premium_balance(id).await.unwrap(), 0);
+    assert_eq!(r.credit_premium(id, 50, "admin", "kai", 10).await.unwrap(), 50);
+    assert_eq!(r.credit_premium(id, 25, "admin", "kai", 11).await.unwrap(), 75);
+    assert_eq!(r.premium_balance(id).await.unwrap(), 75);
+    let log = r.admin_log_since(0).await.unwrap();
+    let credits: Vec<_> = log.iter().filter(|l| l.action == "premium_credit").collect();
+    assert_eq!(credits.len(), 2);
+    assert_eq!(credits[0].args, "50");
+    assert_eq!(credits[0].target, "kai");
+}

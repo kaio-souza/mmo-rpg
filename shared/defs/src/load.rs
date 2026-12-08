@@ -29,7 +29,7 @@ impl fmt::Display for ContentErrors {
             }
             Self::BadPath { path } => write!(
                 f,
-                "{path}: unexpected file (expected text/<locale>/<file>.ron, text/locales.ron, zones/<zone>/zone.ron|map.ron|npcs.ron, npcs/<id>.ron, npcs/dialogues/<id>.ron or moderation/reasons.ron, appearance/appearance.ron, creation/gifts.ron, items/<id>.ron, quests/<id>.ron, monsters|classes|proficiencies|techniques|titles|special_attributes|loot|shops|recipes|nodes|emotes|lore|rankings|dungeons|goals|damage_types|statuses|homes|crops/<id>.ron, counters.ron, progression/formulas.ron, combat/formulas.ron, economy/formulas.ron or social/rules.ron; zones may have monsters.ron and nodes.ron)"
+                "{path}: unexpected file (expected text/<locale>/<file>.ron, text/locales.ron, zones/<zone>/zone.ron|map.ron|npcs.ron, npcs/<id>.ron, npcs/dialogues/<id>.ron or moderation/reasons.ron, appearance/appearance.ron, creation/gifts.ron, items/<id>.ron, quests/<id>.ron, monsters|classes|proficiencies|techniques|titles|special_attributes|loot|shops|recipes|nodes|emotes|lore|rankings|dungeons|goals|damage_types|statuses|homes|crops/<id>.ron, counters.ron, progression/formulas.ron, combat/formulas.ron, economy/formulas.ron, economy/premium.ron or social/rules.ron; zones may have monsters.ron and nodes.ron)"
             ),
         }
     }
@@ -152,6 +152,7 @@ pub fn from_text(files: &[(&str, &str)]) -> Result<Catalog, ContentErrors> {
             ["combat", "formulas.ron"] => cat.combat_formulas = Some(text.to_owned()),
             ["economy", "formulas.ron"] => cat.economy_formulas = Some(text.to_owned()),
             ["social", "rules.ron"] => cat.social_rules = Some(text.to_owned()),
+            ["economy", "premium.ron"] => cat.premium_currency = Some(text.to_owned()),
             ["quests", name] if name.ends_with(".ron") => {
                 let id = name.trim_end_matches(".ron").to_owned();
                 if cat.quests.insert(id, text.to_owned()).is_some() {

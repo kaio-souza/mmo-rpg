@@ -84,6 +84,8 @@ pub struct Catalog {
     pub(crate) economy_formulas: Option<String>,
     /// `social/rules.ron`.
     pub(crate) social_rules: Option<String>,
+    /// `economy/premium.ron`.
+    pub(crate) premium_currency: Option<String>,
     /// Every file, sorted by path: the content hash.
     pub(crate) files: Vec<(String, String)>,
 }
@@ -117,6 +119,8 @@ pub struct ValidatedCatalog {
     quests: Vec<QuestDef>,
     /// Text keys allowed as a moderation reason, in file order.
     moderation_reasons: Vec<String>,
+    /// The premium currency (`economy/premium.ron`; off when absent).
+    premium: crate::premium::PremiumCurrency,
     appearance: AppearanceDef,
     formulas: Formulas,
     /// Sorted by id; the id type is the index.
@@ -1344,6 +1348,32 @@ impl Catalog {
         if problems.iter().any(|p| p.severity() == Severity::Error) {
             return Err(problems);
         }
+        let premium = match self
+            .premium_currency
+            .as_deref()
+            .map(ron::from_str::<crate::premium::PremiumCurrency>)
+        {
+            None => crate::premium::PremiumCurrency::default(),
+            Some(Ok(p)) => {
+                for message in p.problems() {
+                    problems.push(ContentProblem::File {
+                        path: "economy/premium.ron".into(),
+                        message,
+                    });
+                }
+                p
+            }
+            Some(Err(e)) => {
+                problems.push(ContentProblem::File {
+                    path: "economy/premium.ron".into(),
+                    message: e.to_string(),
+                });
+                crate::premium::PremiumCurrency::default()
+            }
+        };
+        if problems.iter().any(|p| p.severity() == Severity::Error) {
+            return Err(problems);
+        }
         let mut hash = Fnv64::new();
         for (path, text) in &self.files {
             hash.write_str(path);
@@ -1359,6 +1389,7 @@ impl Catalog {
             items,
             quests,
             moderation_reasons,
+            premium,
             appearance,
             formulas: phase4.formulas,
             monsters: phase4.monsters,
@@ -1505,6 +1536,11 @@ impl ValidatedCatalog {
     /// Text keys allowed as a moderation reason (`tools/admin`).
     pub fn moderation_reasons(&self) -> &[String] {
         &self.moderation_reasons
+    }
+
+    /// The premium currency of this game (`tools/admin`, the editor).
+    pub fn premium_currency(&self) -> &crate::premium::PremiumCurrency {
+        &self.premium
     }
 
     /// Hash of every content file: identifies this content version (text

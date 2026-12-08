@@ -175,7 +175,7 @@ function drawModerationSide() {
     ["mod-guesses", "editor.mod.guesses", Array.isArray(AD.guesses) ? AD.guesses.length : null],
     ["mod-reports", "editor.mod.reports", Array.isArray(AD.reports) ? AD.reports.length : null],
     ["mod-log", "editor.mod.log", null], ["mod-maintenance", "editor.mod.maintenance", null],
-    ["mod-live", "editor.mod.live", null]]) {
+    ["mod-live", "editor.mod.live", null], ["mod-premium", "editor.mod.premium", null]]) {
     list.append(el("div", { class: "entry", onclick: () => $(anchor)?.scrollIntoView({ behavior: "smooth" }) },
       el("div", { class: "thumb letter", style: `--s:36px;--h:${hue(anchor)}` }, icon("shield", 18)),
       el("div", { class: "entry-txt" }, el("div", { class: "entry-title" }, t(key))),
@@ -366,4 +366,16 @@ function drawModeration() {
       el("button", { class: "ghost", onclick: () => name && act({ action: "live_who", character: name }) }, t("editor.mod.who")),
       el("button", { class: "danger", onclick: () => name && confirmAct("editor.mod.kick", fmt("editor.mod.confirm_kick", { name }), { action: "live_kick", character: name }) }, t("editor.mod.kick")),
       el("button", { class: "danger", onclick: () => confirmAct("editor.mod.replay", t("editor.mod.confirm_replay"), { action: "live_replay" }) }, t("editor.mod.replay")))));
+
+  // Premium currency (D102): off unless the game turns it on in economy/premium.ron;
+  // the server refuses an amount above its max_credit.
+  let creditAccount = "";
+  let creditAmount = "";
+  page.append(el("section", { class: "card", id: "mod-premium" },
+    el("div", { class: "card-head" }, el("h3", {}, t("editor.mod.premium"))),
+    el("p", { class: "hint" }, t("editor.mod.premium_hint")),
+    el("div", { class: "toolbar" },
+      el("input", { placeholder: t("editor.mod.premium_account"), style: "width:200px", oninput: (e) => { creditAccount = e.target.value.trim(); } }),
+      el("input", { placeholder: t("editor.mod.premium_amount"), style: "width:110px", inputmode: "numeric", oninput: (e) => { creditAmount = e.target.value.trim(); } }),
+      el("button", { class: "danger", onclick: () => creditAccount && creditAmount && confirmAct("editor.mod.credit", fmt("editor.mod.confirm_credit", { amount: creditAmount, account: creditAccount }), { action: "premium_credit", account: creditAccount, amount: Number(creditAmount) }) }, t("editor.mod.credit")))));
 }

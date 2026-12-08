@@ -263,6 +263,11 @@ const MIGRATIONS: &[&str] = &[
     );",
     // Who may visit each character's home (protocol `HomeVisits`, 0 private).
     "ALTER TABLE characters ADD COLUMN home_visits INTEGER NOT NULL DEFAULT 0;",
+    // D102: the premium currency balance of each account (never real money).
+    "CREATE TABLE premium_balances (
+        account INTEGER PRIMARY KEY REFERENCES accounts(id),
+        balance INTEGER NOT NULL DEFAULT 0
+    );",
 ];
 
 /// `name_key` of a deleted character: no valid name starts with `#`.
@@ -1945,6 +1950,63 @@ impl SqliteRepo {
     }
 
     /// An admin action that is not a sanction (`kick`, `replay`, `who`).
+    /// Adds `amount` premium currency to `account` and logs it in the same
+    /// transaction; answers the new balance (D102).
+    pub async fn credit_premium(
+        &self,
+        account: AccountId,
+        amount: u32,
+        actor: &str,
+        target: &str,
+        now: u64,
+    ) -> Result<u64, RepoError> {
+        let (actor, target) = (actor.to_owned(), target.to_owned());
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            tx.execute(
+                "INSERT INTO premium_balances (account, balance) VALUES (?1, ?2)
+                 ON CONFLICT(account) DO UPDATE SET balance = balance + excluded.balance",
+                params![account.get(), i64::from(amount)],
+            )
+            .map_err(db)?;
+            let balance: i64 = tx
+                .query_row(
+                    "SELECT balance FROM premium_balances WHERE account = ?1",
+                    params![account.get()],
+                    |r| r.get(0),
+                )
+                .map_err(db)?;
+            insert_log(
+                &tx,
+                &actor,
+                "premium_credit",
+                &target,
+                &amount.to_string(),
+                "",
+                now,
+            )?;
+            tx.commit().map_err(db)?;
+            Ok(u64::try_from(balance).unwrap_or(0))
+        })
+        .await
+    }
+
+    /// The premium currency an account holds (0 when none was ever credited).
+    pub async fn premium_balance(&self, account: AccountId) -> Result<u64, RepoError> {
+        self.run(move |c| {
+            let balance: Option<i64> = c
+                .query_row(
+                    "SELECT balance FROM premium_balances WHERE account = ?1",
+                    params![account.get()],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(db)?;
+            Ok(u64::try_from(balance.unwrap_or(0)).unwrap_or(0))
+        })
+        .await
+    }
+
     pub async fn log_admin(&self, row: AdminLogRow) -> Result<(), RepoError> {
         self.run(move |c| {
             insert_log(

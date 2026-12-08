@@ -895,6 +895,27 @@ impl Repository {
         }
     }
 
+    /// Adds premium currency to an account and logs it; answers the balance (D102).
+    pub async fn credit_premium(
+        &self,
+        account: AccountId,
+        amount: u32,
+        actor: &str,
+        target: &str,
+        now: u64,
+    ) -> Result<u64, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.credit_premium(account, amount, actor, target, now).await,
+        }
+    }
+
+    /// The premium currency an account holds.
+    pub async fn premium_balance(&self, account: AccountId) -> Result<u64, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.premium_balance(account).await,
+        }
+    }
+
     pub async fn set_role(
         &self,
         account: AccountId,
