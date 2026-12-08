@@ -17,10 +17,9 @@ The engine runs a complete game (the Riftara example: seven zones, combat, class
 | 7 | **Kit defaults as one package** (theme, fonts, interface icons, interface sounds, interface texts) that the template and the example share | defaults live in one place |
 | 8 | **Full world measured**: 2000 bots with combat spread over the example's zones | the targets in [performance](performance.md) are measured |
 | 9 | **`pack`**: grid and palette checks, cut CJK fonts, `assets.pak` | releases ship one checked file |
+| 10 | ✅ **Done: layered characters** ([character parts](character-parts.md), [D87](decisions.md)): a look built from parts and palettes, sheets and protocol by part, the editor's Character screen. *Next: tintable tops, trousers and shoes from `testes-arte/` as options once approved; equipment drawn on a part* | a character's look is combinations, not one sprite each |
 | 11 | ✅ **Done: browser client in releases**: `mmo publish` writes `web/` (page, `.wasm`, `game.bundle`) beside the desktop package, and `mmo play --web` plays it locally ([web](web.md)). *Next: the kit's `web/` in the prebuilt releases (item 3)* | a game is playable from a link |
 | 12 | ✅ **Done: touch and phones** ([touch](touch.md), [D88](decisions.md)): gestures, the floating stick, touch sizes in the theme, on-screen keys, the phone's keyboard in the browser, one window at a time, interface size. *Next: windows that fill a phone's screen, minimap and log for small screens* | the template is playable on a phone in the browser |
-| 10 | ✅ **Done: layered characters** ([character parts](character-parts.md), [D87](decisions.md)): a look built from parts and palettes, sheets and protocol by part, the editor's Character screen. *Next: tintable tops, trousers and shoes from `testes-arte/` as options once approved; equipment drawn on a part* | a character's look is combinations, not one sprite each |
-
 ### The editor on a published game
 
 A designer who does not program manages the live game from the editor: content (quests, items, NPCs, maps), moderation, economy, maintenance. No terminal, no SSH, no files.
@@ -61,8 +60,6 @@ Quests and money that answer the state of the world, all edited in the editor ([
 
 The engine work that opens the most [genre references](genre-references.md) at once.
 
-| # | Deliverable | Done when |
-|---|---|---|
 Order by how many references each opens ([genre references](genre-references.md#what-repeats)): G2, G3, G4, then instances.
 
 | # | Deliverable | Done when |
@@ -72,7 +69,7 @@ Order by how many references each opens ([genre references](genre-references.md#
 | G4 | ✅ **Done: statuses, area techniques, boss phases** ([D62](decisions.md)) | a boss changes pattern at half HP |
 | G5 | ✅ **Done: instances, step 1: moving between zones without a seam** ([portals](content/world.md#zoneron)) (a portal tile or an NPC sends a player to a tile of another zone: leave, save, enter, client reset) | a portal in one zone takes a player to another and back |
 | G6 | ✅ **Done: instances, step 2: zones made at runtime** ([instance](content/world.md#zoneron), [D63](decisions.md)) from a map marked `instance: true`, own seed, closed when empty; death and timeout send players back outside | a party enters its own copy of a crypt |
-| G7 | ✅ **Done: instances, step 3: `dungeons/` content and its editor form** ([dungeons](content/world.md#dungeons), [D64](decisions.md)). *Next for dungeons: stages, raids, the finder ([dungeons](dungeons-and-raids.md))* (party size, level, time limit, entrance, rewards), lockouts per character, fastest clears as a ranking | a designer makes a dungeon in the editor and a party clears it |
+| G7 | ✅ **Done: instances, step 3: `dungeons/` content and its editor form** (party size, level, time limit, entrance, rewards) ([dungeons](content/world.md#dungeons), [D64](decisions.md)). *Next for dungeons: stages, raids, the finder, lockouts per character, fastest clears as a ranking ([dungeons](dungeons-and-raids.md))* | a designer makes a dungeon in the editor and a party clears it |
 | G8 | ✅ **Done: items unique per server** ([items](content/items-and-economy.md#items), [D65](decisions.md)) | a relic exists once |
 | G9 | ✅ **Done: example in the style of The Gamer** (`examples/everyday-system/`), content only, with an instant dungeon | a player grows every attribute and skill by use and earns titles for it |
 | G11 | ✅ **Done: karma** ([D67](decisions.md)): hidden, moved by dialogues, read by dialogue conditions and title triggers | an NPC refuses the cruel and a title greets the kind |
@@ -80,7 +77,7 @@ Order by how many references each opens ([genre references](genre-references.md#
 | G13 | ✅ **Done: taming and companions, first step** ([D69](decisions.md)): `tame` on monsters with open requirements, companions that follow and fight, window P. *Next: growth, names, behaviours, mounts ([companions](mounts-and-companions.md))* | a player weakens a wolf, tames it and hunts beside it |
 | G15 | ✅ **Done: damage types** ([damage types](damage-types.md), [D81](decisions.md)): `damage_types/`, a type on techniques, weapons and monsters, resistances on monsters, equipment and titles, tooltips. weaknesses in the bestiary after enough kills, typed statuses shortened by resistance | a fireball burns the slime and barely warms the wisp |
 | G14 | **Raising the dead** ([necromancy](necromancy.md)): corpses, `raise` on monsters, a `Raise` technique effect, many companions at once, temporary ones and a saved army called in groups | a player raises a wolf for two minutes, or keeps a boss in an army for good |
-| G10 | Then the rest of W10 companions (Taming Master, Solo Leveling), W6 crafting minigames and W8/W12 guilds and kingdoms (Overgeared, Moonlight Sculptor) | |
+| G10 | Then the rest of W10 companions (Taming Master, Solo Leveling), W6 crafting minigames and W8/W12 guilds and kingdoms (Overgeared, Moonlight Sculptor) | each reference named here is playable in the game |
 
 ### Social
 
