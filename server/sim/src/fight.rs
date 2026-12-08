@@ -9,7 +9,7 @@ use crate::Zone;
 use crate::gear::{Gear, ItemInstance, LOW_ITEM_IDS};
 use crate::growth::Growth;
 use crate::player::Slot;
-use crate::types::{CombatOut, EquipSlot, Refusal, TickOutput};
+use crate::types::{CombatOut, EquipSlot, LoadLevel, Refusal, TickOutput};
 use crate::zone::{Body, PlayerComp, Walk};
 use base::{Arg, Attribute, EntityId, MonsterId, PlayerId, ProficiencyId, TextRef, TilePos};
 use combat::{CombatSheet, HitResult, ThreatTable};
@@ -1229,6 +1229,14 @@ pub(crate) fn ai(z: &mut Zone, out: &mut TickOutput) {
             let Some(def) = cat.monster(m.monster) else {
                 continue;
             };
+            // Overload N1: a monster with no player near thinks every other
+            // tick (staggered by its id). Near players nothing changes.
+            if z.load >= LoadLevel::N1
+                && !now.wrapping_add(u64::from(id.get())).is_multiple_of(2)
+                && !z.player_near(pos, z.view_radius)
+            {
+                continue;
+            }
             // Stunned: no step, no blow.
             if fighter.stunned(now) {
                 continue;

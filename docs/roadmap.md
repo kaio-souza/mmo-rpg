@@ -76,7 +76,7 @@ Order by how many references each opens ([genre references](genre-references.md#
 | G12 | ✅ **Done: server goals, first step** ([D68](decisions.md)): `goals/` over a counter, announced by quarters, `/goals`, `GoalDone` in dialogues. *Next: rewards, timers and repeats ([world quests](world-quests.md))* | the whole server hunts 500 wolves together |
 | G13 | ✅ **Done: taming and companions, first step** ([D69](decisions.md)): `tame` on monsters with open requirements, companions that follow and fight, window P. *Next: growth, names, behaviours, mounts ([companions](mounts-and-companions.md))* | a player weakens a wolf, tames it and hunts beside it |
 | G15 | ✅ **Done: damage types** ([damage types](damage-types.md), [D81](decisions.md)): `damage_types/`, a type on techniques, weapons and monsters, resistances on monsters, equipment and titles, tooltips. weaknesses in the bestiary after enough kills, typed statuses shortened by resistance | a fireball burns the slime and barely warms the wisp |
-| G14 | **Raising the dead** ([necromancy](necromancy.md)): corpses, `raise` on monsters, a `Raise` technique effect, many companions at once, temporary ones and a saved army called in groups | a player raises a wolf for two minutes, or keeps a boss in an army for good |
+| G14 | **Raising the dead** (decided: [D101](decisions.md)) ([necromancy](necromancy.md)): corpses, `raise` on monsters, a `Raise` technique effect, many companions at once, temporary ones and a saved army called in groups | a player raises a wolf for two minutes, or keeps a boss in an army for good |
 | G10 | Then the rest of W10 companions (Taming Master, Solo Leveling), W6 crafting minigames and W8/W12 guilds and kingdoms (Overgeared, Moonlight Sculptor) | each reference named here is playable in the game |
 
 ### Social
@@ -101,8 +101,5 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 | Question | Blocks |
 |---|---|
 | ⚠ Open: how new art and sounds reach running clients without a new client package (E6, [editor live](editor-live.md)) | E6 |
-| ⚠ Open: army companions that grow; group commands in the first version ([necromancy](necromancy.md#open)) | G14 |
-| ⚠ Open: spam filters for the World and Trade channels beyond level and pace ([social](social.md#next)) | busy servers |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
-| ⚠ Open: `/kick`, `/who` and `/replay` exist only as admin chat commands; the editor should offer them ([client](client.md#chat-commands)) | staff without chat |
-| ⚠ Open: monetization. The kit is free and the template sells nothing; should the kit offer an optional, off-by-default mechanism (a premium currency as data credited by an admin command, never real money in the kit; cosmetic-only or convenience limits the creator picks; supporter rewards or account subscription)? Competing platforms ship one ([competitors](competitors.md#monetization)) | creators who need income |
+| ⚠ Open: the premium currency content type, its editor form and the credit button ([D102](decisions.md)) | creators who need income |

@@ -1203,10 +1203,15 @@ pub enum ErrorCode {
     /// Protocol 37: the item is bound to its owner: no trade, mail,
     /// market or sale.
     ItemBound,
+    /// Protocol 43: the same text was sent again too soon on World or
+    /// Trade.
+    RepeatedChat,
+    /// Protocol 43: a link on World or Trade, which new players cannot send.
+    LinkInChat,
 }
 
 impl ErrorCode {
-    pub const ALL: [ErrorCode; 52] = [
+    pub const ALL: [ErrorCode; 54] = [
         ErrorCode::IncompatibleVersion,
         ErrorCode::NotAllowed,
         ErrorCode::InvalidName,
@@ -1259,6 +1264,8 @@ impl ErrorCode {
         ErrorCode::SocialOff,
         ErrorCode::NeedsTool,
         ErrorCode::ItemBound,
+        ErrorCode::RepeatedChat,
+        ErrorCode::LinkInChat,
     ];
 
     /// Text key the client translates: `error.<code>`.
@@ -1316,6 +1323,8 @@ impl ErrorCode {
             ErrorCode::SocialOff => "error.social_off",
             ErrorCode::NeedsTool => "error.needs_tool",
             ErrorCode::ItemBound => "error.item_bound",
+            ErrorCode::RepeatedChat => "error.repeated_chat",
+            ErrorCode::LinkInChat => "error.link_in_chat",
         }
     }
 }

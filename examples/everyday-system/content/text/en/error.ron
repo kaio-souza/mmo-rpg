@@ -51,4 +51,6 @@
     "error.social_off": (text: "This game does not have that.", note: "A social part this game turned off.", max_chars: 80),
     "error.needs_tool": (text: "You need the right tool equipped to gather this.", note: "A gathering node asks for a tool (a pickaxe, a fishing rod) the character does not have equipped.", max_chars: 80),
     "error.item_bound": (text: "That item is bound to you: it cannot be traded, mailed, listed or sold.", note: "Refusal: a bound item (binding Character or Account) cannot change hands.", max_chars: 100),
+    "error.repeated_chat": (text: "Same message again too soon: wait a moment.", note: "Refusal: the same line again on World or Trade within the repeat window.", max_chars: 100),
+    "error.link_in_chat": (text: "Links on World and Trade are for characters of a higher level.", note: "Refusal: a web link on World or Trade from a character under link_level.", max_chars: 100),
 }

@@ -9,7 +9,7 @@ use crate::Zone;
 use crate::craft::NodeComp;
 use crate::fight::{Fighter, MonsterComp};
 use crate::gear::Gear;
-use crate::types::{EntityKind, EntityLabel, EntityState, TickOutput, View};
+use crate::types::{EntityKind, EntityLabel, EntityState, LoadLevel, TickOutput, View};
 use crate::zone::{Body, NpcComp, PlayerComp};
 use base::{Direction, EntityId, PlayerId, TilePos};
 use rayon::prelude::*;
@@ -50,6 +50,9 @@ pub(crate) struct Observer {
     seen: Vec<(EntityId, TilePos)>,
     seen_next: Vec<(EntityId, TilePos)>,
     seen_from: Option<(PlayerId, hecs::Entity, TilePos)>,
+    /// Overload N2: far entities that moved on a thinned tick, sent on the
+    /// next one (sorted by id). Kept across ticks for the same player.
+    pending: Vec<EntityId>,
 }
 
 impl Default for Observer {
@@ -65,6 +68,7 @@ impl Default for Observer {
             seen: Vec::new(),
             seen_next: Vec::new(),
             seen_from: None,
+            pending: Vec::new(),
         }
     }
 }
@@ -127,6 +131,9 @@ pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
                 continue;
             };
             count = count.saturating_add(1);
+            if o.player != player {
+                o.pending.clear();
+            }
             o.player = player;
             o.handle = handle;
             o.me = b.id;
@@ -146,6 +153,8 @@ pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
         radius: z.view_radius,
         bodies: &bodies,
         ghosts: &ghosts,
+        thin: z.load >= LoadLevel::N2 && now % 2 == 1,
+        far: u32::from(z.view_radius) / 2,
     };
     // Only the first `count` slots hold a player this tick; the rest are
     // kept for their buffers.
@@ -207,6 +216,10 @@ struct Ctx<'a> {
     bodies: &'a [Seen],
     /// Ghosts of the neighbors (`seam`): not in the grid, few, checked one by one.
     ghosts: &'a [(EntityId, TilePos)],
+    /// Overload N2 on a thinned tick: far moves wait for the next tick.
+    thin: bool,
+    /// Distance from the observer beyond which a move is far.
+    far: u32,
 }
 
 impl Ctx<'_> {
@@ -258,7 +271,14 @@ impl Ctx<'_> {
                 (Some(k), Some(v)) if k == v => {
                     if let Some(s) = self.body(*v) {
                         if s.moved {
-                            view.moved.push((s.id, s.pos, s.facing));
+                            if self.thin && o.pos.distance(s.pos) > self.far {
+                                if o.pending.binary_search(&s.id).is_err() {
+                                    let at = o.pending.partition_point(|p| *p < s.id);
+                                    o.pending.insert(at, s.id);
+                                }
+                            } else {
+                                view.moved.push((s.id, s.pos, s.facing));
+                            }
                         }
                         if s.status {
                             view.updated.push(s.id);
@@ -280,6 +300,20 @@ impl Ctx<'_> {
                     j = j.saturating_add(1);
                 }
                 (None, None) => break,
+            }
+        }
+        // Deferred moves: sent when the tick is not thinned, or when the
+        // entity is near; dropped when it left the view.
+        let pending = std::mem::take(&mut o.pending);
+        for id in pending {
+            if visible.binary_search(&id).is_err() {
+                continue;
+            }
+            let Some(s) = self.body(id) else { continue };
+            if self.thin && o.pos.distance(s.pos) > self.far {
+                o.pending.push(id);
+            } else if !view.moved.iter().any(|m| m.0 == id) {
+                view.moved.push((s.id, s.pos, s.facing));
             }
         }
         o.changed = *visible != *known;

@@ -124,6 +124,8 @@ struct Conn {
     /// End of the account's mute (unix seconds), read when entering.
     muted_until: Option<u64>,
     chat: chat::Limiter,
+    /// The last line sent on World or Trade, for the repeat rule.
+    last_wide_line: Option<(String, std::time::Instant)>,
     /// The last `Challenge` sent: seed and bits.
     challenge: ([u8; 16], u8),
 }
@@ -550,6 +552,7 @@ impl Gateway {
                         account_name: String::new(),
                         muted_until: None,
                         chat: chat::Limiter::default(),
+                        last_wide_line: None,
                         challenge: ([0; 16], 0),
                     },
                 );

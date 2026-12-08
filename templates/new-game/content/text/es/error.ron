@@ -51,4 +51,6 @@
     "error.social_off": "Este juego no tiene eso.",
     "error.needs_tool": "Necesitas la herramienta adecuada equipada para recolectar esto.",
     "error.item_bound": "Ese objeto está vinculado a ti: no se puede intercambiar, enviar, anunciar ni vender.",
+    "error.repeated_chat": "El mismo mensaje otra vez demasiado pronto: espera un momento.",
+    "error.link_in_chat": "Los enlaces en Mundo y Comercio son para personajes de mayor nivel.",
 }

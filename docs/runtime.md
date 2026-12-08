@@ -34,10 +34,10 @@ Ticks are never skipped and never rushed to catch up: a late tick slows the game
 | Level | When | What |
 |---|---|---|
 | N1 | tick over 35 ms | far AI thinks less often |
-| N2 | over 50 ms | far entities and ghosts update less often |
+| N2 | over 50 ms | far moves are sent one tick later on odd ticks |
 | N3 | N2 for 5 s | alert; new players are refused with `ZoneBusy` |
 
-⚠ Open: the N1 and N2 effects are the design; the code measures the levels and N3 refuses entries, but the thinning of AI and far updates has not been checked.
+N1 is built: a monster with no player within the view radius thinks every other tick, staggered by its id; next to a player nothing changes ([D103](decisions.md)). N2 is built: a far move (beyond half the view radius) is sent on the next tick when it fell on a thinned tick, so no move is lost ([D104](decisions.md)). ⚠ Open: the 2000-bot measurement that shows the gain of N1 and N2 is not run yet.
 
 When the world is full (`--max-players`, default 2000), new players wait in a queue and see their position and an estimate.
 

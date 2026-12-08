@@ -41,7 +41,7 @@ pub(crate) struct Social {
     /// Each player's group, as players (group chat).
     parties: BTreeMap<PlayerId, Vec<PlayerId>>,
     /// Level of each player in the game, from entering and the saves.
-    levels: BTreeMap<PlayerId, u8>,
+    pub(super) levels: BTreeMap<PlayerId, u8>,
     /// Guild and rank of each character in the game.
     guilds: BTreeMap<CharacterId, (u64, u8)>,
     /// Guild names by id, for the questions.
@@ -220,7 +220,7 @@ fn channel_slot(ch: &ChatChannel) -> u8 {
 }
 
 impl Gateway {
-    fn rules(&self) -> defs::SocialRules {
+    pub(super) fn rules(&self) -> defs::SocialRules {
         crate::content::slot_get(&self.cfg.slot)
             .catalog
             .formulas()
@@ -228,7 +228,7 @@ impl Gateway {
             .clone()
     }
 
-    fn player_of_conn(&self, c: ConnectionId) -> Option<PlayerId> {
+    pub(super) fn player_of_conn(&self, c: ConnectionId) -> Option<PlayerId> {
         match self.conns.get(&c)?.phase {
             Phase::InZone(p) => Some(p),
             _ => None,

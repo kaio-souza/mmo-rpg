@@ -274,7 +274,10 @@ pub async fn act(db: &Db, content: &Path, who: &crate::auth::Who, b: ActionBody)
     let repo = db.repo()?;
     // Roles and restarts are an admin's; a moderator moderates.
     if who.role != persistence::Role::Admin
-        && matches!(b.action.as_str(), "promote" | "demote" | "maintenance")
+        && matches!(
+            b.action.as_str(),
+            "promote" | "demote" | "maintenance" | "live_replay"
+        )
     {
         return Err(format!("your role ({}) may not do this", who.role));
     }
@@ -314,6 +317,13 @@ pub async fn act(db: &Db, content: &Path, who: &crate::auth::Who, b: ActionBody)
         "restore" => Action::Restore {
             character: u32::try_from(b.id).map_err(|_| format!("character id {} out of range", b.id))?,
         },
+        "live_kick" => Action::LiveKick {
+            character: b.character,
+        },
+        "live_who" => Action::LiveWho {
+            character: b.character,
+        },
+        "live_replay" => Action::LiveReplay,
         "maintenance" => Action::Maintenance {
             secs: admin::maintenance_secs(&b.duration)?,
         },

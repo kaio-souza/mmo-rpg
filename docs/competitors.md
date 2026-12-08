@@ -29,7 +29,7 @@ Who competes with the kit for **creators** (other tools for making MMOs), and wi
 
 ## Monetization
 
-⚠ Open ([roadmap](roadmap.md#open-questions)). The kit has no shop, premium currency or subscription. Competing platforms (not verified, from the team's knowledge): uMMORPG ships an item mall with a paid currency and coupons; Canary and rAthena ship the cash shops of the games they emulate, which private servers fund through donations; Intersect and the RPG Maker plugins have none built in ⚠. None of them handles real payments: the owner credits the currency after taking payment on their own site. Most games in the table below are free with a subscription or a shop.
+Decided ([D102](decisions.md)): a premium currency as data, credited by an admin, never real money in the kit. The kit has no shop or subscription yet. Competing platforms (not verified, from the team's knowledge): uMMORPG ships an item mall with a paid currency and coupons; Canary and rAthena ship the cash shops of the games they emulate, which private servers fund through donations; Intersect and the RPG Maker plugins have none built in ⚠. None of them handles real payments: the owner credits the currency after taking payment on their own site. Most games in the table below are free with a subscription or a shop.
 
 ## Games (the player's choice)
 

@@ -174,7 +174,8 @@ function drawModerationSide() {
   for (const [anchor, key, n] of [["mod-account", "editor.mod.account", null],
     ["mod-guesses", "editor.mod.guesses", Array.isArray(AD.guesses) ? AD.guesses.length : null],
     ["mod-reports", "editor.mod.reports", Array.isArray(AD.reports) ? AD.reports.length : null],
-    ["mod-log", "editor.mod.log", null], ["mod-maintenance", "editor.mod.maintenance", null]]) {
+    ["mod-log", "editor.mod.log", null], ["mod-maintenance", "editor.mod.maintenance", null],
+    ["mod-live", "editor.mod.live", null]]) {
     list.append(el("div", { class: "entry", onclick: () => $(anchor)?.scrollIntoView({ behavior: "smooth" }) },
       el("div", { class: "thumb letter", style: `--s:36px;--h:${hue(anchor)}` }, icon("shield", 18)),
       el("div", { class: "entry-txt" }, el("div", { class: "entry-title" }, t(key))),
@@ -353,4 +354,16 @@ function drawModeration() {
     el("div", { class: "toolbar" }, input,
       el("button", { class: "danger", onclick: () => confirmAct("editor.mod.announce", fmt("editor.mod.confirm_maintenance", { wait }), { action: "maintenance", duration: wait }) }, t("editor.mod.announce")),
       el("button", { class: "ghost", onclick: () => confirmAct("editor.mod.cancel_maintenance", t("editor.mod.confirm_cancel_maintenance"), { action: "maintenance", duration: "cancel" }) }, t("editor.mod.cancel_maintenance")))));
+  // Live moderation of a character who is online: the same as the chat
+  // commands /kick, /who and /replay, all by buttons. The server applies
+  // them within 30 s; the answer of Who is written to the log below.
+  let name = "";
+  const who = el("input", { placeholder: t("editor.mod.character"), style: "width:200px", oninput: (e) => { name = e.target.value.trim(); } });
+  page.append(el("section", { class: "card", id: "mod-live" },
+    el("div", { class: "card-head" }, el("h3", {}, t("editor.mod.live"))),
+    el("p", { class: "hint" }, t("editor.mod.live_hint")),
+    el("div", { class: "toolbar" }, who,
+      el("button", { class: "ghost", onclick: () => name && act({ action: "live_who", character: name }) }, t("editor.mod.who")),
+      el("button", { class: "danger", onclick: () => name && confirmAct("editor.mod.kick", fmt("editor.mod.confirm_kick", { name }), { action: "live_kick", character: name }) }, t("editor.mod.kick")),
+      el("button", { class: "danger", onclick: () => confirmAct("editor.mod.replay", t("editor.mod.confirm_replay"), { action: "live_replay" }) }, t("editor.mod.replay")))));
 }

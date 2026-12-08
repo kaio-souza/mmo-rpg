@@ -44,9 +44,9 @@ Chat commands are shortcuts only: **everything a player does has a window, butto
 | `/invite NAME`, `/accept`, `/decline`, `/leave`, `/partykick NAME`, `/lead NAME` | everyone | groups (up to 6) | player menu, invite question, group panel |
 | `/trade NAME`, `/offer SLOT QTY ... [coins N]`, `/confirm`, `/cancel` | everyone | direct trade | player menu and trade window |
 | `/mute NAME 1h REASON`, `/suspend NAME 3d REASON`, `/ban NAME REASON` | admins | moderation | editor, Moderation screen |
-| `/kick NAME`, `/who NAME` | admins | moderation | ⚠ Open: not in the editor yet |
+| `/kick NAME`, `/who NAME` | admins | moderation | also **Live moderation** in the editor's moderation screen (buttons; the server answers `who` in the log) |
 | `/maintenance 10m` or `cancel` | admins | announced restart | editor, live screen |
-| `/replay` | admins | every zone writes its recording to `replays/` | ⚠ Open: not in the editor yet |
+| `/replay` | admins | every zone writes its recording to `replays/` | also a button in the editor's **Live moderation** (admins only) |
 
 Whatever comes into the backpack (gathered, crafted, bought or looted) rises over the player as its icon and `+N`, besides the line in the chat; moving a piece between the backpack and the hands is not a gain.
 

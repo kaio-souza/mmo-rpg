@@ -57,6 +57,11 @@ pub struct ChatRules {
     pub trade: bool,
     pub trade_level: u8,
     pub trade_cooldown_secs: u32,
+    /// Level needed to put a link in the World or Trade channel.
+    pub link_level: u8,
+    /// Seconds in which the same line sent again on World or Trade is
+    /// refused (0: repeats are allowed).
+    pub repeat_window_secs: u32,
 }
 
 impl Default for ChatRules {
@@ -68,6 +73,8 @@ impl Default for ChatRules {
             trade: true,
             trade_level: 3,
             trade_cooldown_secs: 20,
+            link_level: 5,
+            repeat_window_secs: 30,
         }
     }
 }

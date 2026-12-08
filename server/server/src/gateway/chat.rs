@@ -110,6 +110,11 @@ impl History {
 }
 
 /// `harassment` -> `moderation.reason.harassment`, if it is in the list.
+/// `true` when the text holds a web link.
+fn has_link(text: &str) -> bool {
+    text.contains("http://") || text.contains("https://") || text.contains("www.")
+}
+
 pub(crate) fn reason_key(reasons: &[String], short: &str) -> Option<String> {
     let full = format!("moderation.reason.{short}");
     reasons.iter().find(|r| **r == full).cloned()
@@ -192,6 +197,11 @@ impl Gateway {
                 Err((code, args)) => return self.reply_error(c, code, args),
             },
         };
+        if matches!(channel, ChatChannel::Global | ChatChannel::Trade)
+            && let Some(code) = self.wide_spam_refusal(c, text.as_str())
+        {
+            return self.reply_error(c, code, Vec::new());
+        }
         let msg = ServerMsg::ChatMessage {
             channel: channel.clone(),
             from: from.clone(),
@@ -233,6 +243,29 @@ impl Gateway {
             from,
             text,
         });
+    }
+
+    /// The rules of the repeat and link checks on World and Trade: a
+    /// line the same as the player's last one within the window, or a
+    /// link from a character under `link_level`.
+    fn wide_spam_refusal(&mut self, c: ConnectionId, text: &str) -> Option<ErrorCode> {
+        let player = self.player_of_conn(c)?;
+        let rules = self.rules().chat;
+        let level = self.social.levels.get(&player).copied().unwrap_or(0);
+        let now = Instant::now();
+        let conn = self.conns.get_mut(&c)?;
+        let norm = text.trim().to_lowercase();
+        if let Some((last, at)) = &conn.last_wide_line {
+            let window = Duration::from_secs(u64::from(rules.repeat_window_secs));
+            if *last == norm && now.duration_since(*at) < window {
+                return Some(ErrorCode::RepeatedChat);
+            }
+        }
+        if has_link(&norm) && level < rules.link_level {
+            return Some(ErrorCode::LinkInChat);
+        }
+        conn.last_wide_line = Some((norm, now));
+        None
     }
 
     /// `/report NAME`: stores what the reporter could see. Counts against
@@ -451,6 +484,13 @@ impl Gateway {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn links_are_recognised() {
+        assert!(has_link("veja https://example.org agora"));
+        assert!(has_link("www.example.org"));
+        assert!(!has_link("oi, tudo bem? httpd é um programa"));
+    }
 
     #[test]
     fn limiter_counts_per_second_and_minute() {

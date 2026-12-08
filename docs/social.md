@@ -50,7 +50,7 @@ sequenceDiagram
 
 ```ron
 (
-    chat: (global: true, global_level: 3, global_cooldown_secs: 10, trade: true, trade_level: 3, trade_cooldown_secs: 20),
+    chat: (global: true, global_level: 3, global_cooldown_secs: 10, trade: true, trade_level: 3, trade_cooldown_secs: 20, link_level: 5, repeat_window_secs: 30),
     friends: (max: 50, online_notice: true),
     groups: (loot: FreeForAll, share_kills: true),   // FreeForAll | RoundRobin | Leader
     mail: (on: true, postage: 10, per_attachment: 5, max_attachments: 6, min_level: 3),
@@ -62,6 +62,8 @@ sequenceDiagram
     marriage: (on: true, min_level: 5, cost: 1000, tell_server: true),
 )
 ```
+
+On World and Trade, a line the same as the player's last one within `repeat_window_secs` is refused (`error.repeated_chat`, 0 turns it off), and a web link needs `link_level` (`error.link_in_chat`). Both are checked after the level and the pace.
 
 Checked on load: `friends.max` 1 to 200, `max_attachments` up to 12, fees up to 1000, a market with hours and listings, guilds of at least 2, fame counters declared in `counters.ron`. A part with `on: false` disappears from the windows and the server refuses it (`error.social_off`). `min_level` (mail, market; 0 by default) is the level to send letters and to list or buy; below it the server answers `error.level_too_low` and the button stays hidden (Mail also shows with the first letter: reading is always open).
 
@@ -87,4 +89,3 @@ Tested end to end in `server/server/tests/social_flow.rs` (two clients: friends,
 - Guild names are unique ignoring case only; look-alike letters (I and l, Cyrillic) are not folded yet.
 - Live moderation of guilds and the market in the editor (see [guilds](guilds.md)).
 - Own icons for the Social, Mail and Market buttons (they use the generic one); new art goes through `testes-arte/` first.
-- ⚠ Open: should World and Trade lines be filtered for spam beyond level and pace (repeats, links)?

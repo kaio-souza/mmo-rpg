@@ -51,4 +51,6 @@
     "error.social_off": "Gim ini tidak memilikinya.",
     "error.needs_tool": "Kamu perlu memakai alat yang tepat untuk mengumpulkan ini.",
     "error.item_bound": "Barang itu terikat padamu: tidak bisa ditukar, dikirim, dipasang, atau dijual.",
+    "error.repeated_chat": "Pesan yang sama terlalu cepat: tunggu sebentar.",
+    "error.link_in_chat": "Tautan di saluran Dunia dan Perdagangan hanya untuk karakter level lebih tinggi.",
 }

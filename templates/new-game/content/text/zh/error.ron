@@ -51,4 +51,6 @@
     "error.social_off": "本游戏没有此功能。",
     "error.needs_tool": "需要装备合适的工具才能采集。",
     "error.item_bound": "该物品已绑定于你：不能交易、邮寄、上架或出售。",
+    "error.repeated_chat": "同一条消息发送得太快，请稍等。",
+    "error.link_in_chat": "世界和交易频道的链接仅限更高等级的角色发送。",
 }

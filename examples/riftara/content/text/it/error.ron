@@ -51,4 +51,6 @@
     "error.social_off": "Questo gioco non lo prevede.",
     "error.needs_tool": "Ti serve lo strumento giusto equipaggiato per raccogliere questo.",
     "error.item_bound": "Questo oggetto è vincolato a te: non si può scambiare, spedire, mettere in vendita né vendere.",
+    "error.repeated_chat": "Stesso messaggio di nuovo troppo presto: aspetta un momento.",
+    "error.link_in_chat": "I link nei canali Mondo e Commercio sono per personaggi di livello più alto.",
 }

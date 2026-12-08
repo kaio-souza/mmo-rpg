@@ -77,7 +77,24 @@ pub enum Action {
     Maintenance {
         secs: u64,
     },
+    /// The server drops a character online (no sanction), read by the poll.
+    LiveKick {
+        character: String,
+    },
+    /// The server writes where a character is online (a `who_result` row).
+    LiveWho {
+        character: String,
+    },
+    /// The server's zones write their replay logs, as `/replay` does.
+    LiveReplay,
 }
+
+/// `admin_log` actions the server's poll reads for the editor's live
+/// moderation; `who_result` is written back for the answer of `live_who`.
+pub const LIVE_KICK_ACTION: &str = "live_kick";
+pub const LIVE_WHO_ACTION: &str = "live_who";
+pub const LIVE_REPLAY_ACTION: &str = "live_replay";
+pub const WHO_RESULT_ACTION: &str = "who_result";
 
 /// Runs `action` as `actor` and says what was done (in English, for the
 /// log line of the tool that asked).
@@ -255,7 +272,45 @@ pub async fn apply(
                 format!("maintenance in {secs} s (the server reads it within 30 s)")
             })
         }
+        Action::LiveKick { character } => {
+            live_row(repo, actor, now, LIVE_KICK_ACTION, &character, String::new()).await?;
+            Ok(format!(
+                "`{character}` is dropped (the server reads it within 30 s)"
+            ))
+        }
+        Action::LiveWho { character } => {
+            live_row(repo, actor, now, LIVE_WHO_ACTION, &character, String::new()).await?;
+            Ok(format!(
+                "where `{character}` is: the server answers within 30 s, in the log"
+            ))
+        }
+        Action::LiveReplay => {
+            live_row(repo, actor, now, LIVE_REPLAY_ACTION, "server", String::new()).await?;
+            Ok("replays are written (the server reads it within 30 s)".to_owned())
+        }
     }
+}
+
+/// One live request for the server's poll, written as an `admin_log` row.
+async fn live_row(
+    repo: &Repository,
+    actor: &str,
+    now: u64,
+    action: &str,
+    target: &str,
+    args: String,
+) -> Result<(), String> {
+    repo.log_admin(persistence::AdminLogRow {
+        id: 0,
+        actor: actor.to_owned(),
+        action: action.to_owned(),
+        target: target.to_owned(),
+        args,
+        note: String::new(),
+        created_at: now,
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -4,6 +4,14 @@
 use super::account::sanction_error;
 use super::*;
 
+/// `admin_log` actions of the editor's live moderation (`tools/admin`).
+const LIVE_KICK: &str = "live_kick";
+const LIVE_WHO: &str = "live_who";
+const LIVE_REPLAY: &str = "live_replay";
+/// Written back with the answer of `live_who`: `args` is `account|zone|x|y`,
+/// or `offline`.
+const WHO_RESULT: &str = "who_result";
+
 impl Gateway {
     /// Reads sanctions and admin actions created or revoked since the last
     /// batch save, so a ban or rename reaches players who are already online
@@ -80,6 +88,10 @@ impl Gateway {
                 self.on_maintenance_row(&row);
                 continue;
             }
+            if matches!(row.action.as_str(), LIVE_KICK | LIVE_WHO | LIVE_REPLAY) {
+                self.on_live_row(&row);
+                continue;
+            }
             if row.action != "rename" {
                 continue;
             }
@@ -96,6 +108,63 @@ impl Gateway {
                 // No error: the client reconnects and sees the new name.
                 self.net.disconnect(c);
             }
+        }
+    }
+}
+
+impl Gateway {
+    /// One live request from the editor, read by the poll: the same effect
+    /// as the chat command it replaces (`/kick`, `/who`, `/replay`).
+    fn on_live_row(&mut self, row: &AdminLogRow) {
+        match row.action.as_str() {
+            LIVE_REPLAY => {
+                for z in self.zones.values() {
+                    let _ = z.tx.send(crate::zone_link::ToZone::SaveReplay);
+                }
+            }
+            LIVE_KICK => {
+                let Ok(name) = CharacterName::try_from(row.target.as_str()) else {
+                    return;
+                };
+                if let Some((_, target)) = self.online(&name) {
+                    self.net.disconnect(target);
+                }
+            }
+            LIVE_WHO => {
+                let answer = CharacterName::try_from(row.target.as_str())
+                    .ok()
+                    .and_then(|name| {
+                        let (player, to) = self.online(&name)?;
+                        let w = self.in_game.get(&player)?;
+                        let pos = self.conns.get(&to)?.pos;
+                        let account = w
+                            .account
+                            .map_or_else(|| "dev".to_owned(), |a| a.get().to_string());
+                        Some(format!(
+                            "{account}|{}|{}|{}",
+                            self.zone_name(w.zone),
+                            pos.x,
+                            pos.y
+                        ))
+                    })
+                    .unwrap_or_else(|| "offline".to_owned());
+                let result = AdminLogRow {
+                    id: 0,
+                    actor: "server".to_owned(),
+                    action: WHO_RESULT.to_owned(),
+                    target: row.target.clone(),
+                    args: answer,
+                    note: String::new(),
+                    created_at: login::now_unix(),
+                };
+                let repo = self.repo.clone();
+                tokio::spawn(async move {
+                    if let Err(e) = repo.log_admin(result).await {
+                        error!(error = %e, "cannot write the who answer");
+                    }
+                });
+            }
+            _ => {}
         }
     }
 }

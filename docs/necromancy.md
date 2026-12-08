@@ -59,5 +59,5 @@ raise: Some((
 
 ## Open
 
-- ⚠ Open: may an army companion grow (levels, a rank) like the tamed ones will ([companions](mounts-and-companions.md))?
-- ⚠ Open: group commands beyond follow and assist (guard a spot, hold back) in the first version or later.
+- Decided (D101): an army companion grows like a tamed one (levels and the same growth table, see [companions](mounts-and-companions.md)); a raised army is not a second system.
+- Decided (D101): the first version has follow and assist only; guarding a spot and holding back come later, with the group commands of companions.

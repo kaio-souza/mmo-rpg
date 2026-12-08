@@ -142,6 +142,8 @@ pub struct Zone {
     pub(crate) map: TileMap,
     pub(crate) grid: SpatialGrid,
     pub(crate) view_radius: u16,
+    /// Overload level of the tick being run (an input, recorded for replays).
+    pub(crate) load: crate::types::LoadLevel,
     /// Definitions; replaced only by `reload`.
     pub(crate) content: Arc<Content>,
     zone_id: ZoneId,
@@ -198,6 +200,7 @@ impl Zone {
             map,
             grid,
             view_radius: def.view_radius,
+            load: crate::types::LoadLevel::N0,
             content: content.clone(),
             zone_id: zone,
             spawn: def.spawn,
@@ -243,6 +246,14 @@ impl Zone {
 
     pub fn view_radius(&self) -> u16 {
         self.view_radius
+    }
+
+    /// `true` when a player stands within `radius` tiles of `pos`.
+    pub(crate) fn player_near(&self, pos: TilePos, radius: u16) -> bool {
+        self.world
+            .query::<(&PlayerComp, &Body)>()
+            .iter()
+            .any(|(_, (_, b))| b.pos.distance(pos) <= u32::from(radius))
     }
 
     pub fn player_count(&self) -> usize {
@@ -296,6 +307,7 @@ impl Zone {
         self.tick = self.tick.next();
         out.clear();
         out.tick = self.tick;
+        self.load = input.load;
         let before = std::mem::replace(&mut self.now_unix, input.now_unix);
         if before != 0 && before < input.now_unix {
             self.cooldowns_ended(before);

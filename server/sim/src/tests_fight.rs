@@ -246,6 +246,16 @@ impl Run {
         self.zone.tick(&input, &mut self.out);
     }
 
+    /// One tick at overload `load`, no commands.
+    fn tick_load(&mut self, load: LoadLevel) {
+        let input = TickInput {
+            commands: &[],
+            now_unix: 1_000,
+            load,
+        };
+        self.zone.tick(&input, &mut self.out);
+    }
+
     fn run(&mut self, n: usize) {
         for _ in 0..n {
             self.tick(&[]);
@@ -1253,4 +1263,64 @@ fn the_game_wide_tame_rule_makes_taming_a_class_ability() {
     let mut r = Run::new();
     r.tick(&[enter_at(1, TilePos::new(5, 1), None)]);
     assert!(r.out.stats.iter().any(|(p, s)| *p == P1 && s.can_tame));
+}
+
+/// Overload N1 thins the AI of monsters with nobody near, and changes
+/// nothing where a player stands: the same run at N0 and N1 ends in the
+/// same state when a player is next to the wolf.
+#[test]
+fn overload_n1_changes_nothing_near_a_player() {
+    let end = |load: LoadLevel| -> u64 {
+        let mut r = Run::new();
+        let wolf = r.monster("wolf").unwrap();
+        let (_, at) = r.zone.body_of(wolf).unwrap();
+        r.tick(&[enter_at(1, at, None)]);
+        for _ in 0..40 {
+            r.tick_load(load);
+        }
+        r.zone.state_hash()
+    };
+    assert_eq!(end(LoadLevel::N0), end(LoadLevel::N1));
+}
+
+/// Overload N2 sends far moves one tick later at most and never loses
+/// one: the player who watches sees the walker end at the same tile, in
+/// the same or the next report.
+#[test]
+fn overload_n2_delays_far_moves_by_one_tick_only() {
+    let watch = |load: LoadLevel| -> Vec<(usize, TilePos)> {
+        let mut r = Run::new();
+        r.tick(&[
+            enter_at(1, TilePos::new(4, 4), None),
+            enter_at(2, TilePos::new(16, 4), None),
+        ]);
+        // One idle tick: the walk's steps land on odd ticks, the thinned ones.
+        r.tick(&[]);
+        r.tick(&[Command::Move {
+            player: PlayerId::new(2),
+            destination: TilePos::new(19, 4),
+        }]);
+        let mut seen = Vec::new();
+        for i in 0..80 {
+            r.tick_load(load);
+            for (p, v) in &r.out.views {
+                if *p == P1 {
+                    seen.extend(v.moved.iter().map(|m| (i, m.1)));
+                }
+            }
+        }
+        seen
+    };
+    let normal = watch(LoadLevel::N0);
+    let thinned = watch(LoadLevel::N2);
+    let (last_n, at_n) = *normal.last().expect("the walker moves");
+    let (last_t, at_t) = *thinned.last().expect("the walker moves");
+    assert_eq!(at_n, at_t, "the same final tile");
+    assert!(
+        last_t <= last_n + 1,
+        "at most one tick later: {last_t} vs {last_n}"
+    );
+    assert!(last_n <= last_t + 1);
+    // The thinning really ran: the reports differ in timing.
+    assert_ne!(normal, thinned);
 }

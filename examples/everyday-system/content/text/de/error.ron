@@ -51,4 +51,6 @@
     "error.social_off": "Dieses Spiel hat das nicht.",
     "error.needs_tool": "Du brauchst das passende Werkzeug angelegt, um das zu sammeln.",
     "error.item_bound": "Dieser Gegenstand ist an dich gebunden: kein Handel, Versand, Angebot oder Verkauf.",
+    "error.repeated_chat": "Dieselbe Nachricht zu früh erneut: kurz warten.",
+    "error.link_in_chat": "Links im Welt- und Handelskanal sind erst ab einem höheren Level erlaubt.",
 }
