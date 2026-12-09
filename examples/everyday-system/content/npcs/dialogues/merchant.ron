@@ -1,14 +1,17 @@
 (
     start: "greeting",
     nodes: {
+        // The main line (see the README): smelting after herbs, the quarry job, then the cat lord.
         "greeting": (
             text: "npc.merchant.greeting",
             options: [
-                (text: "npc.merchant.option.smelting", next: "taught", when: Not(RecipeKnown("iron_ingot")), effects: [TakeCoins(100), LearnRecipe("iron_ingot")]),
+                (text: "npc.merchant.option.smelting", next: "taught", when: All([Not(RecipeKnown("iron_ingot")), Quest(quest: "herb_for_the_healer", state: Completed)]), effects: [TakeCoins(100), LearnRecipe("iron_ingot")]),
                 (text: "npc.merchant.option.swords", next: "taught", when: All([RecipeKnown("iron_ingot"), Not(RecipeKnown("iron_sword"))]), effects: [TakeCoins(300), LearnRecipe("iron_sword")]),
+                (text: "npc.merchant.option.forging", next: "offered", when: All([RecipeKnown("iron_ingot"), Quest(quest: "first_forging", state: NotStarted)]), effects: [StartQuest("first_forging")]),
+                (text: "npc.merchant.option.forging_done", next: "paid", when: QuestReady("first_forging"), effects: [CompleteQuest("first_forging")]),
+                (text: "npc.merchant.option.cat", next: "offered", when: All([Quest(quest: "ice_pass_watch", state: Completed), Quest(quest: "cat_lord_hunt", state: NotStarted)]), effects: [StartQuest("cat_lord_hunt")]),
+                (text: "npc.merchant.option.cat_done", next: "paid", when: QuestReady("cat_lord_hunt"), effects: [CompleteQuest("cat_lord_hunt")]),
                 (text: "npc.merchant.option.work", next: "work"),
-                (text: "npc.merchant.option.night_watch", next: "offered", when: Quest(quest: "night_watch", state: NotStarted), effects: [StartQuest("night_watch")]),
-                (text: "npc.merchant.option.night_watch_done", next: "paid", when: QuestReady("night_watch"), effects: [CompleteQuest("night_watch")]),
                 (text: "npc.merchant.option.bye"),
             ],
         ),
@@ -17,10 +20,8 @@
             options: [
                 (text: "npc.merchant.option.wolves", next: "offered", when: Quest(quest: "wolf_cull", state: NotStarted), effects: [StartQuest("wolf_cull")]),
                 (text: "npc.merchant.option.wolves_done", next: "paid", when: QuestReady("wolf_cull"), effects: [CompleteQuest("wolf_cull")]),
-                (text: "npc.merchant.option.forging", next: "offered", when: All([RecipeKnown("iron_ingot"), Quest(quest: "first_forging", state: NotStarted)]), effects: [StartQuest("first_forging")]),
-                (text: "npc.merchant.option.forging_done", next: "paid", when: QuestReady("first_forging"), effects: [CompleteQuest("first_forging")]),
-                (text: "npc.merchant.option.cat", next: "offered", when: Quest(quest: "cat_lord_hunt", state: NotStarted), effects: [StartQuest("cat_lord_hunt")]),
-                (text: "npc.merchant.option.cat_done", next: "paid", when: QuestReady("cat_lord_hunt"), effects: [CompleteQuest("cat_lord_hunt")]),
+                (text: "npc.merchant.option.night_watch", next: "offered", when: Quest(quest: "night_watch", state: NotStarted), effects: [StartQuest("night_watch")]),
+                (text: "npc.merchant.option.night_watch_done", next: "paid", when: QuestReady("night_watch"), effects: [CompleteQuest("night_watch")]),
                 (text: "npc.merchant.option.more", next: "more"),
                 (text: "npc.merchant.option.bye"),
             ],

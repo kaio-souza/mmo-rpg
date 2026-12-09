@@ -1,2 +1,2 @@
-// Find the iron veins in the quarry and smelt two ingots.
-(rank: F, objectives: [Reach(pos: (x: 88, y: 64), radius: 2), Craft(item: "iron_ingot", qty: 2)], rewards: [Coins(250), Item(item: "iron_ore", qty: 4)])
+// Mine iron in the quarry, then smelt two ingots at the forge by the smith.
+(rank: F, objectives: [Reach(pos: (x: 106, y: 92), radius: 2), Craft(item: "iron_ingot", qty: 2)], rewards: [Coins(250), Item(item: "iron_ore", qty: 4)])

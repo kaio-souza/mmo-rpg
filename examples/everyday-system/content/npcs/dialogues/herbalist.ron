@@ -4,7 +4,7 @@
         "greeting": (
             text: "npc.herbalist.greeting",
             options: [
-                (text: "npc.herbalist.option.herbs", next: "offered", when: Quest(quest: "herb_for_the_healer", state: NotStarted), effects: [StartQuest("herb_for_the_healer")]),
+                (text: "npc.herbalist.option.herbs", next: "offered", when: All([Quest(quest: "first_steps", state: Completed), Quest(quest: "herb_for_the_healer", state: NotStarted)]), effects: [StartQuest("herb_for_the_healer")]),
                 (text: "npc.herbalist.option.herbs_done", next: "paid", when: QuestReady("herb_for_the_healer"), effects: [CompleteQuest("herb_for_the_healer"), ReadLore("hollow_herbs")]),
                 (text: "npc.herbalist.option.slimes", next: "offered", when: Quest(quest: "slime_trouble", state: NotStarted), effects: [StartQuest("slime_trouble")]),
                 (text: "npc.herbalist.option.slimes_done", next: "paid", when: QuestReady("slime_trouble"), effects: [CompleteQuest("slime_trouble"), ReadLore("the_marsh_letter")]),

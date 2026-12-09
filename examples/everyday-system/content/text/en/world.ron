@@ -46,7 +46,7 @@
     "quest.wolf_cull.name": (text: "Thin the Pack", note: "Quest name.", max_chars: 160),
     "quest.wolf_cull.desc": (text: "Five wolves on the trail. The merchant pays by the hour, not by the wolf.", note: "Quest description.", max_chars: 160),
     "quest.first_forging.name": (text: "First Forging", note: "Quest name.", max_chars: 160),
-    "quest.first_forging.desc": (text: "Find the iron veins in the quarry, then smelt two ingots.", note: "Quest description.", max_chars: 160),
+    "quest.first_forging.desc": (text: "Mine iron in the quarry, then smelt two ingots at the smith's forge.", note: "Quest description.", max_chars: 160),
     "quest.slime_trouble.name": (text: "Sticky Business", note: "Quest name.", max_chars: 160),
     "quest.slime_trouble.desc": (text: "Six slimes from the marsh. They are not dangerous, only sticky.", note: "Quest description.", max_chars: 160),
     "quest.cat_lord_hunt.name": (text: "The Cat Lord", note: "Quest name.", max_chars: 160),

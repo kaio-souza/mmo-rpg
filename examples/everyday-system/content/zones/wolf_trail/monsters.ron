@@ -7,4 +7,5 @@
     (monster: "storm_wolf", pos: (x: 105, y: 14)),
     (monster: "old_wolf", pos: (x: 142, y: 24)),
     (monster: "goblin", pos: (x: 105, y: 50)),
+    (monster: "night_wolf", pos: (x: 124, y: 16), count: 2, radius: 3),
 ]

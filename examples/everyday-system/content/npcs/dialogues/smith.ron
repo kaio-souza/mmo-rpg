@@ -1,11 +1,16 @@
 (
     start: "greeting",
     nodes: {
+        // The main line (see the README): the forge is here. Silver is taught with its first job, steel for coins.
         "greeting": (
             text: "npc.smith.greeting",
             options: [
-                (text: "npc.smith.option.silver", next: "taught", when: Not(RecipeKnown("silver_ingot")), effects: [TakeCoins(200), LearnRecipe("silver_ingot")]),
-                (text: "npc.smith.option.steel", next: "taught", when: All([RecipeKnown("silver_ingot"), Not(RecipeKnown("steel_sword"))]), effects: [TakeCoins(600), LearnRecipe("steel_sword")]),
+                (text: "npc.smith.option.silver_run", next: "offered", when: All([Quest(quest: "first_forging", state: Completed), Quest(quest: "silver_run", state: NotStarted)]), effects: [StartQuest("silver_run"), LearnRecipe("silver_ingot")]),
+                (text: "npc.smith.option.silver_run_done", next: "paid", when: QuestReady("silver_run"), effects: [CompleteQuest("silver_run")]),
+                (text: "npc.smith.option.steel_test", next: "offered", when: All([Quest(quest: "silver_run", state: Completed), Quest(quest: "steel_test", state: NotStarted), Coins(600)]), effects: [TakeCoins(600), LearnRecipe("steel_sword"), StartQuest("steel_test")]),
+                (text: "npc.smith.option.steel_test_done", next: "paid", when: QuestReady("steel_test"), effects: [CompleteQuest("steel_test")]),
+                (text: "npc.smith.option.ice_pass_watch", next: "offered", when: All([Quest(quest: "steel_test", state: Completed), Quest(quest: "ice_pass_watch", state: NotStarted)]), effects: [StartQuest("ice_pass_watch")]),
+                (text: "npc.smith.option.ice_pass_watch_done", next: "paid", when: QuestReady("ice_pass_watch"), effects: [CompleteQuest("ice_pass_watch")]),
                 (text: "npc.smith.option.more", next: "more"),
                 (text: "npc.smith.option.bye"),
             ],
@@ -13,12 +18,6 @@
         "more": (
             text: "npc.smith.more",
             options: [
-                (text: "npc.smith.option.ice_pass_watch", next: "offered", when: Quest(quest: "ice_pass_watch", state: NotStarted), effects: [StartQuest("ice_pass_watch")]),
-                (text: "npc.smith.option.ice_pass_watch_done", next: "paid", when: QuestReady("ice_pass_watch"), effects: [CompleteQuest("ice_pass_watch")]),
-                (text: "npc.smith.option.silver_run", next: "offered", when: Quest(quest: "silver_run", state: NotStarted), effects: [StartQuest("silver_run")]),
-                (text: "npc.smith.option.silver_run_done", next: "paid", when: QuestReady("silver_run"), effects: [CompleteQuest("silver_run")]),
-                (text: "npc.smith.option.steel_test", next: "offered", when: Quest(quest: "steel_test", state: NotStarted), effects: [StartQuest("steel_test")]),
-                (text: "npc.smith.option.steel_test_done", next: "paid", when: QuestReady("steel_test"), effects: [CompleteQuest("steel_test")]),
                 (text: "npc.smith.option.ash_hunt", next: "offered", when: Quest(quest: "ash_hunt", state: NotStarted), effects: [StartQuest("ash_hunt")]),
                 (text: "npc.smith.option.ash_hunt_done", next: "paid", when: QuestReady("ash_hunt"), effects: [CompleteQuest("ash_hunt")]),
                 (text: "npc.smith.option.bye"),
