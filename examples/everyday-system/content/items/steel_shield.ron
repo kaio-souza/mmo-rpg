@@ -1,0 +1,1 @@
+(kind: Offhand, weight: 3200, rarity: Rare, value: 1500, durability: 150, equip: Some(Offhand(defense: 7)), icon: "wooden_shield")

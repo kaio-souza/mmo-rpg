@@ -1,0 +1,14 @@
+// A cat that the window has counted as very valuable.
+(
+    level: 7, hp: 70, attributes: (str: 7, vit: 6, agi: 5, dex: 4),
+    damage: (5, 8), defense: 2, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 94, sprite: "cat_lord", icon: "",
+    coins: (7,21),
+    loot: [
+        (item: "crossbow", chance: 80),
+        (item: "golden_bell", chance: 600),
+        (item: "cat_bell", chance: 800),
+        (item: "leather", chance: 400),
+        (item: "wolf_fang", chance: 200),
+    ],
+)

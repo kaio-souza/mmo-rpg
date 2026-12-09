@@ -1,0 +1,2 @@
+// A diary dropped by the Cat Lord. Reading it opens a piece of lore. Kept after reading.
+(kind: Material, max_stack: 1, weight: 200, value: 50, lore: "grandpas_diary")

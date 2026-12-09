@@ -23,7 +23,7 @@ mmo publish             # dist/ with web/ to serve as static files
 
 ```sh
 ./client/client/web/play.sh                      # templates/new-game
-./client/client/web/play.sh examples/riftara     # the example game
+./client/client/web/play.sh examples/everyday-system     # the example game
 ```
 
 It installs what is missing (the wasm target and `wasm-bindgen-cli`, the version from `Cargo.lock`), builds, starts a dev server and serves the page. It prints the link to open; Ctrl+C stops both. Files go to `dist/` (ignored by git).

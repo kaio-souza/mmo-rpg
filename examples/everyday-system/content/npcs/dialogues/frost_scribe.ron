@@ -1,0 +1,9 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.frost_scribe.greeting",
+            options: [(text: "npc.frost_scribe.option.bye")],
+        ),
+    },
+)

@@ -1,0 +1,13 @@
+// A grey wolf from the old timber road. Bites in short bursts.
+(
+    level: 3, hp: 30, attributes: (str: 5, vit: 4, agi: 4, dex: 3),
+    damage: (2, 5), defense: 1, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 46, sprite: "wolf", icon: "",
+    coins: (3,9),
+    loot: [
+        (item: "wool_tunic", chance: 100),
+        (item: "wolf_fang", chance: 500),
+        (item: "wolf_pelt", chance: 300),
+        (item: "health_potion", chance: 80),
+    ],
+)

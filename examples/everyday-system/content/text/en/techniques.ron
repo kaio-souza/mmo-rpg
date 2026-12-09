@@ -1,0 +1,15 @@
+// The techniques of the game: a name and a description each.
+{
+    "technique.cleave.name": (text: "Cleave", note: "Technique name.", max_chars: 30),
+    "technique.cleave.desc": (text: "A wide sweep that hits every monster near the target.", note: "Technique description.", max_chars: 120),
+    "technique.thrust.name": (text: "Thrust", note: "Technique name.", max_chars: 30),
+    "technique.thrust.desc": (text: "A long reach with the spear, from two tiles away.", note: "Technique description.", max_chars: 120),
+    "technique.aimed_shot.name": (text: "Aimed Shot", note: "Technique name.", max_chars: 30),
+    "technique.aimed_shot.desc": (text: "A careful arrow from up to six tiles away.", note: "Technique description.", max_chars: 120),
+    "technique.fire_bolt.name": (text: "Fire Bolt", note: "Technique name.", max_chars: 30),
+    "technique.fire_bolt.desc": (text: "A ball of fire that may leave the target burning.", note: "Technique description.", max_chars: 120),
+    "technique.frost_nova.name": (text: "Frost Nova", note: "Technique name.", max_chars: 30),
+    "technique.frost_nova.desc": (text: "A ring of cold around the target that chills everything near it.", note: "Technique description.", max_chars: 120),
+    "technique.healing_herb.name": (text: "Healing Herb", note: "Technique name.", max_chars: 30),
+    "technique.healing_herb.desc": (text: "Restores health with a leaf and a little luck. No weapon needed.", note: "Technique description.", max_chars: 120),
+}

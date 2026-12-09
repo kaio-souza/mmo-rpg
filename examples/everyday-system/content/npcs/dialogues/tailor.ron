@@ -1,0 +1,9 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.tailor.greeting",
+            options: [(text: "npc.tailor.option.bye")],
+        ),
+    },
+)

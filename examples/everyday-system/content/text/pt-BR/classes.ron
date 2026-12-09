@@ -1,0 +1,19 @@
+// As classes do jogo: um nome e uma descrição curta cada.
+{
+    "class.brawler.name": (text: "Brigão", note: "Class name.", max_chars: 30),
+    "class.brawler.desc": (text: "Luta com punhos e pés. Não tem nada a perder além dos dentes.", note: "Class description.", max_chars: 120),
+    "class.swordsman.name": (text: "Espadachim", note: "Class name.", max_chars: 30),
+    "class.swordsman.desc": (text: "Lâmina e escudo. Acredita que todo problema tem uma ponta afiada.", note: "Class description.", max_chars: 120),
+    "class.spearman.name": (text: "Lanceiro", note: "Class name.", max_chars: 30),
+    "class.spearman.desc": (text: "Mantém os inimigos na distância de uma lança. Quase sempre no braço.", note: "Class description.", max_chars: 120),
+    "class.hunter.name": (text: "Caçador", note: "Class name.", max_chars: 30),
+    "class.hunter.desc": (text: "Paciente com o arco. Nunca foi visto pelos lobos.", note: "Class description.", max_chars: 120),
+    "class.mystic.name": (text: "Místico", note: "Class name.", max_chars: 30),
+    "class.mystic.desc": (text: "Fogo e gelo saem do cajado. Lê o manual e depois ignora.", note: "Class description.", max_chars: 120),
+    "class.tamer.name": (text: "Domador", note: "Class name.", max_chars: 30),
+    "class.tamer.desc": (text: "Faz amizade com monstros, uma isca de cada vez.", note: "Class description.", max_chars: 120),
+    "class.gardener.name": (text: "Jardineiro", note: "Class name.", max_chars: 30),
+    "class.gardener.desc": (text: "Cultiva ervas e prepara o que elas viram. Cheira a tomilho.", note: "Class description.", max_chars: 120),
+    "class.blacksmith.name": (text: "Ferreiro", note: "Class name.", max_chars: 30),
+    "class.blacksmith.desc": (text: "Extrai o minério, funde e bate até virar espada. Assina o trabalho.", note: "Class description.", max_chars: 120),
+}

@@ -1,0 +1,8 @@
+// Monsters of flame ruins.
+[
+    (monster: "shadow_wolf", pos: (x: 12, y: 136), count: 3, radius: 3),
+    (monster: "shadow_wolf", pos: (x: 26, y: 138), count: 2, radius: 2),
+    (monster: "cat_lord", pos: (x: 32, y: 133)),
+    (monster: "cat_guard", pos: (x: 20, y: 140), count: 2, radius: 2),
+    (monster: "ash_wolf", pos: (x: 8, y: 126), count: 2, radius: 2),
+]

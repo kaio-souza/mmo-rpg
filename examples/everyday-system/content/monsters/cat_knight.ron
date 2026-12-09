@@ -1,0 +1,16 @@
+// Armoured, arrogant, and quick with a claw.
+(
+    level: 8, hp: 110, attributes: (str: 8, vit: 7, agi: 5, dex: 4),
+    damage: (6, 10), defense: 3, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 106, sprite: "cat_lord", icon: "",
+    coins: (8,24),
+    loot: [
+        (item: "cat_helm", chance: 500),
+        (item: "scale_coat", chance: 150),
+        (item: "mage_robe", chance: 300),
+        (item: "greater_health_potion", chance: 400),
+        (item: "wolf_pelt", chance: 300),
+        (item: "health_potion", chance: 80),
+    ],
+    resist: [("earth", 300)],
+)

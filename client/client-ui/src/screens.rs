@@ -109,16 +109,30 @@ pub struct LookList {
     pub names: Vec<String>,
     /// A swatch per colour (empty for options).
     pub colors: Vec<Color>,
+    /// The option each row entry picks, when some options are left out
+    /// (those without art). Empty: the entries are the options in order.
+    pub index: Vec<u8>,
 }
 
 impl LookList {
     /// The position this row picks in `look`.
     fn pick(&self, look: &base::Look) -> u8 {
         let p = look.part(self.part);
-        if self.color { p.color } else { p.option }
+        if self.color {
+            p.color
+        } else if self.index.is_empty() {
+            p.option
+        } else {
+            self.index.iter().position(|&i| i == p.option).unwrap_or(0) as u8
+        }
     }
 
     fn set(&self, look: &mut base::Look, v: u8) {
+        let v = if self.color || self.index.is_empty() {
+            v
+        } else {
+            self.index.get(usize::from(v)).copied().unwrap_or(0)
+        };
         if let Some(p) = look.parts.get_mut(self.part) {
             if self.color {
                 p.color = v;
@@ -801,12 +815,15 @@ impl ScreenState {
             }
             let value = Rect::new(bx + bw + pad / 2.0, y, value_w, field_h);
             let g = m.gifts.get(self.gift).cloned().unwrap_or_default();
+            // The icon takes its own space at the left; the name sits beside it.
+            let side = field_h - pad;
+            let icon_w = if g.icon.is_some() { side + pad } else { 0.0 };
             if let Some(uv) = g.icon {
-                let side = field_h - pad;
                 f.painter
                     .image(Rect::new(value.x, value.y + pad / 2.0, side, side), uv, [1.0; 4]);
             }
-            f.label_center(Role::Text, f.theme.sizes.text, value, c.text, &g.name);
+            let text = Rect::new(value.x + icon_w, value.y, value.w - icon_w, value.h);
+            f.label_center(Role::Text, f.theme.sizes.text, text, c.text, &g.name);
             y += field_h + pad / 2.0;
             let px = f.px(f.theme.sizes.small);
             let small = f.line_height(Role::Text, f.theme.sizes.small);

@@ -1,0 +1,8 @@
+(
+    tier: 1, level: 5,
+    parent: None,
+    requires: [Proficiency("spear", 5)],
+    auto_points: (str: 1, agi: 2),
+    growth: [("spear", 1200)],
+    techniques: ["thrust"],
+)

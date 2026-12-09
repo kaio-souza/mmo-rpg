@@ -1,0 +1,14 @@
+// Reads a book upside down, and it still works.
+(
+    level: 9, hp: 96, attributes: (str: 8, vit: 7, agi: 6, dex: 5),
+    damage: (5, 9), defense: 3, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 116, sprite: "cat_lord_violet", icon: "",
+    coins: (9,27),
+    loot: [
+        (item: "lantern", chance: 200),
+        (item: "honey_bread", chance: 300),
+        (item: "wolf_fang", chance: 250),
+        (item: "health_potion", chance: 100),
+    ],
+    damage_type: "fire",
+)

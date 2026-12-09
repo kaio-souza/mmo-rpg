@@ -292,13 +292,13 @@ mod tests {
     use super::*;
 
     fn assets() -> std::path::PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/assets")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets")
     }
 
     #[test]
     fn the_real_files_round_trip() {
         let tiles = read_tiles(&assets()).unwrap();
-        assert!(tiles.get(&6).is_some_and(|t| t.light.is_some()));
+        assert!(tiles.get(&1).is_some_and(|t| t.light.is_none()));
         assert_eq!(check_tiles(&tiles), Vec::<String>::new());
         let again: BTreeMap<u16, TileLook> = opts().from_str(&tiles_ron(&tiles)).unwrap();
         assert_eq!(again, tiles);

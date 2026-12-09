@@ -1,0 +1,12 @@
+// Runs faster than its own bark.
+(
+    level: 5, hp: 34, attributes: (str: 6, vit: 5, agi: 4, dex: 3),
+    damage: (3, 6), defense: 1, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 68, sprite: "wolf_teal", icon: "",
+    coins: (5,15),
+    loot: [
+        (item: "wolf_hide_armor", chance: 80),
+        (item: "wolf_fang", chance: 250),
+        (item: "health_potion", chance: 100),
+    ],
+)

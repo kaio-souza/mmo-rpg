@@ -1,0 +1,1 @@
+(trigger: Proficiency("sword", 75), bonuses: [Percent(Damage, 5)])

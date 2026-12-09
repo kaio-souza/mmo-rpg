@@ -1,0 +1,1 @@
+(proficiency: "smithing", unlock_at: 30, cooldown_ticks: 500, vigor: 12, buff: Some((stat: Defense, permille: 300, flat: 4, duration_ticks: 400)), growth_permille: 60)

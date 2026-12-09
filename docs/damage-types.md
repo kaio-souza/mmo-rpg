@@ -48,7 +48,7 @@ The **Damage types** page (Progress section) makes and names types. Techniques, 
 
 ## Example
 
-Riftara: `fire` and `frost`; Fireball and Frost Nova carry them; the fen wisp burns and half resists fire, the marsh slime fears fire and shrugs off frost; the wool robe and the Sorcerer Lord title resist a little.
+A game defines its types in `damage_types/`. A technique, weapon or monster names one; a monster's resistance shortens the statuses of that type, and equipment or titles can add resistance.
 
 ## Next
 

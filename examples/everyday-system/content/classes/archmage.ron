@@ -1,0 +1,7 @@
+(
+    tier: 2, level: 15,
+    parent: Some("mystic"),
+    requires: [Proficiency("staff", 40)],
+    auto_points: (int: 3, spi: 1),
+    growth: [("staff", 1100)],
+)

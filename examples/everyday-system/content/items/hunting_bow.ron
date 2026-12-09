@@ -1,0 +1,3 @@
+// Sold by the merchant; an arrow for every patient hunter.
+(kind: Weapon, weight: 1500, value: 320, durability: 70, binding: Character,
+ equip: Some(Weapon(damage: (3, 6), attack_ticks: 34, attribute: Dex, range: 6, proficiency: "bow", vigor: 3)))

@@ -2,7 +2,7 @@
 
 Everything in `content/` is a RON file. The editor writes these files for you; this section is for reading them, reviewing a change, or editing by hand.
 
-**Rule of thumb:** to make something new, open a file of the same kind in [`templates/new-game/content/`](../../templates/new-game/content) or [`examples/riftara/content/`](../../examples/riftara/content), copy it and change the values. The file in the repository is always the truth; the exact schema is in `shared/defs/`.
+**Rule of thumb:** to make something new, open a file of the same kind in [`templates/new-game/content/`](../../templates/new-game/content) or [`examples/everyday-system/content/`](../../examples/everyday-system/content), copy it and change the values. The file in the repository is always the truth; the exact schema is in `shared/defs/`.
 
 ## Files
 

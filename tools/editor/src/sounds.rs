@@ -114,7 +114,7 @@ pub fn upload(
     }
     if !is_ogg_vorbis(bytes) {
         return Err(
-            "not an OGG Vorbis file: convert it first (art-src/generate_sound.py shows the ffmpeg command)"
+            "not an OGG Vorbis file: convert it first (ffmpeg -i in.wav -c:a libvorbis out.ogg)"
                 .into(),
         );
     }
@@ -154,7 +154,7 @@ mod tests {
     }
 
     fn real() -> std::path::PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/assets")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets")
     }
 
     #[test]
@@ -168,7 +168,11 @@ mod tests {
             content_ids(&content),
             (vec!["cleave".to_owned()], vec!["aurelia".to_owned()])
         );
-        let v = overview(&real(), &content).unwrap();
+        // A sound file on disk, so the overview has something to list.
+        let dir = tmp();
+        std::fs::create_dir_all(dir.join("sounds/ui")).unwrap();
+        std::fs::write(dir.join("sounds/ui/click_1.ogg"), b"OggS\0\x02\0\0\0\0\0\0\0\0\0\x01vorbis").unwrap();
+        let v = overview(&dir, &content).unwrap();
         assert_eq!(v["events"].as_array().unwrap().len(), SoundEvent::ALL.len());
         assert!(
             v["files"]
@@ -191,7 +195,8 @@ mod tests {
     #[test]
     fn uploads_take_only_ogg_vorbis_with_good_names_and_never_overwrite_by_accident() {
         let dir = tmp();
-        let ogg = std::fs::read(real().join("sounds/ui/click_1.ogg")).unwrap();
+        // Only the header matters here: an OGG page with the Vorbis id.
+        let ogg = b"OggS\0\x02\0\0\0\0\0\0\0\0\0\x01vorbis".to_vec();
         assert_eq!(
             upload(&dir, "ui", "beep", &ogg, false).unwrap(),
             "sounds/ui/beep.ogg"

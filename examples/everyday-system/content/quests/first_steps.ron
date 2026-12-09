@@ -1,0 +1,2 @@
+// Grandpa Gerald sends the new hero to the trail, and then back to him.
+(rank: F, objectives: [Kill(monster: "wolf", qty: 3), Talk(npc: "gerald")], rewards: [Coins(100), Item(item: "health_potion", qty: 2)])

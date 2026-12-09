@@ -1,0 +1,13 @@
+// It took your bread and wants more.
+(
+    level: 2, hp: 22, attributes: (str: 5, vit: 4, agi: 3, dex: 2),
+    damage: (2, 4), defense: 0, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 32, sprite: "cat_lord_orange", icon: "",
+    coins: (2,6),
+    loot: [
+        (item: "honey_bread", chance: 400),
+        (item: "bronze_axe", chance: 50),
+        (item: "wolf_fang", chance: 250),
+        (item: "health_potion", chance: 100),
+    ],
+)

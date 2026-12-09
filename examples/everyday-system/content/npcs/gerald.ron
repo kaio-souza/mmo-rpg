@@ -1,0 +1,2 @@
+// Grandpa Gerald: the village elder, gives the first task and explains the Registry.
+(sprite: "grandpa_gerald", dialogue: "gerald")

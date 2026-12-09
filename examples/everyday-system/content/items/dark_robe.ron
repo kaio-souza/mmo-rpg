@@ -1,0 +1,1 @@
+(kind: Armor, weight: 1400, rarity: Rare, value: 1100, durability: 80, equip: Some(Armor(defense: 3)), resist: [("fire", 150)], icon: "leather_armor")

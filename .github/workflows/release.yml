@@ -27,7 +27,7 @@ jobs:
           mkdir -p "dist/$name"
           cp target/release/server target/release/admin target/release/editor target/release/validate "dist/$name/"
           # The editor on the server needs the game's art and sounds too.
-          cp -r examples/riftara/content examples/riftara/assets ops "dist/$name/"
+          cp -r examples/everyday-system/content examples/everyday-system/assets ops "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v4
         with:
@@ -46,10 +46,10 @@ jobs:
           name="client-${GITHUB_REF_NAME}-linux-x86_64"
           mkdir -p "dist/$name"
           cp target/release/client "dist/$name/"
-          cp -r examples/riftara/assets "dist/$name/"
+          cp -r examples/everyday-system/assets "dist/$name/"
           # Interface texts the client reads at start: error texts and the language list.
           mkdir -p "dist/$name/content"
-          cp -r examples/riftara/content/text "dist/$name/content/"
+          cp -r examples/everyday-system/content/text "dist/$name/content/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v4
         with:
@@ -69,10 +69,10 @@ jobs:
           $name = "client-$env:GITHUB_REF_NAME-windows-x86_64"
           New-Item -ItemType Directory -Force "dist/$name" | Out-Null
           Copy-Item target/release/client.exe "dist/$name/"
-          Copy-Item -Recurse examples/riftara/assets "dist/$name/"
+          Copy-Item -Recurse examples/everyday-system/assets "dist/$name/"
           # Interface texts the client reads at start: error texts and the language list.
           New-Item -ItemType Directory -Force "dist/$name/content" | Out-Null
-          Copy-Item -Recurse examples/riftara/content/text "dist/$name/content/"
+          Copy-Item -Recurse examples/everyday-system/content/text "dist/$name/content/"
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
       - uses: actions/upload-artifact@v4
         with:

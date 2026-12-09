@@ -44,4 +44,4 @@ Small teams and solo developers who want an MMO of the classic kind (Astonia, Ti
 
 ## The example game
 
-**Riftara** (`examples/riftara/`) is a complete game made with the kit: seven zones, 20 monsters, 16 quests, 24 classes. It shows what the kit can do and is the data the tests run on. It is not part of the kit.
+**Everyday System** (`examples/everyday-system/`) is an example game made with the kit, content only: two zones and a training zone, two monsters, a dungeon, titles and rankings. It shows what the kit can do and is the data the tests run on. It is not part of the kit.

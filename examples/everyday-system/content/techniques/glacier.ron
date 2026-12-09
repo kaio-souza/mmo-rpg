@@ -1,0 +1,1 @@
+(proficiency: "staff", unlock_at: 45, cooldown_ticks: 400, mp: 25, damage_permille: 2000, growth_permille: 60, range: 6, area: 3, damage_type: "frost", status: Some((status: "chilled", duration_ticks: 160, power: 400)))

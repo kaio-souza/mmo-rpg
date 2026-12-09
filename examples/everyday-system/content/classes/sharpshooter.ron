@@ -1,0 +1,7 @@
+(
+    tier: 3, level: 25,
+    parent: Some("ranger"),
+    requires: [Proficiency("bow", 60)],
+    auto_points: (agi: 3, dex: 2),
+    growth: [("bow", 1100)],
+)

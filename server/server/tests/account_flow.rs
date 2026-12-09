@@ -21,7 +21,7 @@ struct Server {
 
 impl Server {
     fn start(data: &Path, port: u16) -> Server {
-        let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+        let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
         let child = Command::new(env!("CARGO_BIN_EXE_server"))
             .args(["--address", &format!("127.0.0.1:{port}")])
             .arg("--data-dir")

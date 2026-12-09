@@ -1,0 +1,1 @@
+(kind: Armor, weight: 3000, value: 600, durability: 90, equip: Some(Armor(defense: 5)), icon: "leather_armor")

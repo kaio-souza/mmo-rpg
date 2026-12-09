@@ -1,0 +1,1 @@
+(kind: Consumable, max_stack: 20, weight: 200, value: 90, use: Some((hp: 80, cooldown_ticks: 250)), icon: "health_potion")

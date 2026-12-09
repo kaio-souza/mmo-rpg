@@ -1,0 +1,8 @@
+// Monsters of frost pass.
+[
+    (monster: "frost_wolf", pos: (x: 100, y: 138), count: 3, radius: 3),
+    (monster: "frost_wolf", pos: (x: 114, y: 144), count: 3, radius: 3),
+    (monster: "tundra_wolf", pos: (x: 106, y: 128), count: 2, radius: 2),
+    (monster: "ice_wolf", pos: (x: 90, y: 144), count: 2, radius: 2),
+    (monster: "pass_bear", pos: (x: 118, y: 134)),
+]

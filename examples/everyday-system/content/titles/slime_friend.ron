@@ -1,0 +1,2 @@
+// Ten slimes defeated. They are sticky, but they are not unkind.
+(trigger: Counter(family: "kills", key: "slime", at: 10), bonuses: [Resist("water", 100)])

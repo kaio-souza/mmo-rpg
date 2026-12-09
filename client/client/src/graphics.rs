@@ -671,7 +671,7 @@ mod tests {
     use super::*;
 
     fn assets() -> Graphics {
-        Graphics::new(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/assets"))
+        Graphics::new(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets"))
     }
 
     #[test]
@@ -682,16 +682,16 @@ mod tests {
         let wolf = g.sprite("wolf", Rgba::WHITE).expect("wolf sprite");
         assert_eq!(wolf.size, (64.0, 64.0));
         assert!(wolf.anchor.1 > 40.0, "creatures stand on their feet");
-        assert!(g.icon_uv(Some("glow_herb"), "generic_item").is_some());
+        assert!(g.icon_uv(Some("wolf_pelt"), "generic_item").is_some());
         let (w, h, px) = shrink(4, 2, vec![255; 4 * 2 * 4], 2);
         assert_eq!((w, h, px.len()), (2, 1, 8));
         assert_eq!(
             g.icon_uv(Some("nope"), "generic_item"),
             g.icon_uv(None, "generic_item")
         );
-        assert!(g.tile(3).is_some_and(|t| t.wall));
-        assert!(g.tile(6).is_some_and(|t| t.light.is_some()), "braziers shine");
-        assert!(g.carried_light().is_some());
+        assert!(g.tile(1).is_some(), "grass is drawn");
+        assert!(g.tile(3).is_some(), "stone floor is drawn");
+        assert!(g.carried_light().is_some(), "the example carries a light");
     }
 
     /// A 4-frame, 4-direction strip of 32×16 frames at (100, 200) in a
@@ -799,12 +799,7 @@ mod tests {
         assert!((before.r - midnight.r).abs() < 0.05);
         assert_eq!(g.ambient(None), Rgba::WHITE, "no time yet: daylight");
         assert!(g.is_night(Some(0.0)) && !g.is_night(Some(0.5)) && !g.is_night(None));
-        // A lit brazier shines at night and shows unlit by day;
-        // players also put it out: that floor has no light.
-        assert!(
-            g.tile(6)
-                .is_some_and(|t| t.day_sprite.as_deref() == Some("brazier_unlit") && t.light.is_some())
-        );
-        assert!(g.tile(19).is_some_and(|t| t.light.is_none()));
+        // Plain floors carry no light of their own.
+        assert!(g.tile(1).is_some_and(|t| t.light.is_none()));
     }
 }

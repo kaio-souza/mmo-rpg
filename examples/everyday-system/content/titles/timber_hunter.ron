@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "timber_wolf", at: 25), bonuses: [Attribute(Dex, 1)])

@@ -1,0 +1,14 @@
+// Only comes out after the window closes its eyes.
+(
+    level: 8, hp: 88, attributes: (str: 8, vit: 7, agi: 5, dex: 4),
+    damage: (5, 9), defense: 3, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 106, sprite: "shadow_wolf", icon: "",
+    coins: (8,24),
+    loot: [
+        (item: "leather", chance: 700),
+        (item: "dark_sword", chance: 60),
+        (item: "greater_mana_tonic", chance: 150),
+        (item: "wolf_pelt", chance: 300),
+        (item: "health_potion", chance: 80),
+    ],
+)

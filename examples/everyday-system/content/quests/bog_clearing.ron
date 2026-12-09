@@ -1,0 +1,2 @@
+// Five bog slimes. The herbs will thank you.
+(rank: F, repeatable: false, objectives: [Kill(monster: "bog_slime", qty: 5)], rewards: [Coins(150), Item(item: "herb", qty: 3)])

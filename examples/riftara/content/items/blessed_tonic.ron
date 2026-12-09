@@ -1,3 +1,0 @@
-// A god's gift at creation: minor health potions bound to whoever chose them.
-(kind: Consumable, binding: Character, max_stack: 20, weight: 100, rarity: Common, value: 150, durability: 0,
- use: Some((hp: 50, cooldown_ticks: 300)), icon: "")

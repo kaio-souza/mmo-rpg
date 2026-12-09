@@ -197,7 +197,7 @@ mod tests {
         // `true`: a text still to be translated shows in English, as the
         // dev server does (`--allow-missing-text`).
         load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content"),
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content"),
             true,
         )
         .unwrap()

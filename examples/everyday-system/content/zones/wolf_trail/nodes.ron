@@ -1,0 +1,5 @@
+// Resource nodes of wolf trail.
+[
+    (node: "herb_patch", pos: (x: 85, y: 22)),
+    (node: "herb_patch", pos: (x: 110, y: 6)),
+]

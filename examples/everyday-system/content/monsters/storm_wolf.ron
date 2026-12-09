@@ -1,0 +1,15 @@
+// Its fur crackles. It is not for petting.
+(
+    level: 7, hp: 58, attributes: (str: 7, vit: 6, agi: 5, dex: 4),
+    damage: (4, 8), defense: 2, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 92, sprite: "wolf_violet", icon: "",
+    coins: (7,21),
+    loot: [
+        (item: "wolf_cloak", chance: 150),
+        (item: "silver_ring", chance: 40),
+        (item: "wolf_fang", chance: 250),
+        (item: "health_potion", chance: 100),
+    ],
+    damage_type: "water",
+    resist: [("water", 500), ("earth", -500)],
+)

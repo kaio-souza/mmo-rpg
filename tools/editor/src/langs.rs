@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn the_real_languages_are_whole() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system");
         let store = crate::store::Store::new(root.join("content"));
         let langs = overview(&store.files().unwrap(), &root.join("assets"));
         assert_eq!(langs.first().map(|l| l.code.as_str()), Some("en"));

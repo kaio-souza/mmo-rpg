@@ -1,0 +1,1 @@
+(proficiency: "bow", unlock_at: 30, cooldown_ticks: 180, vigor: 12, damage_permille: 1300, growth_permille: 60, range: 7, status: Some((status: "poison", duration_ticks: 160, power: 3)))

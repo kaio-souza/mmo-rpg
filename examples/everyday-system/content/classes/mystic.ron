@@ -1,0 +1,8 @@
+(
+    tier: 1, level: 5,
+    parent: None,
+    requires: [Proficiency("staff", 5)],
+    auto_points: (int: 2, spi: 1),
+    growth: [("staff", 1200)],
+    techniques: ["fire_bolt"],
+)

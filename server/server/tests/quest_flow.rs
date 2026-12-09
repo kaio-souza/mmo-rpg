@@ -279,7 +279,7 @@ async fn quest_from_content_saved_and_reloaded() {
     let _ = std::fs::remove_dir_all(&root);
     let content = root.join("content");
     copy_dir(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content"),
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content"),
         &content,
     );
     let port = std::net::TcpListener::bind("127.0.0.1:0")

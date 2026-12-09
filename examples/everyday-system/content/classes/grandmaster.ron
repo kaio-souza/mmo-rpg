@@ -1,0 +1,7 @@
+(
+    tier: 3, level: 25,
+    parent: Some("sensei"),
+    requires: [Proficiency("unarmed", 60)],
+    auto_points: (vit: 3, spi: 2),
+    growth: [("unarmed", 1100)],
+)

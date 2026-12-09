@@ -1,0 +1,5 @@
+// Monsters of herb hollow.
+[
+    (monster: "wolf", pos: (x: 166, y: 24), count: 2, radius: 2),
+    (monster: "wind_wolf", pos: (x: 174, y: 20), count: 2, radius: 2),
+]

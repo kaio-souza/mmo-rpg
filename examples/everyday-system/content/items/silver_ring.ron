@@ -1,0 +1,1 @@
+(kind: Offhand, weight: 40, rarity: Rare, value: 1200, durability: 0, equip: Some(Offhand()), resist: [("frost", 150)], icon: "silver_ingot")

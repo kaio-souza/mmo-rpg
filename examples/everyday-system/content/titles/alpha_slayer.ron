@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "frost_alpha", at: 1), bonuses: [MaxHp(20)], announce: First)

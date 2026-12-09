@@ -36,7 +36,7 @@ Everything green. The same checks run in CI on Linux, Windows and a clean contai
 2. The rule in the crate that owns it (`sim`, `progression`, `combat`), reading the validated type.
 3. Protocol and client, if players see it.
 4. The editor form: the file type derives its schema for the editor; pick lists for references.
-5. An example in `examples/riftara/`, and in the template if every game needs it.
+5. An example in `examples/everyday-system/`, and in the template if every game needs it.
 6. Its page in [`docs/content/`](content/README.md) and its line in [mechanics](mechanics.md).
 
 ## Translations
@@ -53,4 +53,4 @@ English is written first; the other required languages come in the same change, 
 
 ## Example and template
 
-`templates/new-game/` is the starting point users copy: keep it small, playable and valid. `examples/riftara/` is the full example and the tests' data; changes to the engine that affect content keep both valid.
+`templates/new-game/` is the starting point users copy: keep it small, playable and valid. `examples/everyday-system/` is the example and the tests' data; changes to the engine that affect content keep both valid.

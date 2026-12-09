@@ -25,7 +25,7 @@ struct Server {
 
 impl Server {
     fn start(data: &Path, port: u16) -> Server {
-        let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+        let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
         let child = Command::new(env!("CARGO_BIN_EXE_server"))
             .args(["--address", &format!("127.0.0.1:{port}")])
             .arg("--data-dir")
@@ -182,7 +182,7 @@ fn name(s: &str) -> CharacterName {
 }
 
 fn key(k: &str) -> TextId {
-    let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+    let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&content).unwrap();
     // The test server runs with `--allow-missing-text`: do the same here.
     let _ = raw.fill_missing_text();

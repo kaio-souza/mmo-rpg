@@ -1,0 +1,15 @@
+// As técnicas do jogo: um nome e uma descrição cada.
+{
+    "technique.cleave.name": (text: "Golpe Amplo", note: "Technique name.", max_chars: 30),
+    "technique.cleave.desc": (text: "Um arco largo que atinge todos os monstros perto do alvo.", note: "Technique description.", max_chars: 120),
+    "technique.thrust.name": (text: "Estocada", note: "Technique name.", max_chars: 30),
+    "technique.thrust.desc": (text: "Um alcance longo com a lança, a duas casas de distância.", note: "Technique description.", max_chars: 120),
+    "technique.aimed_shot.name": (text: "Tiro Certeiro", note: "Technique name.", max_chars: 30),
+    "technique.aimed_shot.desc": (text: "Uma flecha cuidadosa de até seis casas de distância.", note: "Technique description.", max_chars: 120),
+    "technique.fire_bolt.name": (text: "Raio de Fogo", note: "Technique name.", max_chars: 30),
+    "technique.fire_bolt.desc": (text: "Uma bola de fogo que pode deixar o alvo queimando.", note: "Technique description.", max_chars: 120),
+    "technique.frost_nova.name": (text: "Nova de Gelo", note: "Technique name.", max_chars: 30),
+    "technique.frost_nova.desc": (text: "Um anel de frio ao redor do alvo que congela tudo por perto.", note: "Technique description.", max_chars: 120),
+    "technique.healing_herb.name": (text: "Erva Curativa", note: "Technique name.", max_chars: 30),
+    "technique.healing_herb.desc": (text: "Restaura vida com uma folha e um pouco de sorte. Não precisa de arma.", note: "Technique description.", max_chars: 120),
+}

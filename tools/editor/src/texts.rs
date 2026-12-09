@@ -238,7 +238,7 @@ mod tests {
     #[test]
     fn every_real_text_file_renders_back_the_same_entries() {
         let store = crate::store::Store::new(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content"),
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content"),
         );
         for (p, t) in store
             .files()

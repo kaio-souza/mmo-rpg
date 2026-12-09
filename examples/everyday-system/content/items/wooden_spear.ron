@@ -1,0 +1,3 @@
+// A long reach, cheap and light. Sold by the merchant.
+(kind: Weapon, weight: 2000, value: 250, durability: 70,
+ equip: Some(Weapon(damage: (3, 6), attack_ticks: 36, attribute: Str, range: 2, proficiency: "spear", vigor: 3)))

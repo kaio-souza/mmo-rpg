@@ -1,0 +1,2 @@
+// Keeps the quarry forge (right click) and teaches silver and steel (talk).
+(sprite: "merchant", dialogue: "smith", shop: "quarry_forge")

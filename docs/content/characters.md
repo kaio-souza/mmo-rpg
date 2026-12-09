@@ -1,6 +1,6 @@
 # Characters: attributes, classes, proficiencies, techniques, titles
 
-Examples to copy: [`examples/riftara/content/`](../../examples/riftara/content) (`classes/`, `proficiencies/`, `techniques/`, `titles/`).
+Examples to copy: [`examples/everyday-system/content/`](../../examples/everyday-system/content) (`classes/`, `proficiencies/`, `techniques/`, `titles/`).
 
 ## Attributes and resources
 

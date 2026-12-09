@@ -291,13 +291,19 @@ pub fn look_lists(state: &WorldState, texts: &Texts) -> Vec<LookList> {
             continue;
         }
         let drawn = part.options.iter().any(|o| !o.sprite.is_empty());
-        if drawn && part.options.len() > 1 {
+        // Only the options with art are offered: one without a sprite
+        // draws nothing (or the placeholder), so it is no real choice.
+        let shown: Vec<usize> = (0..part.options.len())
+            .filter(|&k| !part.options[k].sprite.is_empty())
+            .collect();
+        if drawn && shown.len() > 1 {
             rows.push(LookList {
                 part: i,
                 color: false,
                 label: name(part.name),
-                names: part.options.iter().map(|o| name(o.name)).collect(),
+                names: shown.iter().map(|&k| name(part.options[k].name)).collect(),
                 colors: Vec::new(),
+                index: shown.iter().map(|&k| u8::try_from(k).unwrap_or(0)).collect(),
             });
         }
         if let Some(palette) = part
@@ -310,6 +316,7 @@ pub fn look_lists(state: &WorldState, texts: &Texts) -> Vec<LookList> {
                 label: name(palette),
                 names: part.colors.iter().map(|c| name(c.name)).collect(),
                 colors: part.colors.iter().map(|c| rgb(c.color)).collect(),
+                index: Vec::new(),
             });
         }
     }

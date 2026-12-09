@@ -1,0 +1,9 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.ash_guard.greeting",
+            options: [(text: "npc.ash_guard.option.bye")],
+        ),
+    },
+)

@@ -1,0 +1,7 @@
+// NPCs of flame ruins.
+[
+    (npc: "scholar", pos: (x: 10, y: 148)),
+    (npc: "ash_guard", pos: (x: 30, y: 150)),
+    (npc: "gold_cat", pos: (x: 20, y: 154)),
+    (npc: "ash_sweeper", pos: (x: 14, y: 160)),
+]

@@ -1,0 +1,11 @@
+// Herb Hollow: a valley of herbs around a pond.
+(
+    origin: (x: 160, y: 0),
+    view_radius: 20,
+    spawn: (x: 200, y: 30),
+    spawn_radius: 2,
+    regions: [
+        (kind: Safe, min: (x: 196, y: 26), max: (x: 204, y: 34)),
+    ],
+    portals: [],
+)

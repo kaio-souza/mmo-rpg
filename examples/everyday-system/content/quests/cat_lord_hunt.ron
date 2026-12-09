@@ -1,0 +1,2 @@
+// The Cat Lord in the flame ruins has been stealing from the merchant. Make him stop.
+(rank: F, repeatable: false, objectives: [Kill(monster: "cat_lord", qty: 1)], rewards: [Coins(500), Item(item: "vigor_elixir", qty: 2)])

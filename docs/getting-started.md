@@ -81,9 +81,9 @@ The package is a folder you can copy to a server. Uploading it is the next step 
 ## Run the example
 
 ```sh
-cd ~/mmo-kit/examples/riftara
+cd ~/mmo-kit/examples/everyday-system
 server --dev --allow-missing-text
 client --dev --server 127.0.0.1:7000 --name Ana   # in another terminal
 ```
 
-Riftara's title and interface texts come from its folder, like any game's.
+A game's title and interface texts come from its folder, like any game's.

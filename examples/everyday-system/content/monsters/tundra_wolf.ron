@@ -1,0 +1,13 @@
+// A cousin of the ice wolf, with better manners.
+(
+    level: 4, hp: 48, attributes: (str: 6, vit: 5, agi: 4, dex: 3),
+    damage: (3, 6), defense: 1, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 56, sprite: "frost_wolf_teal", icon: "",
+    coins: (4,12),
+    loot: [
+        (item: "steel_shield", chance: 60),
+        (item: "wolf_fang", chance: 250),
+        (item: "health_potion", chance: 100),
+    ],
+    damage_type: "frost",
+)

@@ -1,0 +1,7 @@
+(
+    tier: 2, level: 15,
+    parent: Some("brawler"),
+    requires: [Proficiency("unarmed", 25)],
+    auto_points: (str: 2, agi: 2),
+    growth: [("unarmed", 1100)],
+)

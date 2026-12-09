@@ -1,0 +1,1 @@
+(kind: Consumable, max_stack: 10, weight: 150, rarity: Rare, value: 800, durability: 0, use: Some((vigor: 160, cooldown_ticks: 350)), icon: "vigor_elixir")

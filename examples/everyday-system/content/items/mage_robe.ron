@@ -1,0 +1,1 @@
+(kind: Armor, weight: 1500, value: 900, durability: 80, equip: Some(Armor(defense: 3)), resist: [("frost", 150)])

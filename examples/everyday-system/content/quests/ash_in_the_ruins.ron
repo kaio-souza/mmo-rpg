@@ -1,0 +1,2 @@
+// Four ash wolves by the flame ruins. Bring a bucket.
+(rank: F, repeatable: false, objectives: [Kill(monster: "ash_wolf", qty: 4)], rewards: [Coins(260)])

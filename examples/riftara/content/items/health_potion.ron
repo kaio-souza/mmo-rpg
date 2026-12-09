@@ -1,3 +1,0 @@
-// Consumable tier 2
-(kind: Consumable, max_stack: 15, weight: 120, rarity: Common, value: 300, durability: 0,
- use: Some((hp: 100, cooldown_ticks: 400)), icon: "")

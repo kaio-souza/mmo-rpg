@@ -1,0 +1,1 @@
+(kind: Weapon, weight: 1300, rarity: Rare, value: 1600, durability: 100, damage_type: "fire", equip: Some(Weapon(damage: (4, 8), attack_ticks: 40, attribute: Int, range: 5, proficiency: "staff", vigor: 3)))

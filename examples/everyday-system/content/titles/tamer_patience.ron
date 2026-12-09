@@ -1,0 +1,1 @@
+(trigger: Proficiency("taming", 20), bonuses: [Attribute(Spi, 1)])

@@ -1,0 +1,1 @@
+(trigger: Proficiency("bow", 25), bonuses: [Percent(MaxMp, 5)])

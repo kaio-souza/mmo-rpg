@@ -1,0 +1,9 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.ash_sweeper.greeting",
+            options: [(text: "npc.ash_sweeper.option.bye")],
+        ),
+    },
+)

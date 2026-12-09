@@ -1,0 +1,2 @@
+// The marsh slimes are sticky. Six of them, please.
+(rank: F, repeatable: false, objectives: [Kill(monster: "slime", qty: 6)], rewards: [Coins(120), Item(item: "herb", qty: 2)])

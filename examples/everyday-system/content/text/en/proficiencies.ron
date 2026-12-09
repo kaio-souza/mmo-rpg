@@ -1,0 +1,11 @@
+// The skills of the game: a name each.
+{
+    "proficiency.sword.name": (text: "Sword", note: "Proficiency name.", max_chars: 30),
+    "proficiency.spear.name": (text: "Spear", note: "Proficiency name.", max_chars: 30),
+    "proficiency.bow.name": (text: "Bow", note: "Proficiency name.", max_chars: 30),
+    "proficiency.staff.name": (text: "Staff", note: "Proficiency name.", max_chars: 30),
+    "proficiency.taming.name": (text: "Taming", note: "Proficiency name.", max_chars: 30),
+    "proficiency.herbalism.name": (text: "Herbalism", note: "Proficiency name.", max_chars: 30),
+    "proficiency.smithing.name": (text: "Smithing", note: "Proficiency name.", max_chars: 30),
+    "proficiency.mining.name": (text: "Mining", note: "Proficiency name.", max_chars: 30),
+}

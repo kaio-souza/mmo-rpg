@@ -1,0 +1,5 @@
+// Monsters of stone quarry.
+[
+    (monster: "rust_slime", pos: (x: 94, y: 86)),
+    (monster: "bog_slime", pos: (x: 100, y: 70), count: 2, radius: 2),
+]

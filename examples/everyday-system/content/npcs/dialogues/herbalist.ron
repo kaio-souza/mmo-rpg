@@ -1,0 +1,36 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.herbalist.greeting",
+            options: [
+                (text: "npc.herbalist.option.herbs", next: "offered", when: Quest(quest: "herb_for_the_healer", state: NotStarted), effects: [StartQuest("herb_for_the_healer")]),
+                (text: "npc.herbalist.option.herbs_done", next: "paid", when: QuestReady("herb_for_the_healer"), effects: [CompleteQuest("herb_for_the_healer"), ReadLore("hollow_herbs")]),
+                (text: "npc.herbalist.option.slimes", next: "offered", when: Quest(quest: "slime_trouble", state: NotStarted), effects: [StartQuest("slime_trouble")]),
+                (text: "npc.herbalist.option.slimes_done", next: "paid", when: QuestReady("slime_trouble"), effects: [CompleteQuest("slime_trouble"), ReadLore("the_marsh_letter")]),
+                (text: "npc.herbalist.option.more", next: "more"),
+                (text: "npc.herbalist.option.bye"),
+            ],
+        ),
+        "more": (
+            text: "npc.herbalist.more",
+            options: [
+                (text: "npc.herbalist.option.bog_clearing", next: "offered", when: Quest(quest: "bog_clearing", state: NotStarted), effects: [StartQuest("bog_clearing")]),
+                (text: "npc.herbalist.option.bog_clearing_done", next: "paid", when: QuestReady("bog_clearing"), effects: [CompleteQuest("bog_clearing")]),
+                (text: "npc.herbalist.option.lake_slimes", next: "offered", when: Quest(quest: "lake_slimes", state: NotStarted), effects: [StartQuest("lake_slimes")]),
+                (text: "npc.herbalist.option.lake_slimes_done", next: "paid", when: QuestReady("lake_slimes"), effects: [CompleteQuest("lake_slimes")]),
+                (text: "npc.herbalist.option.frost_hunt", next: "offered", when: Quest(quest: "frost_hunt", state: NotStarted), effects: [StartQuest("frost_hunt")]),
+                (text: "npc.herbalist.option.frost_hunt_done", next: "paid", when: QuestReady("frost_hunt"), effects: [CompleteQuest("frost_hunt")]),
+                (text: "npc.herbalist.option.bye"),
+            ],
+        ),
+        "offered": (
+            text: "npc.herbalist.offered",
+            options: [(text: "npc.herbalist.option.bye")],
+        ),
+        "paid": (
+            text: "npc.herbalist.paid",
+            options: [(text: "npc.herbalist.option.bye")],
+        ),
+    },
+)

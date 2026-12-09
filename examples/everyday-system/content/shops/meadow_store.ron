@@ -1,0 +1,26 @@
+// The merchant on the plaza: starter gear, light and potions.
+(
+    repairs: true,
+    purse: Some((coins: 3000, refill_secs: 3600)),
+    stock: [
+        (item: "rusty_sword", qty: 2, restock_ticks: 2400),
+        (item: "wooden_spear", qty: 2, restock_ticks: 2400),
+        (item: "hunting_bow", qty: 1, restock_ticks: 3600),
+        (item: "apprentice_staff", qty: 1, restock_ticks: 3600),
+        (item: "leather_armor", qty: 1, restock_ticks: 6000),
+        (item: "wooden_shield", qty: 1, restock_ticks: 6000),
+        (item: "bronze_sword", qty: 2, restock_ticks: 2400),
+        (item: "oak_staff", qty: 1, restock_ticks: 3600),
+        (item: "buckler", qty: 1, restock_ticks: 4800),
+        (item: "water_flask", qty: 5, restock_ticks: 1200),
+        (item: "bread", qty: 5, restock_ticks: 1200),
+        (item: "wool_tunic", qty: 3, restock_ticks: 2400),
+        (item: "short_bow", qty: 1, restock_ticks: 3600),
+        (item: "salve", qty: 5, restock_ticks: 1200),
+        (item: "bronze_axe", qty: 1, restock_ticks: 3600),
+        (item: "lantern", qty: 1, restock_ticks: 3600),
+        (item: "honey_bread", qty: 5, restock_ticks: 1200),
+        (item: "torch", qty: 5, restock_ticks: 1200),
+        (item: "health_potion", qty: 5, restock_ticks: 1200),
+    ],
+)

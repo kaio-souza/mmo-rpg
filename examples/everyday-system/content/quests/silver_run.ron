@@ -1,0 +1,2 @@
+// Smelt one silver ingot for the forge.
+(rank: F, repeatable: false, objectives: [Craft(item: "silver_ingot", qty: 1)], rewards: [Coins(200), Item(item: "silver_ore", qty: 2)])

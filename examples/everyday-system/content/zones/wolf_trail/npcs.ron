@@ -1,0 +1,8 @@
+// NPCs of wolf trail.
+[
+    (npc: "scout", pos: (x: 110, y: 8)),
+    (npc: "trail_sage", pos: (x: 124, y: 20)),
+    (npc: "stray_cat", pos: (x: 110, y: 4)),
+    (npc: "dog_trainer", pos: (x: 114, y: 14)),
+    (npc: "wanderer", pos: (x: 106, y: 8)),
+]

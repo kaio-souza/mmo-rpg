@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "golden_cat", at: 1), bonuses: [Percent(Xp, 10)])

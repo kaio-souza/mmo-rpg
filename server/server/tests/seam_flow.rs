@@ -117,7 +117,7 @@ impl Client {
 async fn a_player_crosses_from_one_zone_process_to_another() {
     let data: PathBuf = std::env::temp_dir().join(format!("server-seam-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&data);
-    let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+    let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let (port, link) = (free_port(), free_port());
     let link_addr = format!("127.0.0.1:{link}");
     let _gateway = server(

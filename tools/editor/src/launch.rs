@@ -169,9 +169,9 @@ mod tests {
 
     #[test]
     fn a_new_game_goes_beside_this_one() {
-        let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara");
+        let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system");
         let dir = new_game_dir(&game, "zz_not_there").unwrap();
         assert_eq!(dir, game.parent().unwrap().join("zz_not_there"));
-        assert!(new_game_dir(&game, "riftara").is_err());
+        assert!(new_game_dir(&game, "everyday-system").is_err());
     }
 }

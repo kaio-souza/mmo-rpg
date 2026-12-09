@@ -1,0 +1,23 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.gerald.greeting",
+            options: [
+                (text: "npc.gerald.option.registry", next: "greeting", effects: [ReadLore("the_registry")]),
+                (text: "npc.gerald.option.diary", next: "greeting", effects: [ReadLore("grandpas_diary")], when: Item(item: "grandpas_diary", qty: 1)),
+                (text: "npc.gerald.option.task", next: "offered", when: Quest(quest: "first_steps", state: NotStarted), effects: [StartQuest("first_steps")]),
+                (text: "npc.gerald.option.task_done", next: "done", when: QuestReady("first_steps"), effects: [CompleteQuest("first_steps")]),
+                (text: "npc.gerald.option.bye"),
+            ],
+        ),
+        "offered": (
+            text: "npc.gerald.offered",
+            options: [(text: "npc.gerald.option.bye")],
+        ),
+        "done": (
+            text: "npc.gerald.done",
+            options: [(text: "npc.gerald.option.bye")],
+        ),
+    },
+)

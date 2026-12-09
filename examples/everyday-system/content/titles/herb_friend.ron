@@ -1,0 +1,1 @@
+(trigger: Proficiency("herbalism", 30), bonuses: [Percent(MaxMp, 10)])

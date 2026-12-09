@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "wolf", at: 50), bonuses: [Percent(Xp, 5)])

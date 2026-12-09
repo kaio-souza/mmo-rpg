@@ -1,0 +1,9 @@
+// Three gifts to start with: a weapon, a bow, or a word from a teacher.
+(
+    enabled: true,
+    choices: [
+        (id: "old_blade", gift: Item(item: "rusty_sword", qty: 1)),
+        (id: "hunters_bow", gift: Item(item: "hunting_bow", qty: 1)),
+        (id: "teachers_word", gift: Technique("quick_jab")),
+    ],
+)

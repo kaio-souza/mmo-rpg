@@ -1,0 +1,2 @@
+// Mined with Mining; a rarer vein in the quarry.
+(sprite: "silver_vein", proficiency: "mining", cooldown_ticks: 900, loot: "silver_vein", xp: 20)

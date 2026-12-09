@@ -1,0 +1,12 @@
+// Sits on the wall and judges.
+(
+    level: 5, hp: 56, attributes: (str: 6, vit: 5, agi: 4, dex: 3),
+    damage: (2, 5), defense: 1, attack_ticks: 30,
+    aggro_radius: 3, leash: 10, respawn_ticks: 300, xp: 58, sprite: "cat_lord", icon: "",
+    coins: (5,10),
+    loot: [
+        (item: "mana_draught", chance: 500),
+        (item: "willow_staff", chance: 100),
+        (item: "wolf_fang", chance: 150),
+    ],
+)

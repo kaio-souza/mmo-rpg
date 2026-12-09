@@ -1,0 +1,9 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.slime_sage.greeting",
+            options: [(text: "npc.slime_sage.option.bye")],
+        ),
+    },
+)

@@ -1,0 +1,11 @@
+// The flame ruins: a walled court where the old lord keeps his cat.
+(
+    origin: (x: 0, y: 120),
+    view_radius: 20,
+    spawn: (x: 20, y: 154),
+    spawn_radius: 2,
+    regions: [
+        (kind: Safe, min: (x: 18, y: 152), max: (x: 22, y: 156)),
+    ],
+    portals: [],
+)

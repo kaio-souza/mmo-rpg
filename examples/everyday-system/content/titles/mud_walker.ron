@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "moss_slime", at: 15), bonuses: [MaxVigor(5)])

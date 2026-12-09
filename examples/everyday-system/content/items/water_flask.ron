@@ -1,0 +1,1 @@
+(kind: Consumable, max_stack: 20, weight: 300, value: 20, use: Some((vigor: 40, cooldown_ticks: 200)))

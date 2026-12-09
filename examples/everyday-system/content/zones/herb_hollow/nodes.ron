@@ -1,0 +1,7 @@
+// Resource nodes of herb hollow.
+[
+    (node: "herb_patch", pos: (x: 163, y: 9)),
+    (node: "herb_patch", pos: (x: 175, y: 11)),
+    (node: "herb_patch", pos: (x: 166, y: 22)),
+    (node: "herb_patch", pos: (x: 176, y: 26)),
+]

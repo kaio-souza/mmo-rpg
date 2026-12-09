@@ -1,0 +1,1 @@
+(proficiency: "staff", unlock_at: 10, cooldown_ticks: 80, mp: 8, damage_permille: 1600, growth_permille: 60, range: 5, damage_type: "fire", status: Some((status: "burning", duration_ticks: 100, power: 2)))

@@ -1,0 +1,2 @@
+// Picked with Herbalism; back after 20 s.
+(sprite: "herb_patch", proficiency: "herbalism", cooldown_ticks: 400, loot: "herb_patch", xp: 8)

@@ -1,0 +1,7 @@
+(
+    tier: 2, level: 15,
+    parent: Some("swordsman"),
+    requires: [Proficiency("sword", 30)],
+    auto_points: (str: 2, vit: 2),
+    growth: [("sword", 1100)],
+)

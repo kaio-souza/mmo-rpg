@@ -1,6 +1,6 @@
 # Mechanics
 
-What the engine does today, configured by [content](content/README.md), and the mechanics a game could add later. A game uses as much of it as it wants: the template uses a few, the Riftara example uses almost all.
+What the engine does today, configured by [content](content/README.md), and the mechanics a game could add later. A game uses as much of it as it wants: the template and the example use a few each.
 
 ## In the engine today
 

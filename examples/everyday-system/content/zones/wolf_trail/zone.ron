@@ -1,0 +1,11 @@
+// The wolf trail: the road from the meadow east.
+(
+    origin: (x: 80, y: 0),
+    view_radius: 20,
+    spawn: (x: 120, y: 30),
+    spawn_radius: 2,
+    regions: [
+        (kind: Safe, min: (x: 118, y: 28), max: (x: 122, y: 32)),
+    ],
+    portals: [],
+)

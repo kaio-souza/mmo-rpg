@@ -1,0 +1,4 @@
+// Forged from iron ingots: taught by the merchant, made by a blacksmith.
+(kind: Weapon, weight: 3000, value: 900, durability: 150,
+ equip: Some(Weapon(damage: (5, 10), attack_ticks: 28, attribute: Str, proficiency: "sword", vigor: 3)),
+ icon: "iron_sword")

@@ -1,0 +1,10 @@
+(
+    tier: 1, level: 5,
+    parent: None,
+    requires: [Proficiency("herbalism", 5)],
+    auto_points: (spi: 1, int: 2),
+    growth: [("herbalism", 1200)],
+    craft_xp_permille: 1000,
+    quality_cap: Common,
+    techniques: ["healing_herb"],
+)

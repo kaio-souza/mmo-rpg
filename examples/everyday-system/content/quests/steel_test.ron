@@ -1,0 +1,2 @@
+// Forge a steel sword and bring it back.
+(rank: F, repeatable: false, objectives: [Craft(item: "steel_sword", qty: 1)], rewards: [Coins(500)])

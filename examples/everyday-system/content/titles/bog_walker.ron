@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "bog_slime", at: 10), bonuses: [MaxVigor(5)])

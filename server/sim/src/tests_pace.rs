@@ -329,7 +329,7 @@ fn hunt(content: &Arc<Content>, b: &Band, hours_tenths: u64) -> Result {
 #[test]
 #[ignore = "measurement: run with --release -- --ignored --nocapture"]
 fn pace_of_the_alpha_map() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let content = Arc::new(Content::new(raw.validate().unwrap()));

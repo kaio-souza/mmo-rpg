@@ -73,7 +73,7 @@ A kit for building 2D isometric, tile-based MMOs in Rust: an authoritative serve
 - **Saves that survive updates:** character data is versioned and migrated, so a new version never breaks saved characters.
 - **Guarded code:** CI checks that each part depends only on what it is allowed to, and audits dependencies.
 - **Content only grows:** updates add classes, titles, quests and items without taking anything from players.
-- **MIT licence**, and a complete example game, [Riftara](examples/riftara/README.md) (7 zones, 24 classes, 53 items, 16 quests), to learn from, and a small one in the style of The Gamer ([`examples/everyday-system/`](examples/everyday-system/)).
+- **MIT licence**, and an example game in the style of The Gamer, [Everyday System](examples/everyday-system/README.md) (6 zones, 2 monsters, 4 items, 6 titles), to learn from.
 
 ## Try it in five steps
 
@@ -121,5 +121,5 @@ Edit an item or a monster and save: the server reloads it within seconds, and th
 ## Next
 
 - [Documentation](docs/README.md): start with [getting started](docs/getting-started.md) and [concepts](docs/concepts.md).
-- [`examples/riftara/`](examples/riftara/README.md): a complete game made with the kit (not part of the kit).
+- [`examples/everyday-system/`](examples/everyday-system/README.md): the example game made with the kit (not part of the kit).
 - Contributing to the kit: `./ci.sh` must pass ([contributing](docs/contributing.md)).

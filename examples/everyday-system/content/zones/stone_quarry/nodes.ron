@@ -1,0 +1,7 @@
+// Resource nodes of stone quarry.
+[
+    (node: "iron_vein", pos: (x: 88, y: 66)),
+    (node: "iron_vein", pos: (x: 92, y: 70)),
+    (node: "iron_vein", pos: (x: 106, y: 64)),
+    (node: "silver_vein", pos: (x: 100, y: 84)),
+]

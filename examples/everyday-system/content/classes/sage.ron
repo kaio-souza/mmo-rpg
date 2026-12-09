@@ -1,0 +1,7 @@
+(
+    tier: 3, level: 25,
+    parent: Some("archmage"),
+    requires: [Proficiency("staff", 70)],
+    auto_points: (int: 4, spi: 2),
+    growth: [("staff", 1100)],
+)

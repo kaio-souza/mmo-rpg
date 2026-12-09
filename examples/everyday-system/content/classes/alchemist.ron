@@ -1,0 +1,7 @@
+(
+    tier: 3, level: 25,
+    parent: Some("apothecary"),
+    requires: [Proficiency("herbalism", 60)],
+    auto_points: (int: 3, spi: 2),
+    growth: [("herbalism", 1100)],
+)

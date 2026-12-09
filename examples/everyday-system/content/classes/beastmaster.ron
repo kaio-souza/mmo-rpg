@@ -1,0 +1,7 @@
+(
+    tier: 2, level: 15,
+    parent: Some("tamer"),
+    requires: [Proficiency("taming", 30)],
+    auto_points: (spi: 2, vit: 2),
+    growth: [("taming", 1100)],
+)

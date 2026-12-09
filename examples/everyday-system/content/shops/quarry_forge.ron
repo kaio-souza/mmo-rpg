@@ -1,0 +1,21 @@
+// The smith in the quarry: armour, and the materials a smith wants.
+(
+    repairs: true,
+    purse: Some((coins: 5000, refill_secs: 3600)),
+    stock: [
+        (item: "chain_vest", qty: 1, restock_ticks: 6000),
+        (item: "iron_spear", qty: 1, restock_ticks: 3600),
+        (item: "leather", qty: 5, restock_ticks: 1200),
+        (item: "pike", qty: 1, restock_ticks: 6000),
+        (item: "cat_helm", qty: 1, restock_ticks: 6000),
+        (item: "bread", qty: 5, restock_ticks: 1200),
+        (item: "iron_helm", qty: 1, restock_ticks: 4800),
+        (item: "hand_axe", qty: 1, restock_ticks: 3600),
+        (item: "quarrel", qty: 20, restock_ticks: 1200),
+        (item: "steel_shield", qty: 1, restock_ticks: 6000),
+        (item: "silver_blade", qty: 1, restock_ticks: 9000),
+        (item: "silver_ring", qty: 1, restock_ticks: 9000),
+        (item: "coal_dust", qty: 10, restock_ticks: 1200),
+        (item: "crossbow", qty: 1, restock_ticks: 9000),
+    ],
+)

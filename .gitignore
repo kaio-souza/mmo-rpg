@@ -5,8 +5,8 @@
 /examples/*/data
 /templates/*/data
 /examples/*/replays
-examples/riftara/assets/fonts/NotoSansCJK-Regular.ttc
-examples/riftara/assets/fonts/*.part
+examples/everyday-system/assets/fonts/NotoSansCJK-Regular.ttc
+examples/everyday-system/assets/fonts/*.part
 __pycache__/
 /testes-arte
 

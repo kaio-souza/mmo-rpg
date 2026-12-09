@@ -1,0 +1,13 @@
+// A wolf of the pass: its bite is cold, and it is weak to fire.
+(
+    level: 3, hp: 38, attributes: (str: 7, vit: 6, agi: 7, dex: 5),
+    damage: (2, 5), defense: 1, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 55, sprite: "frost_wolf", icon: "wolf",
+    coins: (3, 10),
+    damage_type: "frost",
+    loot: [
+        (item: "wolf_pelt", chance: 800),
+        (item: "vigor_elixir", chance: 200),
+    ],
+    resist: [("frost", 500), ("fire", -500)],
+)

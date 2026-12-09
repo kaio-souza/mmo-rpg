@@ -1,6 +1,6 @@
 # NPCs, dialogues and quests
 
-Examples to copy: [`examples/riftara/content/npcs/`](../../examples/riftara/content/npcs) and [`quests/`](../../examples/riftara/content/quests).
+Examples to copy: [`examples/everyday-system/content/npcs/`](../../examples/everyday-system/content/npcs) and [`quests/`](../../examples/everyday-system/content/quests).
 
 ## NPCs
 

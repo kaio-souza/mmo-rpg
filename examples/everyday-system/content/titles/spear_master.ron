@@ -1,0 +1,1 @@
+(trigger: Proficiency("spear", 50), bonuses: [Percent(Damage, 5)])

@@ -1,0 +1,11 @@
+// Small, loud, and very hungry.
+(
+    level: 1, hp: 18, attributes: (str: 4, vit: 3, agi: 3, dex: 2),
+    damage: (2, 3), defense: 1, attack_ticks: 30,
+    aggro_radius: 3, leash: 10, respawn_ticks: 300, xp: 18, sprite: "wolf", icon: "",
+    coins: (1,2),
+    loot: [
+        (item: "salve", chance: 200),
+        (item: "wolf_fang", chance: 150),
+    ],
+)

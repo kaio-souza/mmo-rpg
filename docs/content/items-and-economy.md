@@ -1,6 +1,6 @@
 # Items and economy
 
-Examples to copy: [`templates/new-game/content/items/`](../../templates/new-game/content/items), [`examples/riftara/content/`](../../examples/riftara/content) (`items/`, `shops/`, `recipes/`, `nodes/`, `loot/`).
+Examples to copy: [`templates/new-game/content/items/`](../../templates/new-game/content/items), [`examples/everyday-system/content/`](../../examples/everyday-system/content) (`items/`, `shops/`, `recipes/`, `nodes/`, `loot/`).
 
 ## Items
 

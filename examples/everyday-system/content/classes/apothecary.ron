@@ -1,0 +1,7 @@
+(
+    tier: 2, level: 15,
+    parent: Some("gardener"),
+    requires: [Proficiency("herbalism", 30)],
+    auto_points: (int: 2, spi: 1),
+    growth: [("herbalism", 1100)],
+)

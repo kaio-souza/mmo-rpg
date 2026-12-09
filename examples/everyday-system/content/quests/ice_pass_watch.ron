@@ -1,0 +1,2 @@
+// Four ice wolves on the frost pass.
+(rank: F, repeatable: false, objectives: [Kill(monster: "ice_wolf", qty: 4)], rewards: [Coins(220), Item(item: "frost_shard", qty: 2)])

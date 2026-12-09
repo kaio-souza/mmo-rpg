@@ -30,7 +30,7 @@ jobs:
       - name: validate arch
         run: cargo run --locked -q -p validate -- arch
       - name: validate the example game
-        run: cargo run --locked -q -p validate -- examples/riftara/content/ --assets examples/riftara/assets/
+        run: cargo run --locked -q -p validate -- examples/everyday-system/content/ --assets examples/everyday-system/assets/
       - name: validate the new-game template
         run: cargo run --locked -q -p validate -- templates/new-game/content/ --assets templates/new-game/assets/
 

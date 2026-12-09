@@ -1,0 +1,2 @@
+// The first Cat Lord defeated. The window counted it as a theft.
+(trigger: Counter(family: "kills", key: "cat_lord", at: 1), bonuses: [Percent(Damage, 5)], announce: First)

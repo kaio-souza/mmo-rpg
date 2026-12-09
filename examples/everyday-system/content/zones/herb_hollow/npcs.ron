@@ -1,0 +1,8 @@
+// NPCs of herb hollow.
+[
+    (npc: "forester", pos: (x: 188, y: 8)),
+    (npc: "beekeeper", pos: (x: 190, y: 20)),
+    (npc: "sailor", pos: (x: 194, y: 26)),
+    (npc: "beekeeper_child", pos: (x: 186, y: 14)),
+    (npc: "nun", pos: (x: 196, y: 4)),
+]

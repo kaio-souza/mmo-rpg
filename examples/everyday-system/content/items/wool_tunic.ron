@@ -1,0 +1,1 @@
+(kind: Armor, weight: 2000, value: 160, durability: 60, equip: Some(Armor(defense: 2)))

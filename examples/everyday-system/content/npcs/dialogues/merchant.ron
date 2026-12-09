@@ -1,0 +1,53 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.merchant.greeting",
+            options: [
+                (text: "npc.merchant.option.smelting", next: "taught", when: Not(RecipeKnown("iron_ingot")), effects: [TakeCoins(100), LearnRecipe("iron_ingot")]),
+                (text: "npc.merchant.option.swords", next: "taught", when: All([RecipeKnown("iron_ingot"), Not(RecipeKnown("iron_sword"))]), effects: [TakeCoins(300), LearnRecipe("iron_sword")]),
+                (text: "npc.merchant.option.work", next: "work"),
+                (text: "npc.merchant.option.night_watch", next: "offered", when: Quest(quest: "night_watch", state: NotStarted), effects: [StartQuest("night_watch")]),
+                (text: "npc.merchant.option.night_watch_done", next: "paid", when: QuestReady("night_watch"), effects: [CompleteQuest("night_watch")]),
+                (text: "npc.merchant.option.bye"),
+            ],
+        ),
+        "work": (
+            text: "npc.merchant.work",
+            options: [
+                (text: "npc.merchant.option.wolves", next: "offered", when: Quest(quest: "wolf_cull", state: NotStarted), effects: [StartQuest("wolf_cull")]),
+                (text: "npc.merchant.option.wolves_done", next: "paid", when: QuestReady("wolf_cull"), effects: [CompleteQuest("wolf_cull")]),
+                (text: "npc.merchant.option.forging", next: "offered", when: All([RecipeKnown("iron_ingot"), Quest(quest: "first_forging", state: NotStarted)]), effects: [StartQuest("first_forging")]),
+                (text: "npc.merchant.option.forging_done", next: "paid", when: QuestReady("first_forging"), effects: [CompleteQuest("first_forging")]),
+                (text: "npc.merchant.option.cat", next: "offered", when: Quest(quest: "cat_lord_hunt", state: NotStarted), effects: [StartQuest("cat_lord_hunt")]),
+                (text: "npc.merchant.option.cat_done", next: "paid", when: QuestReady("cat_lord_hunt"), effects: [CompleteQuest("cat_lord_hunt")]),
+                (text: "npc.merchant.option.more", next: "more"),
+                (text: "npc.merchant.option.bye"),
+            ],
+        ),
+        "more": (
+            text: "npc.merchant.more",
+            options: [
+                (text: "npc.merchant.option.golden_cat_hunt", next: "offered", when: Quest(quest: "golden_cat_hunt", state: NotStarted), effects: [StartQuest("golden_cat_hunt")]),
+                (text: "npc.merchant.option.golden_cat_hunt_done", next: "paid", when: QuestReady("golden_cat_hunt"), effects: [CompleteQuest("golden_cat_hunt")]),
+                (text: "npc.merchant.option.river_wolves", next: "offered", when: Quest(quest: "river_wolves", state: NotStarted), effects: [StartQuest("river_wolves")]),
+                (text: "npc.merchant.option.river_wolves_done", next: "paid", when: QuestReady("river_wolves"), effects: [CompleteQuest("river_wolves")]),
+                (text: "npc.merchant.option.ash_in_the_ruins", next: "offered", when: Quest(quest: "ash_in_the_ruins", state: NotStarted), effects: [StartQuest("ash_in_the_ruins")]),
+                (text: "npc.merchant.option.ash_in_the_ruins_done", next: "paid", when: QuestReady("ash_in_the_ruins"), effects: [CompleteQuest("ash_in_the_ruins")]),
+                (text: "npc.merchant.option.bye"),
+            ],
+        ),
+        "taught": (
+            text: "npc.merchant.taught",
+            options: [(text: "npc.merchant.option.bye")],
+        ),
+        "offered": (
+            text: "npc.merchant.offered",
+            options: [(text: "npc.merchant.option.bye")],
+        ),
+        "paid": (
+            text: "npc.merchant.paid",
+            options: [(text: "npc.merchant.option.bye")],
+        ),
+    },
+)

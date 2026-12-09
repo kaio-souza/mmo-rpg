@@ -2,7 +2,7 @@
 
 ## Where it stands
 
-The engine runs a complete game (the Riftara example: seven zones, combat, classes, titles, crafting, shops, groups, trade, moderation, ten languages) and a small one (the template). The work now is making it easy for others to build their own.
+The engine runs two games: the example (Everyday System: zones, combat, titles, a dungeon, rankings, ten languages) and the template, which is small and playable. The work now is making it easy for others to build their own.
 
 ## Next
 

@@ -1,0 +1,8 @@
+// Monsters of wolf trail.
+[
+    (monster: "wolf", pos: (x: 92, y: 11), count: 3, radius: 3),
+    (monster: "wolf", pos: (x: 106, y: 19), count: 3, radius: 3),
+    (monster: "alpha_wolf", pos: (x: 98, y: 4)),
+    (monster: "wind_wolf", pos: (x: 114, y: 26), count: 2, radius: 2),
+    (monster: "storm_wolf", pos: (x: 86, y: 20)),
+]

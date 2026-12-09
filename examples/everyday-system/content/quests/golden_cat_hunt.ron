@@ -1,0 +1,2 @@
+// The golden cat owes the village a few coins.
+(rank: F, repeatable: false, objectives: [Kill(monster: "golden_cat", qty: 1)], rewards: [Coins(400), Item(item: "golden_bell", qty: 1)])

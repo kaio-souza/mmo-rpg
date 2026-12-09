@@ -1,0 +1,11 @@
+// The mud marsh: slow ground, pools, and slimes.
+(
+    origin: (x: 0, y: 60),
+    view_radius: 20,
+    spawn: (x: 2, y: 86),
+    spawn_radius: 2,
+    regions: [
+        (kind: Safe, min: (x: 0, y: 84), max: (x: 4, y: 88)),
+    ],
+    portals: [],
+)

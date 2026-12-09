@@ -510,14 +510,14 @@ fn an_arrival_on_a_crowded_edge_stays_on_this_side() {
 /// The real start: Aurelia's south gate onto the field, crowded both ways.
 #[test]
 fn a_crowd_walks_through_aurelias_south_gate() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let c = Arc::new(Content::new(raw.validate().unwrap()));
-    let aurelia = c.catalog.zone_by_name("aurelia").unwrap().0;
-    let start = |i: u32| TilePos::new(26 + (i % 12) as i32, -20 + (i / 12) as i32 * 2);
+    let aurelia = c.catalog.zone_by_name("meadow").unwrap().0;
+    let start = |i: u32| TilePos::new(2 + (i % 12) as i32, 2 + (i / 12) as i32 * 2);
     let goal =
-        |i: u32, _: TilePos, south: bool| TilePos::new(30 + (i % 4) as i32, if south { 8 } else { -5 });
+        |i: u32, _: TilePos, south: bool| TilePos::new(18 + (i % 4) as i32, if south { 14 } else { 22 });
     let legs = walk_crowd(c, aurelia, 40, 6000, &start, &goal);
     assert!(legs.iter().all(|l| *l >= 3), "{legs:?}");
 }
@@ -526,18 +526,16 @@ fn a_crowd_walks_through_aurelias_south_gate() {
 /// repeatable quest with `cooldown_secs` starts again only after it.
 #[test]
 fn a_repeatable_quest_waits_for_its_cooldown() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let cat = raw.validate().unwrap();
-    let (silk, def) = cat.quest_by_name("spider_silk").unwrap();
+    let (silk, def) = cat.quest_by_name("wolf_cull").unwrap();
     assert!(def.repeatable && def.cooldown_secs > 0);
-    let (item, _) = cat.item_by_name("spider_silk").unwrap();
     let sheet = CharacterSheet::new(CharacterName::try_from("alice").unwrap());
     let mut data = crate::player::PlayerData::import(&sheet, &cat);
     let t0 = 1_700_000_000;
     data.start(&cat, silk, t0).unwrap();
-    data.give(&cat, item, 4).unwrap();
     data.complete(&cat, silk, t0).unwrap();
     let wait = u64::from(def.cooldown_secs);
     assert_eq!(
@@ -557,18 +555,18 @@ fn a_repeatable_quest_waits_for_its_cooldown() {
 /// (log and markers) without doing anything: the `!` comes back on its own.
 #[test]
 fn the_end_of_a_cooldown_refreshes_markers() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let cat = raw.validate().unwrap();
-    let wait = u64::from(cat.quest_by_name("spider_silk").unwrap().1.cooldown_secs);
-    let (zone, _) = cat.zone_by_name("aurelia").unwrap();
+    let wait = u64::from(cat.quest_by_name("wolf_cull").unwrap().1.cooldown_secs);
+    let (zone, _) = cat.zone_by_name("meadow").unwrap();
     let content = Arc::new(Content::new(cat));
     let mut z = Zone::new(content, zone, 1).unwrap();
     let t0 = 1_700_000_000;
     let mut sheet = CharacterSheet::new(CharacterName::try_from("alice").unwrap());
     sheet.quests = vec![SavedQuest {
-        quest: "spider_silk".into(),
+        quest: "wolf_cull".into(),
         completed: true,
         talked: 0,
         completed_at: t0,
@@ -602,12 +600,12 @@ fn the_end_of_a_cooldown_refreshes_markers() {
 /// outside the gate walks out and fights it (was refused on safe ground).
 #[test]
 fn an_attack_from_safe_ground_walks_out_first() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let cat = raw.validate().unwrap();
-    let (zone, _) = cat.zone_by_name("aurelia").unwrap();
-    let (rat, _) = cat.monster_by_name("field_rat").unwrap();
+    let (zone, _) = cat.zone_by_name("meadow").unwrap();
+    let (rat, _) = cat.monster_by_name("wolf").unwrap();
     let mut z = Zone::new(Arc::new(Content::new(cat)), zone, 1).unwrap();
     let me = PlayerId::new(1);
     let mut out = TickOutput::default();
@@ -621,8 +619,8 @@ fn an_attack_from_safe_ground_walks_out_first() {
             out,
         );
     };
-    // Inside the walls, on the avenue just north of the south gate.
-    tick(&mut z, &[enter(1, "alice", TilePos::new(31, -31))], &mut out);
+    // Inside the plaza, which is safe ground.
+    tick(&mut z, &[enter(1, "alice", TilePos::new(20, 15))], &mut out);
     let target = *z.monster_ids(rat).first().unwrap();
     tick(&mut z, &[Command::Attack { player: me, target }], &mut out);
     assert!(out.refused.is_empty(), "{:?}", out.refused);

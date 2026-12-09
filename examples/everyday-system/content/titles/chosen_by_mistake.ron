@@ -1,0 +1,2 @@
+// Reached level 3. The window is not sure it chose right, and neither are you.
+(trigger: Level(3), bonuses: [MaxVigor(5)])

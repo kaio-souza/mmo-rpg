@@ -5,7 +5,7 @@
 | **Kit** | This project: server, client, editor and tools for making MMOs as data |
 | **Game folder** | A folder with `content/` and `assets/`; tools run from it ([concepts](concepts.md#game-folder)) |
 | **Template** | `templates/new-game/`, the small playable game users copy to start |
-| **Example** | Riftara, `examples/riftara/`: a full game made with the kit, also the tests' data |
+| **Example** | Everyday System, `examples/everyday-system/`: an example game made with the kit, also the tests' data |
 | **Content** | The rules as RON files in `content/` ([content](content/README.md)) |
 | **Asset** | An image, font, theme, sound or interface text in `assets/` ([assets](assets.md)) |
 | **Id** | A content name in `[a-z0-9_]`, the file name; stable forever |

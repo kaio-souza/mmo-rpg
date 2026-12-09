@@ -1159,7 +1159,7 @@ mod tests {
     /// The client shows `error.<code>`: every code needs its text.
     #[test]
     fn every_error_code_has_a_text() {
-        let content = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+        let content = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
         // Only the source key matters here; `validate content/` is what
         // guards the ten locales.
         let mut raw = defs::load(&content).unwrap();

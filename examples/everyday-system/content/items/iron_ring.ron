@@ -1,0 +1,1 @@
+(kind: Offhand, weight: 50, rarity: Rare, value: 700, durability: 0, equip: Some(Offhand()), resist: [("earth", 100)], icon: "iron_ore")

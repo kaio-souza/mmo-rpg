@@ -56,7 +56,7 @@ mod tests {
 
     #[test]
     fn the_real_content_has_all_its_art() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system");
         let names = AssetNames::read(&root.join("assets"));
         assert!(names.sprites.contains("wolf") && names.icons.contains("generic_item"));
         // Translations still to be written are not this test's business

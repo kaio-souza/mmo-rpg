@@ -1,0 +1,17 @@
+// The Cat Lord: a grey cat in a dark cape who keeps the ruins. Hits hard and walks away from earth.
+(
+    level: 6, hp: 180, attributes: (str: 11, vit: 9, agi: 10, dex: 9),
+    damage: (5, 9), defense: 3, attack_ticks: 30,
+    aggro_radius: 4, leash: 14, respawn_ticks: 900, xp: 350, sprite: "cat_lord", icon: "",
+    coins: (30, 60),
+    loot: [
+        (item: "vigor_elixir", chance: 800),
+        (item: "health_potion", chance: 800),
+        (item: "wolf_pelt", chance: 1000, qty: (1, 2)),
+        (item: "grandpas_diary", chance: 1000),
+    ],
+    resist: [("earth", 300)],
+    phases: [
+        (below_hp_permille: 500, damage_permille: 1300, attack_ticks: Some(22)),
+    ],
+)

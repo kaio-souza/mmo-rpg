@@ -1,0 +1,2 @@
+// Three slimes from the big lake.
+(rank: F, repeatable: false, objectives: [Kill(monster: "lake_slime", qty: 3)], rewards: [Coins(200)])

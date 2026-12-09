@@ -1,0 +1,1 @@
+(kind: Offhand, weight: 900, value: 260, durability: 60, equip: Some(Offhand()), light: Some((radius: 4, color: (255, 220, 120))), burn: 1, icon: "torch")

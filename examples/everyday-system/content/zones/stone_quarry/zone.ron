@@ -1,0 +1,12 @@
+// The stone quarry: iron under the rock, and an anvil by the road.
+(
+    origin: (x: 80, y: 60),
+    view_radius: 20,
+    spawn: (x: 120, y: 90),
+    spawn_radius: 2,
+    regions: [
+        (kind: Workshop, min: (x: 130, y: 86), max: (x: 133, y: 88)),
+        (kind: Safe, min: (x: 118, y: 88), max: (x: 122, y: 92)),
+    ],
+    portals: [],
+)

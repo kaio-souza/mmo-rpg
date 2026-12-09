@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "storm_wolf", at: 10), bonuses: [Resist("water", 100)])

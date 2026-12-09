@@ -443,12 +443,17 @@ mod tests {
     #[test]
     #[allow(clippy::disallowed_methods)]
     fn the_shipped_file_is_valid_and_in_the_fixed_layout() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/assets");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets");
         let (config, files) = crate::read_sounds(&root).unwrap();
         assert_eq!(config.check(), Vec::<String>::new());
         assert_eq!(config.missing_files(&files), Vec::<String>::new());
-        let text = std::fs::read_to_string(root.join("sounds/sounds.ron")).unwrap();
-        assert_eq!(config.to_ron(), text);
+        // The example ships no sound yet: then the default config is what
+        // the editor writes. When a file is there, it is in that layout.
+        if let Ok(text) = std::fs::read_to_string(root.join("sounds/sounds.ron")) {
+            assert_eq!(config.to_ron(), text);
+        } else {
+            assert_eq!(config, crate::SoundConfig::default());
+        }
     }
 
     #[test]

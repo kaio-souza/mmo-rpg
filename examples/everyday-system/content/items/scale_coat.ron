@@ -1,0 +1,1 @@
+(kind: Armor, weight: 7000, rarity: Epic, value: 3200, durability: 200, equip: Some(Armor(defense: 14)), resist: [("fire", 150)])

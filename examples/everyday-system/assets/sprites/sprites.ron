@@ -8,6 +8,24 @@
         "tiles": (anchor: (32, 16)),
         "walls": (anchor: (32, 56)),
     },
-    sprites: {},
+    sprites: {
+        // Resource nodes: one still picture each, anchored at the foot of
+        // the picture so it stands on its tile.
+        "herb_patch": (anchor: (32, 39), frames: 1, directions: 1, play: Always),
+        "iron_vein": (anchor: (32, 44), frames: 1, directions: 1, play: Always),
+        "silver_vein": (anchor: (32, 44), frames: 1, directions: 1, play: Always),
+        // Still pictures: one frame, one direction.
+        "slime": (anchor: (32, 50), frames: 1, directions: 1, play: Always),
+        "cat_lord": (anchor: (32, 56), frames: 1, directions: 1, play: Always),
+        "tree": (anchor: (32, 58), frames: 1, directions: 1, play: Always),
+        "boulder": (anchor: (24, 40), frames: 1, directions: 1, play: Always),
+        "grandpa_gerald": (anchor: (32, 56), frames: 1, directions: 1, play: Always),
+        "slime_orange": (anchor: (32, 50), frames: 1, directions: 1, play: Always),
+        "slime_violet": (anchor: (32, 50), frames: 1, directions: 1, play: Always),
+        "slime_teal": (anchor: (32, 50), frames: 1, directions: 1, play: Always),
+        "cat_lord_orange": (anchor: (32, 56), frames: 1, directions: 1, play: Always),
+        "cat_lord_violet": (anchor: (32, 56), frames: 1, directions: 1, play: Always),
+        "cat_lord_teal": (anchor: (32, 56), frames: 1, directions: 1, play: Always),
+    },
     lights: {},
 )

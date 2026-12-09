@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "rust_slime", at: 10), bonuses: [Resist("earth", 100)])

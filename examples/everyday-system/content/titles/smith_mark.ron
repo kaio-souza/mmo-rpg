@@ -1,0 +1,1 @@
+(trigger: Proficiency("smithing", 30), bonuses: [Percent(Xp, 5)])

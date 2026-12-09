@@ -1,0 +1,13 @@
+// Thick and slow. Its mud sticks to the boots.
+(
+    level: 4, hp: 30, attributes: (str: 6, vit: 5, agi: 4, dex: 3),
+    damage: (2, 4), defense: 1, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 58, sprite: "slime", icon: "",
+    coins: (4,12),
+    loot: [
+        (item: "slime_jelly", chance: 900),
+        (item: "wolf_pelt", chance: 300),
+        (item: "health_potion", chance: 80),
+    ],
+    resist: [("earth", 300)],
+)

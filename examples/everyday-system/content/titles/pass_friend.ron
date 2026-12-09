@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "frost_wolf", at: 20), bonuses: [Resist("frost", 100)])

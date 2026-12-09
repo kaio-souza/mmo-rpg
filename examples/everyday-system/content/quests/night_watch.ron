@@ -1,0 +1,2 @@
+// Three night wolves after dark.
+(rank: F, repeatable: false, objectives: [Kill(monster: "night_wolf", qty: 3)], rewards: [Coins(300)])

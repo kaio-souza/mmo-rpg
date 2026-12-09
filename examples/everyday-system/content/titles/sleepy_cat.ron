@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "cat_guard", at: 40), bonuses: [MaxHp(15)])

@@ -1,0 +1,15 @@
+// Arrives with a wind in its ears.
+(
+    level: 10, hp: 118, attributes: (str: 9, vit: 8, agi: 6, dex: 5),
+    damage: (7, 11), defense: 3, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 128, sprite: "frost_wolf_violet", icon: "",
+    coins: (10,30),
+    loot: [
+        (item: "silver_blade", chance: 80),
+        (item: "steel_shield", chance: 120),
+        (item: "wolf_fang", chance: 250),
+        (item: "health_potion", chance: 100),
+    ],
+    damage_type: "frost",
+    resist: [("frost", 700), ("fire", -700)],
+)

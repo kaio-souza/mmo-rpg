@@ -1,0 +1,11 @@
+// As habilidades do jogo: um nome cada.
+{
+    "proficiency.sword.name": (text: "Espada", note: "Proficiency name.", max_chars: 30),
+    "proficiency.spear.name": (text: "Lança", note: "Proficiency name.", max_chars: 30),
+    "proficiency.bow.name": (text: "Arco", note: "Proficiency name.", max_chars: 30),
+    "proficiency.staff.name": (text: "Cajado", note: "Proficiency name.", max_chars: 30),
+    "proficiency.taming.name": (text: "Domesticação", note: "Proficiency name.", max_chars: 30),
+    "proficiency.herbalism.name": (text: "Herborismo", note: "Proficiency name.", max_chars: 30),
+    "proficiency.smithing.name": (text: "Forjaria", note: "Proficiency name.", max_chars: 30),
+    "proficiency.mining.name": (text: "Mineração", note: "Proficiency name.", max_chars: 30),
+}

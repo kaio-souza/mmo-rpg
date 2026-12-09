@@ -1,0 +1,7 @@
+(
+    tier: 2, level: 15,
+    parent: Some("blacksmith"),
+    requires: [Proficiency("smithing", 30)],
+    auto_points: (str: 2, vit: 2),
+    growth: [("smithing", 1100)],
+)

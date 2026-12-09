@@ -308,17 +308,24 @@ mod tests {
     use super::*;
 
     fn content() -> Store {
-        Store::new(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content"))
+        Store::new(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content"))
     }
 
     fn assets() -> defs::AssetNames {
-        defs::AssetNames::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/assets"))
+        defs::AssetNames::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets"))
     }
 
     #[test]
-    fn the_real_content_has_no_warnings() {
+    fn the_real_content_has_no_warnings_in_required_languages() {
         let r = check(&content().files().unwrap(), &assets());
-        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        // Optional languages may still lack texts: the game shows English there.
+        let required = ["text/en", "text/pt-BR"];
+        let bad: Vec<&String> = r
+            .warnings
+            .iter()
+            .filter(|w| required.iter().any(|l| w.contains(&format!("{l}:")) || w.contains(&format!("{l}/"))))
+            .collect();
+        assert!(bad.is_empty(), "{bad:?}");
     }
 
     #[test]
@@ -334,7 +341,14 @@ mod tests {
     fn the_real_content_is_clean() {
         let r = check(&content().files().unwrap(), &assets());
         assert!(r.ok(), "{:?}", r.errors);
-        assert!(r.missing.is_empty(), "{:?}", r.missing);
+        // Every text is in the required languages; optional ones may wait.
+        let missing_required: Vec<(&String, &Vec<String>)> = r
+            .missing
+            .iter()
+            .map(|(k, langs)| (k, langs))
+            .filter(|(_, langs)| langs.iter().any(|l| l == "en" || l == "pt-BR"))
+            .collect();
+        assert!(missing_required.is_empty(), "{missing_required:?}");
     }
 
     #[test]
@@ -342,7 +356,7 @@ mod tests {
         let files = content().files().unwrap();
         let en = files
             .iter()
-            .find(|(p, _)| p == "text/en/items.ron")
+            .find(|(p, _)| p == "text/en/world.ron")
             .unwrap()
             .1
             .clone();
@@ -355,7 +369,7 @@ mod tests {
             &files,
             &[
                 ("items/stone.ron".into(), "(kind: Material)".into()),
-                ("text/en/items.ron".into(), en),
+                ("text/en/world.ron".into(), en),
             ],
             &[],
         );

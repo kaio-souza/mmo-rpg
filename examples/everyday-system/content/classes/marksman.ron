@@ -1,0 +1,7 @@
+(
+    tier: 2, level: 15,
+    parent: Some("crossbowman"),
+    requires: [Proficiency("crossbow", 30)],
+    auto_points: (agi: 2, dex: 2),
+    growth: [("crossbow", 1100)],
+)

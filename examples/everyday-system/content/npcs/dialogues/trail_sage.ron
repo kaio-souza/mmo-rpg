@@ -1,0 +1,9 @@
+(
+    start: "greeting",
+    nodes: {
+        "greeting": (
+            text: "npc.trail_sage.greeting",
+            options: [(text: "npc.trail_sage.option.bye")],
+        ),
+    },
+)

@@ -1,0 +1,2 @@
+// Four river wolves on the bank. They are wet and rude.
+(rank: F, repeatable: false, objectives: [Kill(monster: "river_wolf", qty: 4)], rewards: [Coins(180)])

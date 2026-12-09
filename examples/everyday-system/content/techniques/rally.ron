@@ -1,0 +1,1 @@
+(proficiency: "taming", unlock_at: 15, cooldown_ticks: 600, mp: 12, buff: Some((stat: Defense, permille: 250, flat: 3, duration_ticks: 600)), growth_permille: 60)

@@ -4,6 +4,7 @@
     damage: (2, 4), defense: 1, attack_ticks: 30,
     aggro_radius: 4, leash: 14, respawn_ticks: 400, xp: 40, sprite: "wolf", icon: "wolf",
     coins: (2, 8),
+    tame: Some((requires: [Class("tamer")], below_hp_permille: 330, chance_permille: 400)),
     loot: [
         (item: "wolf_pelt", chance: 600),
         (item: "health_potion", chance: 150),

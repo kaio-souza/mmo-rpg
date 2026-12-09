@@ -1,0 +1,2 @@
+// Town guard: talks, and nothing more.
+(sprite: "merchant", dialogue: "guard")

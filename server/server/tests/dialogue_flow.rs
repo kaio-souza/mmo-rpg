@@ -69,7 +69,7 @@ async fn npc_dialogue_in_the_players_locale() {
         .local_addr()
         .unwrap()
         .port();
-    let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/content");
+    let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let _server = Server(
         Command::new(env!("CARGO_BIN_EXE_server"))
             .args(["--dev", "--address", &format!("127.0.0.1:{port}")])

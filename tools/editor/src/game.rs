@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn the_real_name_is_read_in_every_language() {
-        let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/assets");
+        let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets");
         let v = read(&assets);
         assert_eq!(v["locales"][0], "en");
         assert!(v["names"]["en"].as_str().is_some_and(|n| !n.is_empty()));

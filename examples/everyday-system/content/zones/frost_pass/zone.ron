@@ -1,0 +1,11 @@
+// The frost pass: stone road between frozen lakes.
+(
+    origin: (x: 80, y: 120),
+    view_radius: 20,
+    spawn: (x: 110, y: 156),
+    spawn_radius: 2,
+    regions: [
+        (kind: Safe, min: (x: 106, y: 152), max: (x: 114, y: 160)),
+    ],
+    portals: [],
+)

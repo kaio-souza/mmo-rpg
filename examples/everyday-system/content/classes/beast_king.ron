@@ -1,0 +1,7 @@
+(
+    tier: 4, level: 35,
+    parent: Some("beastlord"),
+    requires: [Proficiency("taming", 90)],
+    auto_points: (spi: 4, vit: 3),
+    growth: [("taming", 1100)],
+)

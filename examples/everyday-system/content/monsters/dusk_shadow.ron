@@ -1,0 +1,14 @@
+// It comes out exactly when the window blinks.
+(
+    level: 10, hp: 110, attributes: (str: 9, vit: 8, agi: 6, dex: 5),
+    damage: (6, 11), defense: 3, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 128, sprite: "shadow_wolf_violet", icon: "",
+    coins: (10,30),
+    loot: [
+        (item: "dark_robe", chance: 100),
+        (item: "greater_vigor_elixir", chance: 150),
+        (item: "wolf_fang", chance: 250),
+        (item: "health_potion", chance: 100),
+    ],
+    damage_type: "fire",
+)

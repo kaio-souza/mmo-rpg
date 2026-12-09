@@ -54,8 +54,7 @@ Start here, then read only the page you need.
 ```text
 server/  client/  shared/  tools/   the kit (Rust crates)
 templates/new-game/                  the game you copy to start
-examples/riftara/                    a complete example game (not part of the kit)
-examples/everyday-system/            a small example in the style of The Gamer
+examples/everyday-system/            an example game in the style of The Gamer (not part of the kit)
 docs/                                this documentation
 ops/                                 systemd units and scripts for a public server
 arch.ron                             allowed crate dependencies, checked by `validate arch`

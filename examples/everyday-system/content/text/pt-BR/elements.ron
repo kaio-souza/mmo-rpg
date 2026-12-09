@@ -1,0 +1,11 @@
+// Os elementos do jogo (tipos de dano) e os status que deixam.
+{
+    "damage_type.fire.name": (text: "Fogo", note: "Damage type name.", max_chars: 30),
+    "damage_type.frost.name": (text: "Gelo", note: "Damage type name.", max_chars: 30),
+    "damage_type.earth.name": (text: "Terra", note: "Damage type name.", max_chars: 30),
+    "damage_type.water.name": (text: "Água", note: "Damage type name.", max_chars: 30),
+    "status.burning.name": (text: "Queimando", note: "Status name.", max_chars: 30),
+    "status.burning.desc": (text: "Perde vida a cada segundo.", note: "Status description.", max_chars: 120),
+    "status.chilled.name": (text: "Congelado", note: "Status name.", max_chars: 30),
+    "status.chilled.desc": (text: "Anda e ataca mais devagar.", note: "Status description.", max_chars: 120),
+}

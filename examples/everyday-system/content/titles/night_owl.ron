@@ -1,0 +1,1 @@
+(trigger: Counter(family: "kills", key: "night_wolf", at: 5), bonuses: [Percent(Damage, 5)])

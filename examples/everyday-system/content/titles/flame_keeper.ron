@@ -1,0 +1,2 @@
+// Staff proficiency 25: a mystic who stopped reading the manual.
+(trigger: Proficiency("staff", 25), bonuses: [Percent(MaxMp, 10)])

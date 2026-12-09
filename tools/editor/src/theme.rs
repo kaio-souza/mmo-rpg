@@ -274,7 +274,7 @@ mod tests {
     use super::*;
 
     fn assets() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/riftara/assets")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets")
     }
 
     #[test]

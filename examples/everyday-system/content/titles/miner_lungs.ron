@@ -1,0 +1,1 @@
+(trigger: Proficiency("mining", 30), bonuses: [MaxVigor(8)])

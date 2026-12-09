@@ -1,6 +1,6 @@
 # Instructions for Claude
 
-Project: a **kit for building 2D isometric MMOs**, with an editor, in Rust, MIT licensed. A game is a folder with `content/` and `assets/`; a new game starts by copying `templates/new-game/`. **Riftara** (`examples/riftara/`) is only an example game and the tests' data: nothing of it belongs in the kit.
+Project: a **kit for building 2D isometric MMOs**, with an editor, in Rust, MIT licensed. A game is a folder with `content/` and `assets/`; a new game starts by copying `templates/new-game/`. **Everyday System** (`examples/everyday-system/`) is only an example game and the tests' data: nothing of it belongs in the kit.
 
 **Everything in the repository is in English**: code, identifiers, content ids, RON keys, database, logs, comments, commits and documentation. Replies to the user follow the user's language (Portuguese).
 
