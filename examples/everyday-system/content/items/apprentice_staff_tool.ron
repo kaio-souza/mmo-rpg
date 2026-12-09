@@ -1,0 +1,1 @@
+(kind: Weapon, weight: 1100, value: 350, durability: 70, damage_type: "frost", equip: Some(Weapon(damage: (2, 5), attack_ticks: 38, attribute: Int, range: 5, proficiency: "staff", vigor: 2)), icon: "tool_staff")

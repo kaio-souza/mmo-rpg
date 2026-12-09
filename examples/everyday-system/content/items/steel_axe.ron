@@ -1,0 +1,1 @@
+(kind: Weapon, weight: 2900, rarity: Rare, value: 1500, durability: 130, equip: Some(Weapon(damage: (7, 12), attack_ticks: 32, attribute: Str, proficiency: "sword", vigor: 4)), icon: "steel_axe")

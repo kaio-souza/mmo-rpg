@@ -20,6 +20,8 @@
         (item: "bronze_axe", qty: 1, restock_ticks: 3600),
         (item: "lantern", qty: 1, restock_ticks: 3600),
         (item: "honey_bread", qty: 5, restock_ticks: 1200),
+        (item: "hunting_bow_tool", qty: 1, restock_ticks: 3600),
+        (item: "apprentice_staff_tool", qty: 1, restock_ticks: 3600),
         (item: "torch", qty: 5, restock_ticks: 1200),
         (item: "health_potion", qty: 5, restock_ticks: 1200),
     ],

@@ -20,6 +20,7 @@
         "tree": (anchor: (32, 58), frames: 1, directions: 1, play: Always),
         "boulder": (anchor: (24, 40), frames: 1, directions: 1, play: Always),
         "grandpa_gerald": (anchor: (32, 56), frames: 1, directions: 1, play: Always),
+        "barrel": (anchor: (20, 36), frames: 1, directions: 1, play: Always),
         "slime_orange": (anchor: (32, 50), frames: 1, directions: 1, play: Always),
         "slime_violet": (anchor: (32, 50), frames: 1, directions: 1, play: Always),
         "slime_teal": (anchor: (32, 50), frames: 1, directions: 1, play: Always),

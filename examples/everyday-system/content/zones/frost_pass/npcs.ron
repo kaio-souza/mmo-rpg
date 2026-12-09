@@ -1,7 +1,7 @@
 // NPCs of frost pass.
 [
-    (npc: "watchman", pos: (x: 108, y: 146)),
-    (npc: "frost_hermit", pos: (x: 116, y: 145)),
-    (npc: "frost_scribe", pos: (x: 110, y: 153)),
-    (npc: "tundra_cook", pos: (x: 106, y: 158)),
+    (npc: "watchman", pos: (x: 149, y: 159)),
+    (npc: "frost_hermit", pos: (x: 109, y: 157)),
+    (npc: "frost_scribe", pos: (x: 156, y: 170)),
+    (npc: "tundra_cook", pos: (x: 119, y: 163)),
 ]

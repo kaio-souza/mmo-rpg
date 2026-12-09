@@ -1,5 +1,5 @@
 // NPCs of stone quarry.
 [
-    (npc: "miner", pos: (x: 136, y: 86)),
-    (npc: "smith", pos: (x: 130, y: 90)),
+    (npc: "miner", pos: (x: 140, y: 87)),
+    (npc: "smith", pos: (x: 106, y: 94)),
 ]

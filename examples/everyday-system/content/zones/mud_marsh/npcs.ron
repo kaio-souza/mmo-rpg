@@ -1,6 +1,6 @@
 // NPCs of mud marsh.
 [
-    (npc: "slime_sage", pos: (x: 20, y: 88)),
-    (npc: "fisher", pos: (x: 8, y: 88)),
-    (npc: "potter", pos: (x: 30, y: 86)),
+    (npc: "slime_sage", pos: (x: 19, y: 94)),
+    (npc: "fisher", pos: (x: 51, y: 94)),
+    (npc: "potter", pos: (x: 47, y: 90)),
 ]

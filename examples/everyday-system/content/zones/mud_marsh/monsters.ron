@@ -1,8 +1,11 @@
 // Monsters of mud marsh.
 [
-    (monster: "slime", pos: (x: 14, y: 70), count: 3, radius: 3),
-    (monster: "slime", pos: (x: 30, y: 66), count: 3, radius: 3),
-    (monster: "slime", pos: (x: 22, y: 84), count: 2, radius: 2),
-    (monster: "moss_slime", pos: (x: 10, y: 82), count: 2, radius: 2),
-    (monster: "rust_slime", pos: (x: 30, y: 110)),
+    (monster: "slime", pos: (x: 43, y: 87), count: 3, radius: 3),
+    (monster: "slime", pos: (x: 5, y: 95), count: 3, radius: 3),
+    (monster: "slime", pos: (x: 21, y: 85), count: 2, radius: 2),
+    (monster: "moss_slime", pos: (x: 9, y: 90), count: 2, radius: 2),
+    (monster: "rust_slime", pos: (x: 26, y: 91)),
+    (monster: "goblin", pos: (x: 54, y: 110)),
+    (monster: "goblin", pos: (x: 74, y: 72)),
+    (monster: "cave_goblin", pos: (x: 36, y: 102)),
 ]

@@ -1,8 +1,10 @@
 // Monsters of frost pass.
 [
-    (monster: "frost_wolf", pos: (x: 100, y: 138), count: 3, radius: 3),
-    (monster: "frost_wolf", pos: (x: 114, y: 144), count: 3, radius: 3),
-    (monster: "tundra_wolf", pos: (x: 106, y: 128), count: 2, radius: 2),
-    (monster: "ice_wolf", pos: (x: 90, y: 144), count: 2, radius: 2),
-    (monster: "pass_bear", pos: (x: 118, y: 134)),
+    (monster: "frost_wolf", pos: (x: 129, y: 173), count: 3, radius: 3),
+    (monster: "frost_wolf", pos: (x: 139, y: 163), count: 3, radius: 3),
+    (monster: "tundra_wolf", pos: (x: 111, y: 147), count: 2, radius: 2),
+    (monster: "ice_wolf", pos: (x: 114, y: 153), count: 2, radius: 2),
+    (monster: "pass_bear", pos: (x: 123, y: 147)),
+    (monster: "dire_wolf", pos: (x: 148, y: 174)),
+    (monster: "old_wolf", pos: (x: 119, y: 137)),
 ]

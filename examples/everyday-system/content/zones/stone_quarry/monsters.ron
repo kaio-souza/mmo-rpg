@@ -1,5 +1,6 @@
 // Monsters of stone quarry.
 [
-    (monster: "rust_slime", pos: (x: 94, y: 86)),
-    (monster: "bog_slime", pos: (x: 100, y: 70), count: 2, radius: 2),
+    (monster: "rust_slime", pos: (x: 155, y: 93)),
+    (monster: "bog_slime", pos: (x: 119, y: 88), count: 2, radius: 2),
+    (monster: "cave_goblin", pos: (x: 154, y: 113)),
 ]

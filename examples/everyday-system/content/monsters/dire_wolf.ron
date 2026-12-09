@@ -1,0 +1,13 @@
+// Bigger than the others, and it knows it.
+(
+    level: 9, hp: 120, attributes: (str: 8, vit: 7, agi: 6, dex: 5),
+    damage: (6, 11), defense: 3, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 118, sprite: "dire_wolf", icon: "",
+    coins: (9,27),
+    loot: [
+        (item: "dark_spear", chance: 40),
+        (item: "greater_health_potion", chance: 200),
+        (item: "leather", chance: 400),
+        (item: "health_potion", chance: 120),
+    ],
+)

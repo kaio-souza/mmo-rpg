@@ -1,0 +1,12 @@
+// A small green troublemaker with a club it did not draw.
+(
+    level: 2, hp: 30, attributes: (str: 5, vit: 4, agi: 3, dex: 2),
+    damage: (2, 5), defense: 1, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 34, sprite: "goblin", icon: "",
+    coins: (2,6),
+    loot: [
+        (item: "iron_ore", chance: 300),
+        (item: "leather", chance: 400),
+        (item: "health_potion", chance: 120),
+    ],
+)

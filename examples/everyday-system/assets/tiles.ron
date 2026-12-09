@@ -7,4 +7,9 @@
     4: (sprite: "water"),
     5: (sprite: "mud"),
     6: (sprite: "portal_floor"),
+    7: (sprite: "tree", wall: true),
+    8: (sprite: "boulder", wall: true),
+    9: (sprite: "barrel", wall: true),
+    10: (sprite: "stone_tall", wall: true),
+    11: (sprite: "timber_tall", wall: true),
 }

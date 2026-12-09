@@ -1,0 +1,13 @@
+// Mutters, points, and sometimes something points back.
+(
+    level: 6, hp: 50, attributes: (str: 7, vit: 6, agi: 5, dex: 4),
+    damage: (3, 6), defense: 2, attack_ticks: 30,
+    aggro_radius: 4, leash: 12, respawn_ticks: 400, xp: 82, sprite: "goblin_shaman", icon: "",
+    coins: (6,18),
+    loot: [
+        (item: "dark_spear", chance: 50),
+        (item: "mana_tonic", chance: 200),
+        (item: "leather", chance: 400),
+        (item: "health_potion", chance: 120),
+    ],
+)

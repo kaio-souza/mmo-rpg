@@ -1,8 +1,10 @@
 // Monsters of wolf trail.
 [
-    (monster: "wolf", pos: (x: 92, y: 11), count: 3, radius: 3),
-    (monster: "wolf", pos: (x: 106, y: 19), count: 3, radius: 3),
-    (monster: "alpha_wolf", pos: (x: 98, y: 4)),
-    (monster: "wind_wolf", pos: (x: 114, y: 26), count: 2, radius: 2),
-    (monster: "storm_wolf", pos: (x: 86, y: 20)),
+    (monster: "wolf", pos: (x: 124, y: 16), count: 3, radius: 3),
+    (monster: "wolf", pos: (x: 120, y: 24), count: 3, radius: 3),
+    (monster: "alpha_wolf", pos: (x: 112, y: 19)),
+    (monster: "wind_wolf", pos: (x: 109, y: 34), count: 2, radius: 2),
+    (monster: "storm_wolf", pos: (x: 105, y: 14)),
+    (monster: "old_wolf", pos: (x: 142, y: 24)),
+    (monster: "goblin", pos: (x: 105, y: 50)),
 ]
