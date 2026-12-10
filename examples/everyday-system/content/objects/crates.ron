@@ -1,0 +1,2 @@
+// crates: 1x1 tiles
+(sprite: "crates", w: 1, h: 1)

@@ -1,0 +1,2 @@
+// bench: 2x1 tiles
+(sprite: "bench", w: 2, h: 1)

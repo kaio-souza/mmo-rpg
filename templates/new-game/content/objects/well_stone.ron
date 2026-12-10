@@ -1,0 +1,2 @@
+// well_stone: 2x2 tiles
+(sprite: "well_stone", w: 2, h: 2)

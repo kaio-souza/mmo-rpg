@@ -1,0 +1,2 @@
+// flowerbed: 2x1 tiles
+(sprite: "flowerbed", w: 2, h: 1)

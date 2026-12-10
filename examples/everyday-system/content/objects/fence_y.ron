@@ -1,0 +1,2 @@
+// fence_y: 1x3 tiles
+(sprite: "fence_y", w: 1, h: 3)

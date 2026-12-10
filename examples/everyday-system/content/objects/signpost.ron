@@ -1,0 +1,2 @@
+// signpost: 1x1 tiles
+(sprite: "signpost", w: 1, h: 1)

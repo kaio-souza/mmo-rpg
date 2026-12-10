@@ -1,0 +1,2 @@
+// gate_stone_y: 1x3 tiles
+(sprite: "gate_stone_y", w: 1, h: 3, solid: ["x", ".", "x"], hides: true)

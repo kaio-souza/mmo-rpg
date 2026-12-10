@@ -1,0 +1,2 @@
+// stall_red: 2x1 tiles
+(sprite: "stall_red", w: 2, h: 1)

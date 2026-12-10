@@ -1,0 +1,6 @@
+// Objects of several tiles: a well on the plaza, a house on the road, a lamp.
+[
+    (object: "well_stone", pos: (x: 21, y: 18)),
+    (object: "house_stone_small", pos: (x: 22, y: 2)),
+    (object: "lamp_post", pos: (x: 18, y: 12)),
+]

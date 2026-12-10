@@ -15,5 +15,7 @@
         "iron_vein": (anchor: (32, 44), frames: 1, directions: 1, play: Always),
         "silver_vein": (anchor: (32, 44), frames: 1, directions: 1, play: Always),
     },
-    lights: {},
+    lights: {
+        "lamp_post": (radius: 5.0, color: (1.0, 0.82, 0.45), strength: 0.8),
+    },
 )

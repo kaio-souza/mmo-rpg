@@ -28,5 +28,8 @@
         "cat_lord_violet": (anchor: (32, 56), frames: 1, directions: 1, play: Always),
         "cat_lord_teal": (anchor: (32, 56), frames: 1, directions: 1, play: Always),
     },
-    lights: {},
+    // A lamp post shines at night (picture only).
+    lights: {
+        "lamp_post": (radius: 5.0, color: (1.0, 0.82, 0.45), strength: 0.8),
+    },
 )

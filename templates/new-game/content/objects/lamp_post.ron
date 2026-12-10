@@ -1,0 +1,2 @@
+// lamp_post: 1x1 tiles
+(sprite: "lamp_post", w: 1, h: 1)
