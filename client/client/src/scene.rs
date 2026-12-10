@@ -15,7 +15,7 @@
 //! one along the step being drawn, so the edge glides with the player
 //! instead of jumping a tile.
 
-use crate::graphics::{Graphics, Pose};
+use crate::graphics::{Graphics, Pose, TileLook};
 use base::TilePos;
 use client_render::{
     Camera, ItemDesign, Layer, PointLight, RenderConfig, Rgba, Shape, SightMask, Sprite, visible_tiles,
@@ -205,6 +205,150 @@ fn scatter(x: i32, y: i32) -> f64 {
     f64::from(h >> 24) / 64.0
 }
 
+/// A hash of the tile and a salt: the same on every client and every frame.
+fn tile_hash(x: i32, y: i32, salt: u32) -> u32 {
+    let mut h = (x as u32).wrapping_mul(0x9e37_79b9)
+        ^ (y as u32).wrapping_mul(0x85eb_ca6b)
+        ^ salt.wrapping_mul(0xc2b2_ae35);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2c1b_3c6d);
+    h ^ (h >> 13)
+}
+
+/// The sprite of a floor at a tile: its own or one of its variants.
+fn variant_of(look: &TileLook, x: i32, y: i32) -> &str {
+    if look.variants.is_empty() {
+        return &look.sprite;
+    }
+    let n = look.variants.len() + 1;
+    match tile_hash(x, y, 1) as usize % n {
+        0 => &look.sprite,
+        i => look.variants.get(i - 1).map_or(&look.sprite, String::as_str),
+    }
+}
+
+/// What lies under a standing tile: its `ground`, else the commonest flat
+/// floor among the four neighbours.
+fn ground_of<'a>(
+    state: &WorldState,
+    gfx: &'a Graphics,
+    look: Option<&'a TileLook>,
+    p: TilePos,
+) -> Option<&'a TileLook> {
+    if let Some(g) = look.and_then(|l| l.ground.as_deref())
+        && let Some(l) = gfx.tile_named(g)
+    {
+        return Some(l);
+    }
+    let mut seen: Vec<(u16, u8)> = Vec::new();
+    for (dx, dy) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
+        let Some(w) = state.tile(TilePos::new(p.x + dx, p.y + dy)) else {
+            continue;
+        };
+        let f = w & TILE_FLOOR;
+        let flat = gfx.tile(f).is_some_and(|l| !l.wall && !l.sprite.is_empty());
+        if !flat {
+            continue;
+        }
+        match seen.iter_mut().find(|(k, _)| *k == f) {
+            Some((_, n)) => *n += 1,
+            None => seen.push((f, 1)),
+        }
+    }
+    // The first neighbour wins a tie.
+    let best = seen.iter().fold(None::<(u16, u8)>, |b, &c| match b {
+        Some(x) if x.1 >= c.1 => Some(x),
+        _ => Some(c),
+    })?;
+    gfx.tile(best.0)
+}
+
+/// The column `k` of an object's sprite, drawn at the footprint cell that
+/// stands in front of it, so a player behind a house is hidden by it and a
+/// player at its door is not ([D106]).
+struct Footprint {
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+}
+
+impl Footprint {
+    /// The cell whose depth sorts a column centred `u` diagonals from the
+    /// footprint's origin diagonal: the nearest to the viewer on that line.
+    fn front_cell(&self, u: f32) -> (i32, i32) {
+        let mut best: Option<((i32, i32), f32)> = None;
+        for dy in 0..self.h {
+            for dx in 0..self.w {
+                let (tx, ty) = (self.x + dx, self.y + dy);
+                let d = ((tx - ty) as f32 - u).abs();
+                let better = match best {
+                    None => true,
+                    Some(((bx, by), bd)) => {
+                        if (d - bd).abs() < 0.5 && d <= 0.5 + 1e-3 && bd <= 0.5 + 1e-3 {
+                            tx + ty > bx + by
+                        } else {
+                            d < bd
+                        }
+                    }
+                };
+                if better {
+                    best = Some(((tx, ty), d));
+                }
+            }
+        }
+        best.map_or((self.x, self.y), |b| b.0)
+    }
+}
+
+/// Draws an object of several tiles as sprite columns, each sorted by the
+/// depth of the cell in front of it.
+fn push_object(
+    items: &mut Vec<ItemDesign>,
+    lights: &mut Vec<PointLight>,
+    (cfg, gfx, fog): (&RenderConfig, &Graphics, &Fog),
+    o: &protocol::ChunkObject,
+    secs: f64,
+) {
+    let (hw, hh) = (cfg.tile_w / 2.0, cfg.tile_h / 2.0);
+    let fp = Footprint {
+        x: o.x,
+        y: o.y,
+        w: i32::from(o.w),
+        h: i32::from(o.h),
+    };
+    // Footprint centre in tiles and on the world plane.
+    let (cx, cy) = (
+        o.x as f32 + (f32::from(o.w) - 1.0) / 2.0,
+        o.y as f32 + (f32::from(o.h) - 1.0) / 2.0,
+    );
+    let foot = ((cx - cy) * hw, (cx + cy) * hh);
+    let bottom = foot.1 + (f32::from(o.w) + f32::from(o.h)) * hh / 2.0;
+    let tint = fog.tint(TilePos::new(cx.round() as i32, cy.round() as i32));
+    let Some((fw, fh, cols)) = gfx.columns(&o.sprite, tint, Pose::still(secs), hw) else {
+        return;
+    };
+    for (k, mut s) in cols.into_iter().enumerate() {
+        let left = k as f32 * hw;
+        let mid = left + s.size.0 / 2.0 - fw / 2.0;
+        let (tx, ty) = fp.front_cell(cx - cy + mid / hw);
+        let cell = ((tx - ty) as f32 * hw, (tx + ty) as f32 * hh);
+        s.anchor = (s.size.0 / 2.0 - (foot.0 + mid - cell.0), fh - (bottom - cell.1));
+        items.push(ItemDesign {
+            shape: Shape::Sprite(s),
+            tile: (tx as f32, ty as f32),
+            layer: Layer::Object,
+        });
+    }
+    if let Some(l) = gfx.sprite_light(&o.sprite) {
+        lights.push(PointLight {
+            tile: (cx, cy),
+            radius: l.radius,
+            color: l.rgba(),
+        });
+    }
+}
+
 fn shade(c: Rgba, k: Rgba) -> Rgba {
     Rgba::new(c.r * k.r, c.g * k.g, c.b * k.b, c.a)
 }
@@ -251,8 +395,10 @@ pub fn build(
             };
             // Animated scenery (fire, water): each tile a little out of step.
             let pose = Pose::still(now_ms / 1000.0 + scatter(x, y));
-            let sprite =
-                look.and_then(|l| gfx.sprite_at(by_day.or(by_weather).unwrap_or(&l.sprite), tint, pose));
+            let sprite = look.and_then(|l| {
+                let name = by_day.or(by_weather).unwrap_or_else(|| variant_of(l, x, y));
+                gfx.sprite_at(name, tint, pose)
+            });
             if let Some(l) = shine {
                 lights.push(PointLight {
                     tile,
@@ -268,14 +414,38 @@ pub fn build(
             };
             // A standing tile still needs ground under it.
             if wall && sprite.is_some() {
+                let under = ground_of(state, gfx, look, TilePos::new(x, y))
+                    .and_then(|g| gfx.sprite_at(variant_of(g, x, y), Rgba::WHITE, Pose::still(0.0)));
                 items.push(ItemDesign {
-                    shape: Shape::Floor(FLOOR),
+                    shape: under.map_or(Shape::Floor(FLOOR), Shape::Sprite),
                     tile,
                     layer: Layer::Floor,
                 });
             }
             let layer = if wall { Layer::Object } else { Layer::Floor };
             items.push(ItemDesign { shape, tile, layer });
+            // Decoration over a flat floor: it never blocks and no rule sees it.
+            if let (Some(l), false, false) = (look, wall, blocks) {
+                for (i, d) in l.scatter.iter().enumerate() {
+                    let roll = tile_hash(x, y, 16 + i as u32) % 1000;
+                    if roll < u32::from(d.permille) {
+                        if let Some(s) = gfx.sprite_at(&d.sprite, Rgba::WHITE, Pose::still(0.0)) {
+                            items.push(ItemDesign {
+                                shape: Shape::Sprite(s),
+                                tile,
+                                layer: Layer::Floor,
+                            });
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    for o in state.objects() {
+        let reach = i32::from(o.w.max(o.h));
+        if o.x + reach >= lo.x - 8 && o.x <= hi.x + 8 && o.y + reach >= lo.y - 8 && o.y <= hi.y + 8 {
+            push_object(items, lights, (cfg, gfx, fog), o, now_ms / 1000.0);
         }
     }
     let me = state.my_id();
@@ -507,5 +677,62 @@ mod tests {
         assert_eq!(f.tint(TilePos::new(40, 40)), FOG);
         let edge = f.tint(TilePos::new(14, 10));
         assert!(FOG.r < edge.r && edge.r < 1.0);
+    }
+
+    #[test]
+    fn variants_are_stable_and_all_appear() {
+        let look = TileLook {
+            sprite: "a".into(),
+            variants: vec!["b".into(), "c".into()],
+            ..serde_json_free_look()
+        };
+        let again = variant_of(&look, 7, 9);
+        assert_eq!(variant_of(&look, 7, 9), again, "same tile, same sprite");
+        let mut seen = std::collections::BTreeSet::new();
+        for x in 0..20 {
+            for y in 0..20 {
+                seen.insert(variant_of(&look, x, y).to_string());
+            }
+        }
+        assert_eq!(seen.len(), 3);
+        let plain = TileLook {
+            variants: Vec::new(),
+            ..look
+        };
+        assert_eq!(variant_of(&plain, 3, 3), "a");
+    }
+
+    fn serde_json_free_look() -> TileLook {
+        TileLook {
+            sprite: String::new(),
+            wall: false,
+            light: None,
+            day_sprite: None,
+            rain_sprite: None,
+            snow_sprite: None,
+            variants: Vec::new(),
+            ground: None,
+            scatter: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_column_is_sorted_by_the_cell_in_front_of_it() {
+        // A 3x2 footprint at (10, 20): cells x 10..=12, y 20..=21.
+        let fp = Footprint {
+            x: 10,
+            y: 20,
+            w: 3,
+            h: 2,
+        };
+        // The diagonal of the front corner (12, 21) is x - y = -9.
+        assert_eq!(fp.front_cell(-9.0), (12, 21));
+        // The leftmost diagonal holds one cell: (10, 21).
+        assert_eq!(fp.front_cell(-11.0), (10, 21));
+        // Beyond the footprint the nearest diagonal is used.
+        assert_eq!(fp.front_cell(-40.0), (10, 21));
+        // Between two diagonals the nearer cell to the viewer wins.
+        let (x, y) = fp.front_cell(-9.5);
+        assert!(x + y >= 32, "{x},{y}");
     }
 }

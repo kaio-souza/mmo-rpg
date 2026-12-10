@@ -290,6 +290,17 @@ mod tests {
                 cy: -3,
                 tiles: ChunkTiles::try_from(vec![0x8001; CHUNK_TILES]).unwrap(),
             },
+            ServerMsg::ChunkObjects {
+                cx: -1,
+                cy: 2,
+                objects: vec![crate::ChunkObject {
+                    sprite: "house_small".into(),
+                    x: -3,
+                    y: 70,
+                    w: 3,
+                    h: 2,
+                }],
+            },
             ServerMsg::Snapshot {
                 entities: vec![entity(1, 5), entity(2, -5)],
             },

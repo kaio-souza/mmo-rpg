@@ -12,7 +12,7 @@ use crate::progress::{
     TitleTrigger, TitleTriggerFile,
 };
 use crate::quest::{self, Names, QuestDef};
-use crate::zone::{ZoneDef, parse_zone};
+use crate::zone::ZoneDef;
 use base::{
     ClassId, DialogueId, EmoteId, Fnv64, ItemId, LootTableId, MonsterId, NodeId, NpcId, ProficiencyId,
     QuestId, RecipeId, ShopId, TechniqueId, TextId, TitleId, ZoneId,
@@ -77,6 +77,8 @@ pub struct Catalog {
     /// `homes/` and `crops/`: player homes and what grows in them.
     pub(crate) homes: BTreeMap<String, String>,
     pub(crate) crops: BTreeMap<String, String>,
+    /// `objects/`: buildings, wells, stalls of several tiles.
+    pub(crate) objects: BTreeMap<String, String>,
     /// `counters.ron` and the three formula files.
     pub(crate) counters: Option<String>,
     pub(crate) progression_formulas: Option<String>,
@@ -97,6 +99,7 @@ pub(crate) struct RawZone {
     pub npcs: Option<String>,
     pub monsters: Option<String>,
     pub nodes: Option<String>,
+    pub objects: Option<String>,
 }
 
 /// Content that passed every check.
@@ -438,6 +441,24 @@ impl Catalog {
             }
         }
 
+        let mut object_defs: BTreeMap<String, crate::object::ObjectDef> = BTreeMap::new();
+        for (id, text) in &self.objects {
+            match crate::object::parse_object(text) {
+                Ok(def) => {
+                    for m in def.problems() {
+                        problems.push(ContentProblem::Zone {
+                            zone: format!("objects/{id}.ron"),
+                            message: m,
+                        });
+                    }
+                    object_defs.insert(id.clone(), def);
+                }
+                Err(e) => problems.push(ContentProblem::Zone {
+                    zone: format!("objects/{id}.ron"),
+                    message: e,
+                }),
+            }
+        }
         let mut zones = Vec::with_capacity(self.zones.len());
         for (name, raw) in &self.zones {
             let zone_problem = |message: String| ContentProblem::Zone {
@@ -446,13 +467,12 @@ impl Catalog {
             };
             match (&raw.zone, &raw.map) {
                 (Some(z), Some(m)) => {
-                    match parse_zone(
+                    match crate::zone::parse_zone_with(
                         name,
                         z,
                         m,
-                        raw.npcs.as_deref(),
-                        raw.monsters.as_deref(),
-                        raw.nodes.as_deref(),
+                        (raw.npcs.as_deref(), raw.monsters.as_deref(), raw.nodes.as_deref()),
+                        (raw.objects.as_deref(), &object_defs),
                     ) {
                         Ok(def) => zones.push(def),
                         Err(msgs) => problems.extend(msgs.into_iter().map(zone_problem)),
@@ -1279,6 +1299,12 @@ impl Catalog {
                     .iter()
                     .flat_map(|p| &p.options)
                     .map(|o| ("appearance/appearance.ron".to_owned(), &o.sprite)),
+            )
+            .chain(
+                zones
+                    .iter()
+                    .flat_map(|z| &z.objects)
+                    .map(|o| (format!("objects/{}.ron", o.object), &o.sprite)),
             );
         for (path, name) in used_sprites {
             if name.is_empty() {

@@ -8,9 +8,9 @@ use base::{
     WIDE_STEP_TICKS,
 };
 use protocol::{
-    AppearanceInfo, CHUNK_SIZE, ChatChannel, ChunkTiles, CombatEvent, Entity, EntityKind, EntityName,
-    ErrorCode, ItemInfo, ItemSlot, NamedInfo, ObjectiveView, QuestEntry, QuestMarker, QuestState, ServerMsg,
-    StatsInfo, TILE_BLOCKS, TechniqueInfo,
+    AppearanceInfo, CHUNK_SIZE, ChatChannel, ChunkObject, ChunkTiles, CombatEvent, Entity, EntityKind,
+    EntityName, ErrorCode, ItemInfo, ItemSlot, NamedInfo, ObjectiveView, QuestEntry, QuestMarker, QuestState,
+    ServerMsg, StatsInfo, TILE_BLOCKS, TechniqueInfo,
 };
 use std::collections::BTreeMap;
 
@@ -165,6 +165,8 @@ pub struct WorldState {
     view_radius: u16,
     entities: BTreeMap<EntityId, VisibleEntity>,
     chunks: BTreeMap<(i32, i32), ChunkTiles>,
+    /// Objects of several tiles that touch each chunk.
+    chunk_objects: BTreeMap<(i32, i32), Vec<ChunkObject>>,
     last_error: Option<(ErrorCode, Vec<Arg>)>,
     pongs: Vec<u32>,
     /// Place in the entry queue and estimate in seconds, until `Welcome`.
@@ -403,6 +405,13 @@ impl WorldState {
             }
             ServerMsg::Chunk { cx, cy, tiles } => {
                 self.chunks.insert((cx, cy), tiles);
+                // Its objects follow in `ChunkObjects`.
+                self.chunk_objects.remove(&(cx, cy));
+            }
+            ServerMsg::ChunkObjects { cx, cy, objects } => {
+                if self.chunks.contains_key(&(cx, cy)) {
+                    self.chunk_objects.insert((cx, cy), objects);
+                }
             }
             ServerMsg::Snapshot { entities } => {
                 // Phase 10: after crossing the seam the next zone sends the
@@ -1031,6 +1040,18 @@ impl WorldState {
         self.entities.get(&id)
     }
 
+    /// Every object of several tiles near the player, each once (an object
+    /// that spans chunks arrives with each of them).
+    pub fn objects(&self) -> Vec<&ChunkObject> {
+        let mut seen: Vec<&ChunkObject> = Vec::new();
+        for o in self.chunk_objects.values().flatten() {
+            if !seen.contains(&o) {
+                seen.push(o);
+            }
+        }
+        seen
+    }
+
     /// Tile word (`floor | TILE_BLOCKS`) if its chunk arrived.
     pub fn tile(&self, p: TilePos) -> Option<u16> {
         let (cx, cy) = protocol::chunk_of(p);
@@ -1060,6 +1081,8 @@ impl WorldState {
     /// Drops chunks farther than `keep` chunks from `center`.
     pub fn forget_far_chunks(&mut self, center: TilePos, keep: i32) {
         self.chunks.retain(|c, _| protocol::chunk_kept(center, *c, keep));
+        self.chunk_objects
+            .retain(|c, _| protocol::chunk_kept(center, *c, keep));
     }
 
     pub fn chunk_count(&self) -> usize {

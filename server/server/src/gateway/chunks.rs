@@ -10,7 +10,8 @@ impl Gateway {
     pub(super) fn refresh_chunks(&mut self) {
         let content = crate::content::slot_get(&self.cfg.slot);
         let words = world_words(&content.catalog);
-        let fresh = encode_chunks(&words);
+        let objects = world_objects(&content.catalog);
+        let fresh = encode_chunks(&words, &objects);
         let changed: BTreeSet<(i32, i32)> = fresh
             .iter()
             .filter(|(k, v)| self.chunks.get(k).is_some_and(|old| old != *v))
@@ -21,6 +22,7 @@ impl Gateway {
         }
         self.chunks = fresh;
         self.chunk_words = words;
+        self.chunk_objects = objects;
         self.resend(&changed);
         info!(chunks = changed.len(), "zone map repainted");
     }
@@ -45,7 +47,7 @@ impl Gateway {
             if let Some(frame) = self
                 .chunk_words
                 .get(key)
-                .and_then(|w| encode_chunk(*key, w.clone()))
+                .and_then(|w| encode_chunk(*key, w.clone(), self.chunk_objects.get(key)))
             {
                 self.chunks.insert(*key, frame);
             }
@@ -140,18 +142,59 @@ pub(super) fn world_words(catalog: &defs::ValidatedCatalog) -> BTreeMap<(i32, i3
     words
 }
 
-/// The encoded `Chunk` frame of each chunk.
-pub(super) fn encode_chunks(words: &BTreeMap<(i32, i32), Vec<u16>>) -> BTreeMap<(i32, i32), Bytes> {
+/// The objects of several tiles that touch each chunk: an object that spans
+/// chunks is listed in each of them.
+pub(super) fn world_objects(
+    catalog: &defs::ValidatedCatalog,
+) -> BTreeMap<(i32, i32), Vec<protocol::ChunkObject>> {
+    let mut out: BTreeMap<(i32, i32), Vec<protocol::ChunkObject>> = BTreeMap::new();
+    for (_, def) in catalog.zones() {
+        for o in &def.objects {
+            let last = TilePos::new(o.pos.x + i32::from(o.w) - 1, o.pos.y + i32::from(o.h) - 1);
+            let ((x0, y0), (x1, y1)) = (protocol::chunk_of(o.pos), protocol::chunk_of(last));
+            for cy in y0..=y1 {
+                for cx in x0..=x1 {
+                    out.entry((cx, cy)).or_default().push(protocol::ChunkObject {
+                        sprite: o.sprite.clone(),
+                        x: o.pos.x,
+                        y: o.pos.y,
+                        w: o.w,
+                        h: o.h,
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The encoded `Chunk` frame of each chunk, followed by its objects.
+pub(super) fn encode_chunks(
+    words: &BTreeMap<(i32, i32), Vec<u16>>,
+    objects: &BTreeMap<(i32, i32), Vec<protocol::ChunkObject>>,
+) -> BTreeMap<(i32, i32), Bytes> {
     words
         .iter()
-        .filter_map(|(k, w)| Some((*k, encode_chunk(*k, w.clone())?)))
+        .filter_map(|(k, w)| Some((*k, encode_chunk(*k, w.clone(), objects.get(k))?)))
         .collect()
 }
 
-fn encode_chunk((cx, cy): (i32, i32), words: Vec<u16>) -> Option<Bytes> {
+fn encode_chunk(
+    (cx, cy): (i32, i32),
+    words: Vec<u16>,
+    objects: Option<&Vec<protocol::ChunkObject>>,
+) -> Option<Bytes> {
     let tiles = ChunkTiles::try_from(words).ok()?;
     let mut buf = Vec::new();
     protocol::encode(&ServerMsg::Chunk { cx, cy, tiles }, &mut buf).ok()?;
+    if let Some(objects) = objects {
+        let msg = ServerMsg::ChunkObjects {
+            cx,
+            cy,
+            objects: objects.clone(),
+        };
+        protocol::encode(&msg, &mut buf).ok()?;
+    }
     Some(Bytes::from(buf))
 }
 

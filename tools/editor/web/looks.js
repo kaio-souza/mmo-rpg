@@ -477,7 +477,7 @@ async function newFloor() {
   if (looksDirty() && !(await askLeave())) return;
   const used = Object.keys(L.tiles).map(Number);
   const n = Math.max(0, ...used) + 1;
-  const look = { sprite: "", wall: false, light: null, day_sprite: null, rain_sprite: null, snow_sprite: null };
+  const look = { sprite: "", wall: false, light: null, day_sprite: null, rain_sprite: null, snow_sprite: null, variants: [], ground: null, scatter: [] };
   const wall = el("input", { type: "checkbox" });
   const pick = artPicker("sprite", "", (v) => {
     look.sprite = v || "";
@@ -599,6 +599,30 @@ function drawLooks() {
     el("div", { class: "fld" }, el("label", {}, t("editor.looks.snow_sprite")),
       artPicker("sprite", look.snow_sprite || "", (v) => { look.snow_sprite = v || null; again(); }),
       el("span", { class: "hint" }, t("editor.looks.weather_hint")))));
+  // Scenery: variants, ground under a standing tile, scattered decoration.
+  look.variants = look.variants || [];
+  look.scatter = look.scatter || [];
+  const scenery = el("section", { class: "card" }, el("div", { class: "card-head" }, el("h3", {}, t("editor.looks.scenery"))));
+  const drawScenery = () => {
+    scenery.replaceChildren(el("div", { class: "card-head" }, el("h3", {}, t("editor.looks.scenery"))),
+      el("label", {}, t("editor.looks.variants")),
+      ...look.variants.map((v, i) => el("div", { class: "fld" },
+        artPicker("sprite", v, (nv) => { look.variants[i] = nv || ""; changed(); }),
+        el("button", { class: "ghost sm", onclick: () => { look.variants.splice(i, 1); changed(); drawScenery(); } }, "×"))),
+      el("button", { class: "ghost sm", onclick: () => { look.variants.push(""); drawScenery(); } }, t("editor.looks.add_variant")),
+      el("div", { class: "fld" }, el("label", {}, t("editor.looks.ground")),
+        artPicker("sprite", look.ground || "", (v) => { look.ground = v || null; changed(); })),
+      el("label", {}, t("editor.looks.scatter")),
+      ...look.scatter.map((d, i) => el("div", { class: "fld" },
+        artPicker("sprite", d.sprite, (nv) => { d.sprite = nv || ""; changed(); }),
+        el("input", { type: "number", min: 1, max: 1000, value: d.permille, title: t("editor.looks.permille"),
+          onchange: (e) => { d.permille = Number(e.target.value) || 1; changed(); } }),
+        el("button", { class: "ghost sm", onclick: () => { look.scatter.splice(i, 1); changed(); drawScenery(); } }, "×"))),
+      look.scatter.length < 4 ? el("button", { class: "ghost sm", onclick: () => { look.scatter.push({ sprite: "", permille: 50 }); drawScenery(); } }, t("editor.looks.add_scatter")) : null,
+      el("span", { class: "hint" }, t("editor.looks.scenery_hint")));
+  };
+  drawScenery();
+  page.append(scenery);
   page.append(el("section", { class: "card" }, el("div", { class: "card-head" }, el("h3", {}, t("editor.looks.preview"))), pv));
   // Switch pair (a brazier lit and put out): set once here for every map.
   const current = floorUses(L.sel).find((u) => u.sw)?.sw ?? null;

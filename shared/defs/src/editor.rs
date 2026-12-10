@@ -209,6 +209,16 @@ pub const KINDS: &[Kind] = &[
         texts: &[],
     },
     Kind {
+        name: "zone_objects",
+        path: "zones/{id}/objects.ron",
+        texts: &[],
+    },
+    Kind {
+        name: "object",
+        path: "objects/{id}.ron",
+        texts: &[],
+    },
+    Kind {
         name: "appearance",
         path: "appearance/appearance.ron",
         texts: &[],
@@ -320,6 +330,8 @@ macro_rules! by_kind {
             "zone_npcs" => Some($f::<Vec<NpcSpawnFile>>($($arg),*)),
             "zone_monsters" => Some($f::<Vec<MonsterSpawn>>($($arg),*)),
             "zone_nodes" => Some($f::<Vec<NodeSpawn>>($($arg),*)),
+            "zone_objects" => Some($f::<Vec<crate::object::ObjectSpawn>>($($arg),*)),
+            "object" => Some($f::<crate::object::ObjectDef>($($arg),*)),
             "loot_table" => Some($f::<LootTableFile>($($arg),*)),
             "shop" => Some($f::<ShopFile>($($arg),*)),
             "recipe" => Some($f::<RecipeFile>($($arg),*)),
@@ -361,7 +373,7 @@ pub fn to_json(kind: &str, text: &str) -> Result<serde_json::Value, String> {
 pub fn to_ron(kind: &str, value: serde_json::Value) -> Result<String, String> {
     // Lists of spawns and map legends stay one entry per line, as written by hand.
     let depth = match kind {
-        "zone_npcs" | "zone_monsters" | "zone_nodes" | "zone" => 1,
+        "zone_npcs" | "zone_monsters" | "zone_nodes" | "zone_objects" | "zone" => 1,
         "map" => 2,
         _ => usize::MAX,
     };
@@ -522,6 +534,7 @@ refs! {
     GoalRef => "goal",
     LoreRef => "lore",
     DamageTypeRef => "damage_type",
+    ObjectRef => "object",
 }
 
 #[cfg(test)]

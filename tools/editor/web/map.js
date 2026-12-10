@@ -41,7 +41,7 @@ const UNDO_MAX = 200;
 const PAD = 8;
 
 // Zone files that go with a map.
-const MAP_SIBLINGS = { zone: "zone.ron", npcs: "npcs.ron", monsters: "monsters.ron", nodes: "nodes.ron" };
+const MAP_SIBLINGS = { zone: "zone.ron", npcs: "npcs.ron", monsters: "monsters.ron", nodes: "nodes.ron", objects: "objects.ron" };
 
 // The tools, their key and a glyph. Labels and help are editor texts.
 const TOOLS = [
@@ -54,6 +54,7 @@ const TOOLS = [
   { id: "npc", key: "n", glyph: "☺" },
   { id: "monster", key: "m", glyph: "☠" },
   { id: "node", key: "o", glyph: "◆" },
+  { id: "object", key: "u", glyph: "⌂" },
   { id: "region", key: "a", glyph: "⬚" },
   { id: "spawn", key: "s", glyph: "★" },
 ];
@@ -85,11 +86,13 @@ async function mapReady() {
   if (!S.art) await loadArt();
   if (!L.manifest) L.manifest = await api("/api/sprite-manifest");
   S.extra.nodes ||= [];
+  S.extra.objects ||= [];
   const legend = Object.keys(S.value.legend || {});
   if (!legend.includes(M.ch)) M.ch = legend[0] ?? ".";
   M.npc ||= (S.content.ids.npc || [])[0] || "";
   M.monster ||= (S.content.ids.monster || [])[0] || "";
   M.node ||= (S.content.ids.gather_node || [])[0] || "";
+  M.object ||= (S.content.ids.object || [])[0] || "";
   M.undo = []; M.redo = []; M.sel = null; M.scroll = null; M.cam = null; M.focus = null;
   await Promise.all([
     ...Object.values(S.value.legend || {}).map((t) => tileColor(t.floor)),
@@ -167,6 +170,7 @@ async function mapNew(fromId, opts) {
       npcs: [], npcs_existed: true,
       monsters: [], monsters_existed: true,
       nodes: [], nodes_existed: false,
+      objects: [], objects_existed: false,
     };
   }
   await mapReady();
@@ -199,7 +203,7 @@ function shiftAll(dx, dy) {
     mv(z.spawn);
     for (const r of z.regions || []) { mv(r.min); mv(r.max); }
   }
-  for (const k of ["npcs", "monsters", "nodes"]) for (const s of S.extra[k] || []) mv(s.pos);
+  for (const k of ["npcs", "monsters", "nodes", "objects"]) for (const s of S.extra[k] || []) mv(s.pos);
 }
 
 // Files the map save writes besides the map itself.
@@ -207,7 +211,7 @@ function mapExtraFiles() {
   const dir = S.sel.replace(/map\.ron$/, "");
   const out = [];
   if (S.extra.zone) out.push({ path: dir + "zone.ron", json: clean(S.extra.zone) });
-  for (const k of ["npcs", "monsters", "nodes"]) {
+  for (const k of ["npcs", "monsters", "nodes", "objects"]) {
     if ((S.extra[k] || []).length || S.extra[k + "_existed"]) out.push({ path: dir + MAP_SIBLINGS[k], json: clean(S.extra[k] || []) });
   }
   return out;
@@ -401,12 +405,12 @@ function tileThumb(floor) {
 // ---------- undo ----------
 
 function snapMap() {
-  return JSON.stringify({ v: S.value, z: S.extra.zone, n: S.extra.npcs, m: S.extra.monsters, o: S.extra.nodes });
+  return JSON.stringify({ v: S.value, z: S.extra.zone, n: S.extra.npcs, m: S.extra.monsters, o: S.extra.nodes, b: S.extra.objects || [] });
 }
 
 function restoreMap(s) {
   const o = JSON.parse(s);
-  S.value = o.v; S.extra.zone = o.z; S.extra.npcs = o.n; S.extra.monsters = o.m; S.extra.nodes = o.o;
+  S.value = o.v; S.extra.zone = o.z; S.extra.npcs = o.n; S.extra.monsters = o.m; S.extra.nodes = o.o; S.extra.objects = o.b || [];
 }
 
 // Called before every change the user makes.
@@ -622,6 +626,7 @@ function toolOptions() {
       tip("editor.map.monster_hint"));
   }
   if (M.tool === "node") return sideCard(t("editor.map.node"), refPick("gather_node", M.node, (v) => { M.node = v; }), tip("editor.map.help.node"));
+  if (M.tool === "object") return sideCard(t("editor.map.object"), refPick("object", M.object, (v) => { M.object = v; }), tip("editor.map.help.object"));
   if (M.tool === "region") {
     return sideCard(t("editor.map.region"),
       el("div", { class: "seg full" }, REGION_KINDS.map((k) => el("button", { class: M.region === k ? "on" : "",
@@ -706,6 +711,7 @@ function objectLists() {
       onchange: (e) => { remember(); m.when = e.target.value || undefined; changed(); } },
     MOMENTS.map((k) => el("option", { value: k, selected: (m.when || "") === k }, k ? vlabel(k) : t("editor.map.always"))))))));
   box.append(sec(t("editor.map.list_nodes"), S.extra.nodes.length, S.extra.nodes.map((n, i) => row("nodes", i, refTitle("gather_node", n.node), at(n.pos)))));
+  box.append(sec(t("editor.map.list_objects"), S.extra.objects.length, S.extra.objects.map((o, i) => row("objects", i, refTitle("object", o.object), at(o.pos)))));
   return box;
 }
 
@@ -1157,7 +1163,8 @@ function onDown(e) {
   else if (tool === "monster" && M.monster) {
     S.extra.monsters.push({ monster: M.monster, pos, count: M.count, radius: M.radius });
     M.sel = { k: "monsters", i: S.extra.monsters.length - 1 }; done();
-  } else if (tool === "node" && M.node) { S.extra.nodes.push({ node: M.node, pos }); M.sel = { k: "nodes", i: S.extra.nodes.length - 1 }; done(); }
+  } else if (tool === "object" && M.object) { S.extra.objects.push({ object: M.object, pos }); M.sel = { k: "objects", i: S.extra.objects.length - 1 }; done(); }
+  else if (tool === "node" && M.node) { S.extra.nodes.push({ node: M.node, pos }); M.sel = { k: "nodes", i: S.extra.nodes.length - 1 }; done(); }
   else if (tool === "spawn" && S.extra.zone) { S.extra.zone.spawn = pos; done(); }
   else { M.undo.pop(); M.down = false; }
   paint();
@@ -1291,6 +1298,12 @@ function hit(c) {
     const i = S.extra[k].findIndex((s) => near(s.pos));
     if (i >= 0) return { k, i };
   }
+  // An object answers on any cell of its footprint.
+  const oi = (S.extra.objects || []).findIndex((o) => {
+    const b = objectBrief(o.object);
+    return p.x >= o.pos.x && p.x < o.pos.x + b.w && p.y >= o.pos.y && p.y < o.pos.y + b.h;
+  });
+  if (oi >= 0) return { k: "objects", i: oi };
   if (S.extra.zone && near(S.extra.zone.spawn)) return { k: "spawn", i: 0 };
   const regions = S.extra.zone?.regions || [];
   for (let i = regions.length - 1; i >= 0; i--) {
@@ -1387,6 +1400,12 @@ function tileAtGlobal(gx, gy) {
 }
 
 // A placed thing's sprite: the `sprite` of its content file.
+// Footprint and sprite of an object, from its file's plain fields.
+function objectBrief(id) {
+  const b = S.content.files.find((f) => f.kind === "object" && f.id === id)?.brief || {};
+  return { w: b.w || 1, h: b.h || 1, sprite: b.sprite || "" };
+}
+
 function spriteOf(kind, id) {
   return S.content.files.find((f) => f.kind === kind && f.id === id)?.brief?.sprite || "";
 }
@@ -1463,6 +1482,10 @@ function isoScene(canvas, cam, hover) {
   S.extra.nodes.forEach((n) => being("gather_node", n.node, n.pos, { color: "#4fd1c5" }));
   S.extra.monsters.forEach((m) => groupSpots(m).forEach((p, i) => being("monster", m.monster, p,
     { label: i ? null : `${titleOf("monster", m.monster) || m.monster} ×${m.count ?? 1}`, color: "#c03cc0", alpha: p.ghost ? 0.5 : 1 })));
+  (S.extra.objects || []).forEach((o) => {
+    const b = objectBrief(o.object);
+    tall.push({ d: o.pos.x + b.w - 1 + o.pos.y + b.h - 1 + 0.005, x: o.pos.x, y: o.pos.y, object: { ...b, id: o.object } });
+  });
   if (S.extra.zone?.spawn) tall.push({ d: S.extra.zone.spawn.x + S.extra.zone.spawn.y, x: S.extra.zone.spawn.x, y: S.extra.zone.spawn.y, spawn: true });
   tall.sort((a, b) => a.d - b.d);
   const labels = [];
@@ -1476,6 +1499,22 @@ function isoScene(canvas, cam, hover) {
         g.fillRect(sx - RP_TW * k * 0.6, sy - 40 * k, RP_TW * k * 1.2, 40 * k);
         g.globalAlpha = 1;
       }
+      continue;
+    }
+    if (it.object) {
+      const o = it.object, im = o.sprite ? rpImg(o.sprite) : null;
+      // The footprint, then the picture with its bottom edge on the front corner.
+      const [ox, oy] = scr(it.x + (o.w - 1) / 2, it.y + (o.h - 1) / 2);
+      const hw = RP_TW * k, hh = RP_TH * k, n = (o.w + o.h) / 2;
+      g.beginPath();
+      g.moveTo(ox, oy - n * hh); g.lineTo(ox + n * hw, oy);
+      g.lineTo(ox, oy + n * hh); g.lineTo(ox - n * hw, oy); g.closePath();
+      g.fillStyle = "rgba(255,200,80,.18)"; g.fill();
+      g.strokeStyle = "#ffc850"; g.stroke();
+      if (im && im.complete && im.naturalWidth) {
+        g.drawImage(im, ox - im.naturalWidth * k / 2, oy + n * hh - im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k);
+      }
+      labels.push({ sx: ox, sy: oy, text: o.id, color: "#ffc850" });
       continue;
     }
     if (it.spawn) {
@@ -1663,7 +1702,8 @@ function info(c) {
     parts.push(h.k === "spawn" ? t("editor.map.spawn")
       : h.k === "regions" ? vlabel(it.kind)
         : h.k === "npcs" ? refTitle("npc", it.npc)
-          : h.k === "nodes" ? refTitle("gather_node", it.node) : refTitle("monster", it.monster));
+          : h.k === "nodes" ? refTitle("gather_node", it.node)
+            : h.k === "objects" ? refTitle("object", it.object) : refTitle("monster", it.monster));
   }
   if (M.seam && inSeam(p)) parts.push(t("editor.map.in_seam"));
   box.textContent = parts.join(" · ");

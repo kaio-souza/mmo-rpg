@@ -289,6 +289,7 @@ const CATS = [
   { id: "status", kinds: ["status"] },
   { id: "home", kinds: ["home"] },
   { id: "crop", kinds: ["crop"] },
+  { id: "object", kinds: ["object"] },
   { id: "ranking", kinds: ["ranking"] },
   { id: "dungeon", kinds: ["dungeon"] },
   { id: "goal", kinds: ["goal"] },
@@ -304,7 +305,7 @@ const CATS = [
 
 // The files of a zone besides its map: the map page edits them together,
 // with the seam band and the passages in sight, so they are not listed.
-const ZONE_FILES = ["zone", "zone_npcs", "zone_monsters", "zone_nodes"];
+const ZONE_FILES = ["zone", "zone_npcs", "zone_monsters", "zone_nodes", "zone_objects"];
 
 function cats() {
   const known = new Set([...CATS.flatMap((c) => c.kinds), ...ZONE_FILES]);
@@ -1104,7 +1105,7 @@ async function usedBy(page, id, sel) {
 
 // A zone file opens its map, with the thing that names `id` selected.
 async function openUse(r, id) {
-  const list = { zone_npcs: "npcs", zone_monsters: "monsters", zone_nodes: "nodes" }[r.kind];
+  const list = { zone_npcs: "npcs", zone_monsters: "monsters", zone_nodes: "nodes", zone_objects: "objects" }[r.kind];
   if (!list) { await open(r.path); return; }
   await linkIndex();
   const hit = (S.links.all.find((f) => f.path === r.path)?.json || []).findIndex((x) => Object.values(x).includes(id));

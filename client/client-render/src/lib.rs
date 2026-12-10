@@ -313,7 +313,18 @@ impl Batch {
         let hh = cfg.tile_h / 2.0 * cam.zoom;
         let (x, y) = tile_to_screen(cfg, cam, item.tile.0, item.tile.1);
         let wall = cfg.wall_h * cam.zoom;
-        if x < -2.0 * hw || y < -2.0 * hh - wall || x > cam.screen.0 + 2.0 * hw || y > cam.screen.1 + 2.0 * hh
+        // A sprite is culled by its own rectangle: a tall building whose
+        // front tile is just below the screen still shows.
+        if let Shape::Sprite(s) | Shape::Glow(s) = item.shape {
+            let z = cam.zoom;
+            let (x0, y0) = (x - s.anchor.0 * z, y - s.anchor.1 * z);
+            if x0 > cam.screen.0 || y0 > cam.screen.1 || x0 + s.size.0 * z < 0.0 || y0 + s.size.1 * z < 0.0 {
+                return;
+            }
+        } else if x < -2.0 * hw
+            || y < -2.0 * hh - wall
+            || x > cam.screen.0 + 2.0 * hw
+            || y > cam.screen.1 + 2.0 * hh
         {
             return;
         }

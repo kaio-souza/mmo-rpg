@@ -13,6 +13,7 @@ assets/
 │   ├── sprites.ron            anchors and animation strips, per folder or per sprite
 │   ├── tiles/<name>.png       floors, 64×32
 │   ├── walls/<name>.png       walls and tall objects, 64×72
+│   ├── objects/<name>.png     buildings and props of several tiles, (w + h) × 32 px wide ([scenery](scenery.md))
 │   ├── creatures/<name>.png   player, NPCs, monsters (64×64 frames)
 │   └── equipment/<name>.png   layers drawn over the body: weapon, armour, off-hand
 ├── icons/<name>.png           items, techniques, classes, titles, monsters, emotes, interface (32×32)
@@ -39,6 +40,14 @@ A name is the file name without `.png`, in `[a-z0-9_]`, unique in its folder. Co
     1: (sprite: "grass", rain_sprite: Some("grass_wet"), snow_sprite: Some("grass_snow")),  // by weather
 }
 ```
+
+```ron
+    1: (sprite: "grass", variants: ["grass_b", "grass_c"],      // mixed by a hash of the tile
+        scatter: [(sprite: "flowers", permille: 30)]),          // decoration, never blocks
+    7: (sprite: "tree", wall: true, ground: Some("grass")),     // the floor under a standing tile
+```
+
+`variants`, `ground` (a floor's sprite name; without it the commonest flat floor among the four neighbours) and `scatter` (up to 4, chance per tile in thousandths) are picture only: chosen by the tile's position, never stored, never a rule ([scenery](scenery.md), [D107](decisions.md)).
 
 The zone map stores the number ([world](content/world.md#mapron)); this file is only the look.
 

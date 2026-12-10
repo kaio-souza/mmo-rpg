@@ -47,6 +47,26 @@ pub struct TileLook {
     /// Drawn instead of `sprite` while it snows (a white roof).
     #[serde(default)]
     pub snow_sprite: Option<String>,
+    /// Other sprites of the same floor, mixed with `sprite` by a hash of
+    /// the tile position ([D107]).
+    #[serde(default)]
+    pub variants: Vec<String>,
+    /// The floor drawn under a standing tile; without it, the commonest
+    /// flat floor around.
+    #[serde(default)]
+    pub ground: Option<String>,
+    /// Small decoration over a flat floor, never blocking.
+    #[serde(default)]
+    pub scatter: Vec<Scatter>,
+}
+
+/// A decoration a floor may carry: a sprite and its chance per tile.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scatter {
+    pub sprite: String,
+    /// Chance per tile in thousandths (1 to 1000).
+    pub permille: u16,
 }
 
 /// Mean ambient level under which fires burn (full day is 1).
@@ -482,6 +502,31 @@ impl Graphics {
         })
     }
 
+    /// A sprite cut into vertical columns `col_w` pixels wide, left to right,
+    /// for objects of several tiles: `(frame width, frame height, columns)`.
+    /// Each column's anchor is its bottom middle.
+    pub fn columns(&self, name: &str, tint: Rgba, pose: Pose, col_w: f32) -> Option<(f32, f32, Vec<Sprite>)> {
+        let whole = self.sprite_at(name, tint, pose)?;
+        let (fw, fh) = whole.size;
+        if fw < 1.0 || fh < 1.0 || col_w < 1.0 {
+            return None;
+        }
+        let n = (fw / col_w).ceil() as usize;
+        let cols = (0..n)
+            .map(|k| {
+                let (x0, x1) = (k as f32 * col_w, ((k + 1) as f32 * col_w).min(fw));
+                let u = |x: f32| whole.uv[0] + (whole.uv[2] - whole.uv[0]) * x / fw;
+                Sprite {
+                    uv: [u(x0), whole.uv[1], u(x1), whole.uv[3]],
+                    size: (x1 - x0, fh),
+                    anchor: ((x1 - x0) / 2.0, fh),
+                    tint,
+                }
+            })
+            .collect();
+        Some((fw, fh, cols))
+    }
+
     /// The first frame of a sprite for each facing (S, W, N, E), for the
     /// interface: the creation preview and the character list.
     pub fn sheet_sprite(&self, name: &str) -> Option<client_ui::SheetSprite> {
@@ -519,6 +564,11 @@ impl Graphics {
 
     pub fn tile(&self, floor: u16) -> Option<&TileLook> {
         self.tiles.get(&floor)
+    }
+
+    /// The look of the floor that draws this sprite, for `ground`.
+    pub fn tile_named(&self, sprite: &str) -> Option<&TileLook> {
+        self.tiles.values().find(|l| l.sprite == sprite)
     }
 
     /// Phase 10: the light of a sprite that shines.

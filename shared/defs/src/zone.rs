@@ -72,6 +72,9 @@ pub struct ZoneDef {
     /// Weather the zone may show, each with its chance per world hour
     /// (picture only: no rule reads it).
     pub weather: Vec<WeatherChance>,
+    /// Buildings and props of several tiles (`objects.ron`); their blocking
+    /// is already merged into `tiles`.
+    pub objects: Vec<crate::object::PlacedObject>,
 }
 
 /// A kind of weather (picture only). Appended over time.
@@ -365,6 +368,7 @@ pub(crate) struct MapFile {
 }
 
 /// Parses and checks one zone; every problem is returned as a message.
+#[cfg(test)]
 pub(crate) fn parse_zone(
     name: &str,
     zone: &str,
@@ -372,6 +376,17 @@ pub(crate) fn parse_zone(
     npcs: Option<&str>,
     monsters: Option<&str>,
     nodes: Option<&str>,
+) -> Result<ZoneDef, Vec<String>> {
+    parse_zone_with(name, zone, map, (npcs, monsters, nodes), (None, &BTreeMap::new()))
+}
+
+/// Parses and checks one zone with its objects; every problem is returned.
+pub(crate) fn parse_zone_with(
+    name: &str,
+    zone: &str,
+    map: &str,
+    (npcs, monsters, nodes): (Option<&str>, Option<&str>, Option<&str>),
+    (objects, object_defs): (Option<&str>, &BTreeMap<String, crate::object::ObjectDef>),
 ) -> Result<ZoneDef, Vec<String>> {
     let mut errors = Vec::new();
     if name.is_empty()
@@ -532,6 +547,67 @@ pub(crate) fn parse_zone(
     if zone.weather.iter().map(|w| u32::from(w.permille)).sum::<u32>() > 1000 {
         errors.push("zone.ron: weather chances add up to more than 1000".into());
     }
+    let mut placed = Vec::new();
+    if let Some(text) = objects {
+        match crate::object::parse_spawns(text) {
+            Ok(list) => {
+                let mut taken: Vec<(TilePos, usize)> = Vec::new();
+                let beings: Vec<TilePos> = spawns
+                    .iter()
+                    .map(|s| s.pos)
+                    .chain(monster_spawns.iter().map(|m| m.pos))
+                    .chain(node_spawns.iter().map(|n| n.pos))
+                    .chain(std::iter::once(zone.spawn))
+                    .collect();
+                for (i, o) in list.iter().enumerate() {
+                    let at = format!("objects.ron: entry {i}: `{}`", o.object);
+                    let Some(def) = object_defs.get(&o.object) else {
+                        errors.push(format!("{at}: no such object"));
+                        continue;
+                    };
+                    for dy in 0..def.h {
+                        for dx in 0..def.w {
+                            let p = TilePos::new(o.pos.x + i32::from(dx), o.pos.y + i32::from(dy));
+                            let Some(j) = local(p) else {
+                                errors.push(format!("{at}: outside the map at ({}, {})", p.x, p.y));
+                                continue;
+                            };
+                            if taken.iter().any(|(q, k)| *q == p && *k != i) {
+                                errors.push(format!("{at}: overlaps another object at ({}, {})", p.x, p.y));
+                            }
+                            taken.push((p, i));
+                            if !def.blocks(dx, dy) {
+                                continue;
+                            }
+                            if beings.contains(&p) {
+                                errors.push(format!(
+                                    "{at}: stands on a spawn or a being at ({}, {})",
+                                    p.x, p.y
+                                ));
+                            }
+                            if zone.portals.iter().any(|r| {
+                                (r.min.x..=r.max.x).contains(&p.x) && (r.min.y..=r.max.y).contains(&p.y)
+                            }) {
+                                errors.push(format!("{at}: covers a portal at ({}, {})", p.x, p.y));
+                            }
+                            if let Some(t) = tiles.get_mut(j) {
+                                t.blocks_movement = true;
+                                t.blocks_sight |= def.hides;
+                            }
+                        }
+                    }
+                    placed.push(crate::object::PlacedObject {
+                        object: o.object.clone(),
+                        sprite: def.sprite.clone(),
+                        pos: o.pos,
+                        w: def.w,
+                        h: def.h,
+                    });
+                }
+            }
+            Err(e) => errors.push(e),
+        }
+    }
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -552,6 +628,7 @@ pub(crate) fn parse_zone(
         portals: zone.portals,
         instance: zone.instance,
         weather: zone.weather,
+        objects: placed,
     })
 }
 
@@ -732,6 +809,44 @@ mod tests {
         assert_eq!(z.tiles.len(), 9);
         assert!(z.tiles[0].blocks_sight);
         assert!(!z.tiles[4].blocks_movement);
+    }
+
+    fn with_objects(objects: &str) -> Result<ZoneDef, Vec<String>> {
+        let zone = "(origin: (x: 0, y: 0), view_radius: 20, spawn: (x: 0, y: 0))";
+        let map = r#"(legend: { '.': (floor: 1) }, rows: ["......", "......", "......", "......"])"#;
+        let mut defs = BTreeMap::new();
+        defs.insert(
+            "house".to_owned(),
+            crate::object::ObjectDef {
+                sprite: "house".into(),
+                w: 3,
+                h: 2,
+                solid: vec!["xxx".into(), "x.x".into()],
+                hides: true,
+            },
+        );
+        parse_zone_with("z", zone, map, (None, None, None), (Some(objects), &defs))
+    }
+
+    #[test]
+    fn an_object_blocks_its_solid_cells_only() {
+        let z = with_objects(r#"[(object: "house", pos: (x: 2, y: 1))]"#).unwrap();
+        let at = |x: i32, y: i32| z.tile_at(TilePos::new(x, y)).unwrap();
+        assert!(at(2, 1).blocks_movement && at(2, 1).blocks_sight);
+        assert!(at(4, 2).blocks_movement);
+        assert!(!at(3, 2).blocks_movement, "the door stays open");
+        assert!(!at(1, 1).blocks_movement, "outside the footprint");
+        assert_eq!(z.objects.len(), 1);
+    }
+
+    #[test]
+    fn a_misplaced_object_is_refused() {
+        let msg = |t: &str| with_objects(t).unwrap_err().join(" | ");
+        assert!(msg(r#"[(object: "tower", pos: (x: 2, y: 1))]"#).contains("no such object"));
+        assert!(msg(r#"[(object: "house", pos: (x: 4, y: 1))]"#).contains("outside the map"));
+        assert!(msg(r#"[(object: "house", pos: (x: 0, y: 0))]"#).contains("spawn"));
+        let both = r#"[(object: "house", pos: (x: 1, y: 1)), (object: "house", pos: (x: 2, y: 2))]"#;
+        assert!(msg(both).contains("overlaps"));
     }
 
     #[test]

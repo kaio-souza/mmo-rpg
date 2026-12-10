@@ -45,6 +45,24 @@ A zone is a folder `content/zones/<zone>/`. Example to copy: [`templates/new-gam
 - `switch: Some(<floor>)` makes a tile players can toggle for everyone (a brazier lit and unlit).
 - The editor paints maps with brush, bucket, rectangle and line tools, with undo.
 
+## Objects
+
+A building, a well or a stall is one **object** of several tiles ([scenery](../scenery.md), [D106](../decisions.md)).
+
+```ron
+// content/objects/house_small.ron
+(sprite: "house_small", w: 3, h: 3, solid: ["xxx", "xxx", "x.x"], hides: true)
+// content/zones/meadow/objects.ron
+[(object: "house_small", pos: (x: 40, y: 12))]
+```
+
+- `w` and `h` are the footprint in tiles (1 to 8); `pos` is its top-left global tile.
+- `solid` has one string per row: `x` blocks walking, `.` is free (a door, a porch). Left out, every cell blocks. `hides: true` makes the blocking cells block sight too.
+- At load the blocking is merged into the zone's tiles: pathfinding, sight and the server need nothing else. The floor under the object stays what the map says.
+- Refused: an unknown object, a cell outside the map, two objects overlapping, a blocking cell on the zone's `spawn`, an NPC, a monster spawn, a node or a portal.
+- The sprite (`assets/sprites/objects/<name>.png`) is as wide as `(w + h)` half tiles and its bottom edge sits on the footprint's front corner; the client draws it in half-tile columns, each sorted by the cell in front of it, so a player walks behind a house and in front of its door. A light in `sprites.ron` (`lights`) makes a lamp post shine.
+- The editor has an **Objects** screen and a stamp tool on the map (key `U`).
+
 ## Spawns
 
 ```ron
@@ -56,7 +74,7 @@ A zone is a folder `content/zones/<zone>/`. Example to copy: [`templates/new-gam
 [ (node: "iron_vein", pos: (x: 46, y: 16)) ]
 ```
 
-Positions are global tiles. All three files are optional.
+Positions are global tiles. All three files, and `objects.ron`, are optional.
 
 ## Monsters
 

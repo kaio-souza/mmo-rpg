@@ -29,6 +29,7 @@ mod load;
 mod locales;
 mod lore;
 mod npc;
+mod object;
 pub mod premium;
 mod problem;
 mod progress;
@@ -73,6 +74,7 @@ pub use load::{ContentErrors, from_text, load, read_effects, read_files, read_so
 pub use locales::{LocaleDef, parse_locales};
 pub use lore::{LoreDef, MAX_LORE_PAGES, lore_page_key, lore_title_key};
 pub use npc::{DialogueDef, DialogueNode, DialogueOption, MAX_OPTIONS, NpcDef, NpcSpawn, name_key};
+pub use object::{MAX_OBJECT_SIDE, ObjectDef, ObjectSpawn, PlacedObject};
 pub use problem::{ProblemPart, TEMPLATES as PROBLEM_TEMPLATES, problem_parts};
 pub use progress::{
     Announce, Buff, BuffStat, COUNTER_FAMILIES, COUNTER_KEYS, ClassDef, ClassReq, ClassSpecial, LootDef,

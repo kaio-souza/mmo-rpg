@@ -582,6 +582,27 @@ pub enum ServerMsg {
     /// Protocol 41: the whole journal, in reading order; sent on entering
     /// and when it grows. The client reads it again without asking.
     Journal(Vec<LoreInfo>),
+    /// Protocol 44: the objects of several tiles that touch this chunk
+    /// (buildings, wells, stalls), sent right after its `Chunk`. An object
+    /// that spans two chunks comes with both; the client draws it once.
+    ChunkObjects {
+        cx: i32,
+        cy: i32,
+        objects: Vec<ChunkObject>,
+    },
+}
+
+/// An object of several tiles standing in the world ([scenery](../../../docs/scenery.md)).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChunkObject {
+    /// Sprite name (`a-z0-9_`).
+    pub sprite: String,
+    /// Top-left tile of the footprint, global coordinates.
+    pub x: i32,
+    pub y: i32,
+    /// Footprint in tiles.
+    pub w: u8,
+    pub h: u8,
 }
 
 /// A piece of lore as the client shows it: text ids of its pack.

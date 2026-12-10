@@ -48,6 +48,23 @@ pub struct TileLook {
     /// Drawn instead of `sprite` while it snows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snow_sprite: Option<String>,
+    /// Other sprites of the same floor, mixed by a hash of the position.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<String>,
+    /// The floor drawn under a standing tile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ground: Option<String>,
+    /// Small decoration over a flat floor, with its chance per tile.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scatter: Vec<Scatter>,
+}
+
+/// A decoration a floor may carry.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scatter {
+    pub sprite: String,
+    pub permille: u16,
 }
 
 /// How the images of a folder, or one sprite, are laid out (every field
@@ -130,6 +147,25 @@ pub fn check_tiles(tiles: &BTreeMap<u16, TileLook>) -> Vec<String> {
         }
         if let Some(l) = &t.light {
             check_light(&at, l, &mut errs);
+        }
+        for v in &t.variants {
+            if !name_ok(v) {
+                errs.push(format!("{at}: variant `{v}` is not a sprite name"));
+            }
+        }
+        if t.ground.as_deref().is_some_and(|g| !name_ok(g)) {
+            errs.push(format!("{at}: the ground is not a sprite name"));
+        }
+        if t.scatter.len() > 4 {
+            errs.push(format!("{at}: at most 4 decorations"));
+        }
+        for d in &t.scatter {
+            if !name_ok(&d.sprite) {
+                errs.push(format!("{at}: decoration `{}` is not a sprite name", d.sprite));
+            }
+            if !(1..=1000).contains(&d.permille) {
+                errs.push(format!("{at}: a decoration's chance goes from 1 to 1000"));
+            }
         }
     }
     errs
@@ -326,9 +362,15 @@ mod tests {
                 day_sprite: None,
                 rain_sprite: None,
                 snow_sprite: None,
+                variants: vec!["Bad One".into()],
+                ground: None,
+                scatter: vec![Scatter {
+                    sprite: "flowers".into(),
+                    permille: 0,
+                }],
             },
         );
-        assert_eq!(check_tiles(&tiles).len(), 4);
+        assert_eq!(check_tiles(&tiles).len(), 6);
         let mut m = Manifest::default();
         m.sprites.insert(
             "fire".into(),

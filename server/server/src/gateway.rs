@@ -26,7 +26,7 @@ mod session;
 mod social;
 mod unique;
 
-use chunks::{encode_chunks, world_words};
+use chunks::{encode_chunks, world_objects, world_words};
 pub use instance::InstanceSpawner;
 pub(crate) use instance::instance_rules;
 pub use maintenance::{BackupPlan, MAINTENANCE_ACTION};
@@ -290,6 +290,8 @@ pub struct Gateway {
     chunks: BTreeMap<(i32, i32), Bytes>,
     /// The words of those chunks, patched when a tile is switched.
     chunk_words: BTreeMap<(i32, i32), Vec<u16>>,
+    /// Objects of several tiles per chunk, sent after the chunk.
+    chunk_objects: BTreeMap<(i32, i32), Vec<protocol::ChunkObject>>,
     conns: BTreeMap<ConnectionId, Conn>,
     players: BTreeMap<PlayerId, ConnectionId>,
     /// Every player the zone has (or is about to have); the queue limit.
@@ -332,8 +334,10 @@ impl Gateway {
         repo: Arc<Repository>,
         passwords: PasswordPool,
     ) -> Gateway {
-        let chunk_words = world_words(&crate::content::slot_get(&cfg.slot).catalog);
-        let chunks = encode_chunks(&chunk_words);
+        let catalog = &crate::content::slot_get(&cfg.slot).catalog;
+        let chunk_words = world_words(catalog);
+        let chunk_objects = world_objects(catalog);
+        let chunks = encode_chunks(&chunk_words, &chunk_objects);
         let (done_tx, done_rx) = mpsc::unbounded_channel();
         let (saver, saver_task) = crate::saving::start(repo.clone(), done_tx.clone());
         let keys = Arc::new(cfg.content.keys.clone());
@@ -357,6 +361,7 @@ impl Gateway {
             done_rx,
             chunks,
             chunk_words,
+            chunk_objects,
             conns: BTreeMap::new(),
             players: BTreeMap::new(),
             in_game: BTreeMap::new(),

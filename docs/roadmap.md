@@ -92,6 +92,20 @@ Players together beyond one screen, all from windows ([social](social.md)).
 | S5 | ✅ **Done: guilds, first step** ([D78](decisions.md)). *Next: bank, permissions, tags, wars ([guilds](guilds.md))* | a guild has ranks and its own channel |
 | S6 | ✅ **Done: fame, bounties, mentoring, marriage** ([D79](decisions.md), [D80](decisions.md)). *Next: a shared vault for spouses* | a bounty is paid in PvP ground and a mentor is paid per level |
 
+### Scenery
+
+Towns that look like towns ([scenery](scenery.md), [D106](decisions.md), [D107](decisions.md)).
+
+| # | Step | Success looks like |
+|---|---|---|
+| V1 | Floor variants, ground under standing tiles, scattered decoration | grass is not one repeated square |
+| V2 | **Objects of several tiles** with footprint, editor stamp, protocol 44 | a house is one sprite, a well and a stall too |
+| V3 | Town art kit in `testes-arte/town-v1/`, approved before use | houses, wall, gate, well, stalls, lamps, fences |
+| V4 | The example's meadow rebuilt as a town | walls, square, shops at their doors, yards |
+| V5 | Blends between terrains | dirt meets grass with a soft edge |
+| V6 | Roofs that hide when entered | a player walks into a house |
+| V7 | Ambient life: lit windows at night, smoke, sounds | a town breathes |
+
 ### Ideas (not scheduled)
 
 Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a sound generator, one-click translation with review, wizards, balance and map helpers ([creator tools](creator-tools.md)). Each becomes a numbered item when picked.
@@ -102,3 +116,4 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 |---|---|
 | ⚠ Open: how new art and sounds reach running clients without a new client package (E6, [editor live](editor-live.md)) | E6 |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
+| ⚠ Open: whether home furniture moves to the objects layer, and objects a player can toggle (an open gate) ([scenery](scenery.md)) | V2 follow-up |
