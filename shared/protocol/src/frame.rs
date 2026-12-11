@@ -295,6 +295,8 @@ mod tests {
                 cy: 2,
                 objects: vec![crate::ChunkObject {
                     sprite: "house_small".into(),
+                    inside: "house_small_open".into(),
+                    night: String::new(),
                     x: -3,
                     y: 70,
                     w: 3,

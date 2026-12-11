@@ -37,6 +37,15 @@ pub struct ObjectDef {
     /// Blocking cells also block sight.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hides: bool,
+    /// Drawn instead while the local player stands on a free cell of the
+    /// footprint (a house with its roof and front wall cut away). Same size.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
+    pub inside: String,
+    /// Drawn instead at night (lit windows). Same size.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
+    pub night: String,
 }
 
 impl ObjectDef {
@@ -51,8 +60,14 @@ impl ObjectDef {
     /// Every problem of this definition.
     pub(crate) fn problems(&self) -> Vec<String> {
         let mut errs = Vec::new();
-        if !valid_id(&self.sprite) {
-            errs.push("sprite must be a name in [a-z0-9_]".to_owned());
+        for (what, name) in [
+            ("sprite", &self.sprite),
+            ("inside", &self.inside),
+            ("night", &self.night),
+        ] {
+            if !(valid_id(name) || (name.is_empty() && what != "sprite")) {
+                errs.push(format!("{what} must be a name in [a-z0-9_]"));
+            }
         }
         if !(1..=MAX_OBJECT_SIDE).contains(&self.w) || !(1..=MAX_OBJECT_SIDE).contains(&self.h) {
             errs.push(format!("w and h go from 1 to {MAX_OBJECT_SIDE}"));
@@ -88,6 +103,10 @@ pub struct ObjectSpawn {
 pub struct PlacedObject {
     pub object: String,
     pub sprite: String,
+    /// Empty: none (see [`ObjectDef::inside`]).
+    pub inside: String,
+    /// Empty: none (see [`ObjectDef::night`]).
+    pub night: String,
     pub pos: TilePos,
     pub w: u8,
     pub h: u8,
@@ -112,6 +131,8 @@ mod tests {
             h: 2,
             solid: solid.iter().map(|s| (*s).to_owned()).collect(),
             hides: true,
+            inside: String::new(),
+            night: String::new(),
         }
     }
 

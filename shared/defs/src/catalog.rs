@@ -1300,12 +1300,11 @@ impl Catalog {
                     .flat_map(|p| &p.options)
                     .map(|o| ("appearance/appearance.ron".to_owned(), &o.sprite)),
             )
-            .chain(
-                zones
-                    .iter()
-                    .flat_map(|z| &z.objects)
-                    .map(|o| (format!("objects/{}.ron", o.object), &o.sprite)),
-            );
+            .chain(zones.iter().flat_map(|z| &z.objects).flat_map(|o| {
+                [&o.sprite, &o.inside, &o.night]
+                    .into_iter()
+                    .map(move |s| (format!("objects/{}.ron", o.object), s))
+            }));
         for (path, name) in used_sprites {
             if name.is_empty() {
                 continue;

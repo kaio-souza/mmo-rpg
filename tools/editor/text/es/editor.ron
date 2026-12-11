@@ -1324,4 +1324,7 @@
     "editor.map.help.object": "Haz clic donde va la esquina superior izquierda de un edificio, pozo o puesto. Su huella bloquea lo que dice su archivo de objeto.",
     "editor.map.list_objects": "Objetos",
     "editor.kind.zone_objects": "Objetos en zonas",
+    "editor.looks.blends": "Bordes suaves hacia otro suelo",
+    "editor.looks.add_blend": "Añadir borde",
+    "editor.looks.blends_hint": "Una tira de 16 piezas (64 px cada una, una al lado de otra, véanse los fotogramas del sprite): la pieza depende de cuáles de los cuatro vecinos son ese suelo. Se dibuja sobre esta casilla.",
 }

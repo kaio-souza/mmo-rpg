@@ -524,4 +524,5 @@
     "ui.social.goals": "サーバー目標",
     "ui.social.firsts": "サーバー初",
     "ui.social.rankings": "ランキング: クリックするとログに表示されます。",
+    "ui.hint.talk": "頭上に ! がある人に近づき、{key} で話しかけよう。",
 }

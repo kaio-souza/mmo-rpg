@@ -308,7 +308,7 @@ fn push_object(
     lights: &mut Vec<PointLight>,
     (cfg, gfx, fog): (&RenderConfig, &Graphics, &Fog),
     o: &protocol::ChunkObject,
-    secs: f64,
+    (secs, night, inside): (f64, bool, bool),
 ) {
     let (hw, hh) = (cfg.tile_w / 2.0, cfg.tile_h / 2.0);
     let fp = Footprint {
@@ -325,13 +325,28 @@ fn push_object(
     let foot = ((cx - cy) * hw, (cx + cy) * hh);
     let bottom = foot.1 + (f32::from(o.w) + f32::from(o.h)) * hh / 2.0;
     let tint = fog.tint(TilePos::new(cx.round() as i32, cy.round() as i32));
-    let Some((fw, fh, cols)) = gfx.columns(&o.sprite, tint, Pose::still(secs), hw) else {
+    // Cut away while the player is inside; lit windows at night.
+    let cutaway = inside && !o.inside.is_empty();
+    let name = if cutaway {
+        &o.inside
+    } else if night && !o.night.is_empty() {
+        &o.night
+    } else {
+        &o.sprite
+    };
+    let Some((fw, fh, cols)) = gfx.columns(name, tint, Pose::still(secs), hw) else {
         return;
     };
     for (k, mut s) in cols.into_iter().enumerate() {
         let left = k as f32 * hw;
         let mid = left + s.size.0 / 2.0 - fw / 2.0;
-        let (tx, ty) = fp.front_cell(cx - cy + mid / hw);
+        // The interior is the floor under whoever is inside: sorted at the
+        // back corner, never over the player.
+        let (tx, ty) = if cutaway {
+            (o.x, o.y)
+        } else {
+            fp.front_cell(cx - cy + mid / hw)
+        };
         let cell = ((tx - ty) as f32 * hw, (tx + ty) as f32 * hh);
         s.anchor = (s.size.0 / 2.0 - (foot.0 + mid - cell.0), fh - (bottom - cell.1));
         items.push(ItemDesign {
@@ -424,6 +439,27 @@ pub fn build(
             }
             let layer = if wall { Layer::Object } else { Layer::Floor };
             items.push(ItemDesign { shape, tile, layer });
+            // Soft edges where a neighbouring floor meets this one.
+            if let (Some(l), false) = (look, wall) {
+                for b in &l.blends {
+                    let mut mask = 0u32;
+                    for (bit, (dx, dy)) in [(1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))] {
+                        let near = state.tile(TilePos::new(x + dx, y + dy)).map(|w| w & TILE_FLOOR);
+                        if near == Some(b.neighbour) {
+                            mask |= bit;
+                        }
+                    }
+                    if mask != 0
+                        && let Some(s) = gfx.frame_at(&b.sprite, mask, Rgba::WHITE)
+                    {
+                        items.push(ItemDesign {
+                            shape: Shape::Sprite(s),
+                            tile,
+                            layer: Layer::Floor,
+                        });
+                    }
+                }
+            }
             // Decoration over a flat floor: it never blocks and no rule sees it.
             if let (Some(l), false, false) = (look, wall, blocks) {
                 for (i, d) in l.scatter.iter().enumerate() {
@@ -445,7 +481,17 @@ pub fn build(
     for o in state.objects() {
         let reach = i32::from(o.w.max(o.h));
         if o.x + reach >= lo.x - 8 && o.x <= hi.x + 8 && o.y + reach >= lo.y - 8 && o.y <= hi.y + 8 {
-            push_object(items, lights, (cfg, gfx, fog), o, now_ms / 1000.0);
+            let inside = state.me().is_some_and(|m| {
+                let p = m.pos;
+                p.x >= o.x && p.x < o.x + i32::from(o.w) && p.y >= o.y && p.y < o.y + i32::from(o.h)
+            });
+            push_object(
+                items,
+                lights,
+                (cfg, gfx, fog),
+                o,
+                (now_ms / 1000.0, night, inside),
+            );
         }
     }
     let me = state.my_id();
@@ -713,6 +759,7 @@ mod tests {
             variants: Vec::new(),
             ground: None,
             scatter: Vec::new(),
+            blends: Vec::new(),
         }
     }
 

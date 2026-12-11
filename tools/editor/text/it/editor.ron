@@ -1324,4 +1324,7 @@
     "editor.map.help.object": "Clicca dove va l'angolo in alto a sinistra di un edificio, pozzo o bancarella. La sua impronta blocca ciò che dice il file dell'oggetto.",
     "editor.map.list_objects": "Oggetti",
     "editor.kind.zone_objects": "Oggetti nelle zone",
+    "editor.looks.blends": "Bordi morbidi verso un altro pavimento",
+    "editor.looks.add_blend": "Aggiungi bordo",
+    "editor.looks.blends_hint": "Una striscia di 16 pezzi (64 px ciascuno, affiancati, vedi i fotogrammi dello sprite): il pezzo dipende da quali dei quattro vicini sono quel pavimento. Disegnata sopra questa casella.",
 }

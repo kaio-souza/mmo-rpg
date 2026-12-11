@@ -32,15 +32,19 @@ Everything here is picked by a hash of the tile position. Nothing is stored, not
 
 ## Blends between terrains
 
-A floor names its `terrain`; a blend says which terrain draws an edge strip over which, with 16 pieces chosen by the neighbours' mask. The order of the list decides who is on top.
+`blends: [(neighbour: 2, sprite: "grass_dirt_edge")]` on a floor ([assets](assets.md#floors-tilesron)): where a neighbour is floor 2, one of 16 edge pieces, chosen by which of the four neighbours it is, is drawn over the tile. Several blends stack in list order. The editor's Looks screen has the card.
 
 ## Roofs and interiors
 
-An object may have a `roof` sprite that hides while the player stands on a free cell of its footprint. Bigger interiors stay portals and instances.
+An object may name `inside`: a sprite of the same size drawn instead while the local player stands inside its footprint (the house with its roof and front wall cut away). The footprint's `solid` leaves a hall free (`["xxx", "x.x", "x.x"]`), its door cell on the front row. The client decides by the player's own tile; no server rule. Bigger interiors stay portals and instances.
 
 ## Ambient life
 
-`night_sprite` on an object (lit windows), smoke as an `Always` strip, a light per sprite in `sprites.ron`.
+`night` on an object: a sprite drawn instead at night (lit windows), with the same light and size. A `lights` entry in `sprites.ron` makes a lamp post shine. *Not done:* chimney smoke and ambient sounds per region.
+
+## The kit's art
+
+The example's houses, walls, gate, tower, well, stalls and props are drawn by a script (`testes-arte/town-v1/townkit.py`) that composes boxes and roofs in the palette of the approved walls: ten pieces cost no generation. A game may replace any file with its own art of the same size.
 
 ## Making a town that reads as one
 

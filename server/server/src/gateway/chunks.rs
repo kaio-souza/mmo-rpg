@@ -156,6 +156,8 @@ pub(super) fn world_objects(
                 for cx in x0..=x1 {
                     out.entry((cx, cy)).or_default().push(protocol::ChunkObject {
                         sprite: o.sprite.clone(),
+                        inside: o.inside.clone(),
+                        night: o.night.clone(),
                         x: o.pos.x,
                         y: o.pos.y,
                         w: o.w,

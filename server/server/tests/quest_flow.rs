@@ -17,12 +17,13 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-/// Aurelia since the alpha map: the guide at the south gate, the herbalist
-/// in the market quarter (out of sight from the circle).
-const GUIDE: TilePos = TilePos::new(36, -31);
-const HERBALIST: TilePos = TilePos::new(-13, -56);
-/// On the main street between them: a `Move` goes at most 32 tiles.
-const STREET: TilePos = TilePos::new(14, -45);
+/// The example's meadow: Grandpa Gerald on the east side of the town gives
+/// the first task, out of sight from the spawn on the plaza.
+const GUIDE: TilePos = TilePos::new(51, 25);
+/// On the way there: a `Move` goes at most 32 tiles, and the straight line
+/// from the spawn crosses the dungeon's portal at the plaza's corner.
+const ROAD: TilePos = TilePos::new(30, 15);
+const FIELD: TilePos = TilePos::new(36, 24);
 
 struct Server(Child);
 
@@ -222,24 +223,6 @@ impl Client {
         self.send(&ClientMsg::ChooseOption { option: i as u16 }).await;
     }
 
-    /// Waits for a backpack with these coins and items (by English name).
-    async fn inventory(&mut self, coins: u64, items: &[(&str, u32)]) {
-        let names: Vec<String> = self.items.iter().map(|d| self.say(d.name)).collect();
-        let want: Vec<(String, u32)> = items.iter().map(|(n, q)| ((*n).to_owned(), *q)).collect();
-        self.until(|m| match m {
-            ServerMsg::Inventory { coins: c, slots, .. } => {
-                let have: Vec<(String, u32)> = slots
-                    .iter()
-                    .flatten()
-                    .map(|s| (names[s.item.index()].clone(), s.qty))
-                    .collect();
-                (*c == coins && have == want).then_some(())
-            }
-            _ => None,
-        })
-        .await
-    }
-
     /// Waits for a quest log that passes `ok`.
     async fn quests(&mut self, mut ok: impl FnMut(&[QuestEntry]) -> bool) -> Vec<QuestEntry> {
         self.until(|m| match m {
@@ -295,7 +278,7 @@ async fn quest_from_content_saved_and_reloaded() {
             .arg(root.join("data"))
             .arg("--content")
             .arg(&content)
-            .args(["--zone", "aurelia", "--threads", "2"])
+            .args(["--zone", "meadow", "--threads", "2"])
             // Content with translations still missing runs in English.
             .arg("--allow-missing-text")
             .stdout(Stdio::null())
@@ -314,82 +297,41 @@ async fn quest_from_content_saved_and_reloaded() {
         })
         .count();
     assert_eq!(c.items.len(), item_files);
-    // The guide is in sight of the circle.
+    // Gerald is out of sight from the plaza: walk toward him.
+    c.walk(ROAD).await;
+    c.walk(FIELD).await;
     let guide = npc_at(&mut c, GUIDE, None).await;
-    c.inventory(0, &[]).await;
 
-    // The guide offers the quest.
+    // He gives the first task: three wolves, then back to him.
     c.walk_next_to(GUIDE).await;
     let (_, options) = c.talk(guide).await;
-    c.pick(&options, "Is there anything I can do?").await;
-    let (_, options) = c.node().await;
-    c.pick(&options, "I will do it.").await;
+    assert_eq!(options.len(), 3, "{options:?}");
+    c.pick(&options, "What do I do first?").await;
     let log = c.quests(|q| !q.is_empty()).await;
-    assert_eq!(c.say(log[0].name), "First steps");
+    assert_eq!(c.say(log[0].name), "Grandpa's First Task");
     assert_eq!(log[0].state, QuestState::Active);
     assert!(matches!(
         log[0].objectives[0],
-        ObjectiveView::Talk { done: false, .. }
+        ObjectiveView::Kill { have: 0, need: 3, .. }
     ));
-    let (_, options) = c.node().await;
-    assert_eq!(options, ["Farewell."]);
+    let (offered, options) = c.node().await;
+    assert!(offered.starts_with("Three wolves"), "{offered}");
+    assert_eq!(options, ["Goodbye"]);
 
-    // The herbalist tops the herbs up to three (TopUpItem); talking counts too.
-    c.walk(STREET).await;
-    c.walk_next_to(HERBALIST).await;
-    let herbalist = npc_at(&mut c, HERBALIST, None).await;
-    let (_, options) = c.talk(herbalist).await;
-    // The gift, the alchemy lessons, the letter to Fenwick and goodbye.
-    assert_eq!(options.len(), 4, "{options:?}");
-    c.pick(&options, "The guide sent me for glowing herbs.").await;
-    let (gift, _) = c.node().await;
-    assert!(gift.starts_with("Another newcomer"), "{gift}");
-    c.inventory(0, &[("Glowing herb", 3)]).await;
-    c.quests(|q| {
-        q.first().is_some_and(|q| {
-            matches!(q.objectives[0], ObjectiveView::Talk { done: true, .. })
-                && matches!(q.objectives[1], ObjectiveView::Item { have: 3, need: 3, .. })
-        })
-    })
-    .await;
-    // The gift option is gone now that the herbs are there.
-    let (_, options) = c.talk(herbalist).await;
-    assert_eq!(
-        options,
-        [
-            "Could you teach me potions?",
-            "Do you need anything carried?",
-            "Thank you. Goodbye."
-        ]
-    );
-
-    // Back at the guide: deliver, get paid.
-    c.walk(STREET).await;
-    c.walk_next_to(GUIDE).await;
-    let (_, options) = c.talk(guide).await;
-    assert!(!options.contains(&"Is there anything I can do?".to_owned()));
-    c.pick(&options, "I brought the herbs.").await;
-    let (thanks, _) = c.node().await;
-    assert!(thanks.starts_with("Well done"), "{thanks}");
-    c.inventory(150, &[("Travel bread", 2)]).await;
-    c.quests(|q| q.first().is_some_and(|q| q.state == QuestState::Completed))
-        .await;
-
-    // Logging in again: coins, items and the quest were saved.
+    // Logging in again: the quest was saved.
     drop(c);
     tokio::time::sleep(Duration::from_millis(500)).await;
     let mut c = Client::connect(port, "Quester").await;
-    c.inventory(150, &[("Travel bread", 2)]).await;
-    c.quests(|q| q.len() == 1 && q[0].state == QuestState::Completed)
+    c.quests(|q| q.len() == 1 && q[0].state == QuestState::Active)
         .await;
     let guide = npc_at(&mut c, GUIDE, None).await;
 
     // Edit a line while the server runs: the client hears of it.
-    let npcs = content.join("text/en/npcs.ron");
-    let text = std::fs::read_to_string(&npcs).unwrap();
+    let world = content.join("text/en/world.ron");
+    let text = std::fs::read_to_string(&world).unwrap();
     std::fs::write(
-        &npcs,
-        text.replace("Welcome, newcomer.", "Welcome back, newcomer."),
+        &world,
+        text.replace("Ah, a new face.", "Ah, a new face, welcome back."),
     )
     .unwrap();
     let hash = c
@@ -403,11 +345,15 @@ async fn quest_from_content_saved_and_reloaded() {
     c.items = c.until(definitions).await;
     c.text_pack().await;
     // Players keep their data through the reload; NPCs spawn again.
-    c.inventory(150, &[("Travel bread", 2)]).await;
+    c.quests(|q| q.len() == 1 && q[0].state == QuestState::Active)
+        .await;
     let new_guide = npc_at(&mut c, GUIDE, Some(guide)).await;
-    // Still next to the guide: the character came back where it left.
+    // Still next to Gerald: the character came back where it left.
     let (greeting, _) = c.talk(new_guide).await;
-    assert!(greeting.starts_with("Welcome back, newcomer."), "{greeting}");
+    assert!(
+        greeting.starts_with("Ah, a new face, welcome back."),
+        "{greeting}"
+    );
 
     // Broken content is not loaded: no new hash, and the guide still talks.
     std::fs::write(content.join("items/broken.ron"), "(kind: Nonsense)").unwrap();

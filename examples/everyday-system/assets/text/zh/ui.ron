@@ -524,4 +524,5 @@
     "ui.social.goals": "服务器目标",
     "ui.social.firsts": "服务器首杀",
     "ui.social.rankings": "排行榜：点击即可在日志中查看。",
+    "ui.hint.talk": "走到头顶有 ! 的人身边，按 {key} 交谈。",
 }

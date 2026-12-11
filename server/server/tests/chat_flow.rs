@@ -32,7 +32,7 @@ impl Server {
             .arg(data)
             .arg("--content")
             .arg(content)
-            .args(["--zone", "dev_field", "--threads", "2"])
+            .args(["--zone", "meadow", "--threads", "2"])
             // Content with translations still missing runs in English.
             .arg("--allow-missing-text")
             .stdout(Stdio::null())
@@ -266,7 +266,8 @@ async fn chat_mute_report_and_admin_commands() {
 
     let mut look = Look::default();
     look.parts[0] = LookPart { option: 1, color: 4 };
-    look.parts[1] = LookPart { option: 7, color: 2 };
+    // The example's clothes have one option (clothes_a).
+    look.parts[1] = LookPart { option: 0, color: 0 };
     Client::register(port, &cert, "boss", "Boss", look).await;
     Client::register(port, &cert, "ana", "Ana", Look::default()).await;
     // A look outside the lists is refused.

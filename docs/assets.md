@@ -47,6 +47,8 @@ A name is the file name without `.png`, in `[a-z0-9_]`, unique in its folder. Co
     7: (sprite: "tree", wall: true, ground: Some("grass")),     // the floor under a standing tile
 ```
 
+`blends: [(neighbour: 2, sprite: "grass_dirt_edge")]` draws soft edges where a neighbouring floor meets this one: the sprite is a strip of **16 frames** (64×32 each, side by side; declare `frames: 16` in `sprites.ron`), one per mask of the four grid neighbours that are that floor (bit 1: y-1, 2: x+1, 4: y+1, 8: x-1). The strip holds the neighbour's texture in a ragged band along the sides that face it; the example's strips are cut by `testes-arte/terrain-v1/edges.py`.
+
 `variants`, `ground` (a floor's sprite name; without it the commonest flat floor among the four neighbours) and `scatter` (up to 4, chance per tile in thousandths) are picture only: chosen by the tile's position, never stored, never a rule ([scenery](scenery.md), [D107](decisions.md)).
 
 The zone map stores the number ([world](content/world.md#mapron)); this file is only the look.

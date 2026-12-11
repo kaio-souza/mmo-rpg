@@ -31,7 +31,7 @@ impl Server {
             .arg(data)
             .arg("--content")
             .arg(content)
-            .args(["--zone", "dev_field", "--threads", "2"])
+            .args(["--zone", "meadow", "--threads", "2"])
             .args(["--shield-per-min", &shield_per_min.to_string()])
             .arg("--allow-missing-text")
             .stdout(Stdio::null())

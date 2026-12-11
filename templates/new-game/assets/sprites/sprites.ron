@@ -9,6 +9,10 @@
         "walls": (anchor: (32, 56)),
     },
     sprites: {
+        // Edge strips: 16 pieces chosen by the neighbours (tiles.ron, blends).
+        "grass_dirt_edge": (frames: 16, fps: 1, play: Moving),
+        "grass_shore_edge": (frames: 16, fps: 1, play: Moving),
+        "grass_stone_edge": (frames: 16, fps: 1, play: Moving),
         // Resource nodes: one still picture each, anchored at the foot of
         // the picture so it stands on its tile.
         "herb_patch": (anchor: (32, 39), frames: 1, directions: 1, play: Always),

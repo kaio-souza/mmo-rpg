@@ -57,6 +57,17 @@ pub struct TileLook {
     /// Small decoration over a flat floor, with its chance per tile.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scatter: Vec<Scatter>,
+    /// Soft edges toward a neighbouring floor.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blends: Vec<Blend>,
+}
+
+/// An edge strip of 16 pieces, drawn where a neighbouring floor meets this one.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Blend {
+    pub neighbour: u16,
+    pub sprite: String,
 }
 
 /// A decoration a floor may carry.
@@ -155,6 +166,20 @@ pub fn check_tiles(tiles: &BTreeMap<u16, TileLook>) -> Vec<String> {
         }
         if t.ground.as_deref().is_some_and(|g| !name_ok(g)) {
             errs.push(format!("{at}: the ground is not a sprite name"));
+        }
+        if t.blends.len() > 8 {
+            errs.push(format!("{at}: at most 8 blends"));
+        }
+        for b in &t.blends {
+            if !name_ok(&b.sprite) {
+                errs.push(format!("{at}: blend `{}` is not a sprite name", b.sprite));
+            }
+            if b.neighbour == 0 || b.neighbour > MAX_FLOOR || !tiles.contains_key(&b.neighbour) {
+                errs.push(format!(
+                    "{at}: blend toward floor {} that does not exist",
+                    b.neighbour
+                ));
+            }
         }
         if t.scatter.len() > 4 {
             errs.push(format!("{at}: at most 4 decorations"));
@@ -259,6 +284,35 @@ pub fn tiles_ron(tiles: &BTreeMap<u16, TileLook>) -> String {
         if let Some(d) = &t.day_sprite {
             f.push(format!("day_sprite: Some(\"{d}\")"));
         }
+        if let Some(d) = &t.rain_sprite {
+            f.push(format!("rain_sprite: Some(\"{d}\")"));
+        }
+        if let Some(d) = &t.snow_sprite {
+            f.push(format!("snow_sprite: Some(\"{d}\")"));
+        }
+        if !t.variants.is_empty() {
+            let v: Vec<String> = t.variants.iter().map(|v| format!("\"{v}\"")).collect();
+            f.push(format!("variants: [{}]", v.join(", ")));
+        }
+        if let Some(g) = &t.ground {
+            f.push(format!("ground: Some(\"{g}\")"));
+        }
+        if !t.scatter.is_empty() {
+            let v: Vec<String> = t
+                .scatter
+                .iter()
+                .map(|d| format!("(sprite: \"{}\", permille: {})", d.sprite, d.permille))
+                .collect();
+            f.push(format!("scatter: [{}]", v.join(", ")));
+        }
+        if !t.blends.is_empty() {
+            let v: Vec<String> = t
+                .blends
+                .iter()
+                .map(|b| format!("(neighbour: {}, sprite: \"{}\")", b.neighbour, b.sprite))
+                .collect();
+            f.push(format!("blends: [{}]", v.join(", ")));
+        }
         let _ = writeln!(out, "    {floor}: ({}),", f.join(", "));
     }
     out.push_str("}\n");
@@ -332,6 +386,34 @@ mod tests {
     }
 
     #[test]
+    fn every_field_of_a_look_is_written() {
+        let mut tiles = BTreeMap::new();
+        tiles.insert(
+            1,
+            TileLook {
+                sprite: "grass".into(),
+                wall: false,
+                light: None,
+                day_sprite: Some("d".into()),
+                rain_sprite: Some("r".into()),
+                snow_sprite: Some("s".into()),
+                variants: vec!["grass_b".into(), "grass_c".into()],
+                ground: Some("grass".into()),
+                scatter: vec![Scatter {
+                    sprite: "flowers".into(),
+                    permille: 30,
+                }],
+                blends: vec![Blend {
+                    neighbour: 2,
+                    sprite: "grass_dirt_edge".into(),
+                }],
+            },
+        );
+        let again: BTreeMap<u16, TileLook> = opts().from_str(&tiles_ron(&tiles)).unwrap();
+        assert_eq!(again, tiles);
+    }
+
+    #[test]
     fn the_real_files_round_trip() {
         let tiles = read_tiles(&assets()).unwrap();
         assert!(tiles.get(&1).is_some_and(|t| t.light.is_none()));
@@ -368,9 +450,13 @@ mod tests {
                     sprite: "flowers".into(),
                     permille: 0,
                 }],
+                blends: vec![Blend {
+                    neighbour: 9,
+                    sprite: "edge".into(),
+                }],
             },
         );
-        assert_eq!(check_tiles(&tiles).len(), 6);
+        assert_eq!(check_tiles(&tiles).len(), 7);
         let mut m = Manifest::default();
         m.sprites.insert(
             "fire".into(),

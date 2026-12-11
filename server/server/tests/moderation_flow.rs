@@ -30,7 +30,7 @@ impl Server {
             .arg(data)
             .arg("--content")
             .arg(content)
-            .args(["--zone", "dev_field", "--threads", "2"])
+            .args(["--zone", "meadow", "--threads", "2"])
             // Content with translations still missing runs in English.
             .arg("--allow-missing-text")
             .stdout(Stdio::null())

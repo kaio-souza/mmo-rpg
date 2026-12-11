@@ -98,13 +98,13 @@ Towns that look like towns ([scenery](scenery.md), [D106](decisions.md), [D107](
 
 | # | Step | Success looks like |
 |---|---|---|
-| V1 | Floor variants, ground under standing tiles, scattered decoration | grass is not one repeated square |
-| V2 | **Objects of several tiles** with footprint, editor stamp, protocol 44 | a house is one sprite, a well and a stall too |
-| V3 | Town art kit in `testes-arte/town-v1/`, approved before use | houses, wall, gate, well, stalls, lamps, fences |
-| V4 | The example's meadow rebuilt as a town | walls, square, shops at their doors, yards |
-| V5 | Blends between terrains | dirt meets grass with a soft edge |
-| V6 | Roofs that hide when entered | a player walks into a house |
-| V7 | Ambient life: lit windows at night, smoke, sounds | a town breathes |
+| V1 | ✅ **Done:** Floor variants, ground under standing tiles, scattered decoration | grass is not one repeated square |
+| V2 | ✅ **Done:** **Objects of several tiles** with footprint, editor stamp, protocol 44 | a house is one sprite, a well and a stall too |
+| V3 | ✅ **Done:** Town art kit, drawn by a script (`testes-arte/town-v1/`) and used in the example; replace any file with better art | houses, wall, gate, well, stalls, lamps, fences |
+| V4 | ✅ **Done:** The example's meadow rebuilt as a town | walls, square, shops at their doors, yards |
+| V5 | ✅ **Done:** Blends between terrains | dirt meets grass with a soft edge |
+| V6 | ✅ **Done:** Roofs that hide when entered | a player walks into a house |
+| V7 | ✅ **Done: lit windows at night.** *Next: chimney smoke, ambient sounds* | a town breathes |
 
 ### Ideas (not scheduled)
 

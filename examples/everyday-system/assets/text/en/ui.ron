@@ -524,4 +524,5 @@
     "ui.social.goals": (text: "Server goals", note: "Server tab button: shows the server goals in the log.", max_chars: 24),
     "ui.social.firsts": (text: "Server firsts", note: "Server tab button: shows who was first to do things, in the log.", max_chars: 24),
     "ui.social.rankings": (text: "Rankings: click one to see it in the log.", note: "Server tab heading over the ranking buttons.", max_chars: 60),
+    "ui.hint.talk": (text: "Walk up to someone with ! over their head and press {key} to talk.", note: "First-steps hint over the hotbar until the first quest; {key}: the talk key.", max_chars: 90),
 }

@@ -58,6 +58,20 @@ pub struct TileLook {
     /// Small decoration over a flat floor, never blocking.
     #[serde(default)]
     pub scatter: Vec<Scatter>,
+    /// Soft edges: where a neighbouring floor is `neighbour`, draw one of
+    /// the 16 pieces of the `sprite` strip over this tile (picture only).
+    #[serde(default)]
+    pub blends: Vec<Blend>,
+}
+
+/// An edge strip of 16 frames, chosen by which of the four grid neighbours
+/// (bit 1: y-1, 2: x+1, 4: y+1, 8: x-1) are the neighbouring floor.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Blend {
+    /// The floor number whose edge this draws.
+    pub neighbour: u16,
+    pub sprite: String,
 }
 
 /// A decoration a floor may carry: a sprite and its chance per tile.
@@ -491,6 +505,25 @@ impl Graphics {
         let cell = Placed {
             x: e.placed.x + frame * fw,
             y: e.placed.y + row * fh,
+            w: fw,
+            h: fh,
+        };
+        Some(Sprite {
+            uv: self.sheet.uv(cell),
+            size: (fw as f32, fh as f32),
+            anchor: e.anchor,
+            tint,
+        })
+    }
+
+    /// One frame of a strip, by number (an edge piece chosen by its mask).
+    pub fn frame_at(&self, name: &str, frame: u32, tint: Rgba) -> Option<Sprite> {
+        let e = self.sprites.get(name)?;
+        let f = frame.min(e.frames.saturating_sub(1));
+        let (fw, fh) = (e.placed.w / e.frames, e.placed.h / e.directions);
+        let cell = Placed {
+            x: e.placed.x + f * fw,
+            y: e.placed.y,
             w: fw,
             h: fh,
         };

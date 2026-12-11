@@ -256,6 +256,33 @@ impl Zone {
                 fight::announce(self, player, &changes, out);
             }
             Command::Equip { slot, .. } => {
+                // A piece of equipment kept as a plain stack (a creation gift,
+                // or an old save) gets its own identity before it is worn.
+                let stacked = self.world.query_one_mut::<&PlayerComp>(h).ok().and_then(|p| {
+                    match p.data.slots.get(usize::from(*slot)) {
+                        Some(Slot::Stack { item, qty: 1 }) => Some(*item),
+                        _ => None,
+                    }
+                });
+                if let Some(item) = stacked.filter(|i| cat.item(*i).is_some_and(|d| d.equip.is_some())) {
+                    let Some(ids) = self.item_ids.as_mut() else {
+                        out.need_item_ids = true;
+                        return fail(Refusal::InvalidSlot);
+                    };
+                    let Some(inst) = crate::gear::ItemInstance::create(item, cat, ids, &mut self.rng) else {
+                        out.need_item_ids = true;
+                        return fail(Refusal::InvalidSlot);
+                    };
+                    let (p, gear) = self
+                        .world
+                        .query_one_mut::<(&mut PlayerComp, &mut Gear)>(h)
+                        .map_err(|_| (player, Refusal::InvalidSlot))?;
+                    if let Some(s) = p.data.slots.get_mut(usize::from(*slot)) {
+                        *s = Slot::Held(item);
+                    }
+                    gear.bag.push((*slot, inst));
+                    p.dirty_bag = true;
+                }
                 let (p, gear) = self
                     .world
                     .query_one_mut::<(&mut PlayerComp, &mut Gear)>(h)

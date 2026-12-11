@@ -524,4 +524,5 @@
     "ui.social.goals": "Target server",
     "ui.social.firsts": "Pertama di server",
     "ui.social.rankings": "Peringkat: klik satu untuk melihatnya di log.",
+    "ui.hint.talk": "Dekati seseorang dengan ! di atas kepalanya dan tekan {key} untuk bicara.",
 }

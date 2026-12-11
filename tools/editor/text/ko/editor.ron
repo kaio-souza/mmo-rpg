@@ -1324,4 +1324,7 @@
     "editor.map.help.object": "건물, 우물, 노점의 왼쪽 위 모서리가 놓일 곳을 클릭하세요. 차지하는 칸 중 막히는 곳은 오브젝트 파일이 정합니다.",
     "editor.map.list_objects": "오브젝트",
     "editor.kind.zone_objects": "구역의 오브젝트",
+    "editor.looks.blends": "다른 바닥과의 부드러운 경계",
+    "editor.looks.add_blend": "경계 추가",
+    "editor.looks.blends_hint": "16조각 스트립(각 64px, 가로로 나란히, 스프라이트의 프레임 참조): 네 이웃 중 어느 쪽이 그 바닥인지에 따라 조각이 정해지며 이 타일 위에 그려집니다.",
 }

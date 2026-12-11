@@ -477,7 +477,7 @@ async function newFloor() {
   if (looksDirty() && !(await askLeave())) return;
   const used = Object.keys(L.tiles).map(Number);
   const n = Math.max(0, ...used) + 1;
-  const look = { sprite: "", wall: false, light: null, day_sprite: null, rain_sprite: null, snow_sprite: null, variants: [], ground: null, scatter: [] };
+  const look = { sprite: "", wall: false, light: null, day_sprite: null, rain_sprite: null, snow_sprite: null, variants: [], ground: null, scatter: [], blends: [] };
   const wall = el("input", { type: "checkbox" });
   const pick = artPicker("sprite", "", (v) => {
     look.sprite = v || "";
@@ -602,6 +602,7 @@ function drawLooks() {
   // Scenery: variants, ground under a standing tile, scattered decoration.
   look.variants = look.variants || [];
   look.scatter = look.scatter || [];
+  look.blends = look.blends || [];
   const scenery = el("section", { class: "card" }, el("div", { class: "card-head" }, el("h3", {}, t("editor.looks.scenery"))));
   const drawScenery = () => {
     scenery.replaceChildren(el("div", { class: "card-head" }, el("h3", {}, t("editor.looks.scenery"))),
@@ -619,7 +620,19 @@ function drawLooks() {
           onchange: (e) => { d.permille = Number(e.target.value) || 1; changed(); } }),
         el("button", { class: "ghost sm", onclick: () => { look.scatter.splice(i, 1); changed(); drawScenery(); } }, "×"))),
       look.scatter.length < 4 ? el("button", { class: "ghost sm", onclick: () => { look.scatter.push({ sprite: "", permille: 50 }); drawScenery(); } }, t("editor.looks.add_scatter")) : null,
-      el("span", { class: "hint" }, t("editor.looks.scenery_hint")));
+      el("label", {}, t("editor.looks.blends")),
+      ...look.blends.map((b, i) => el("div", { class: "fld" },
+        el("select", { onchange: (e) => { b.neighbour = Number(e.target.value); changed(); } },
+          Object.entries(L.tiles).filter(([k]) => Number(k) !== L.sel)
+            .map(([k, l]) => el("option", { value: k, selected: Number(k) === b.neighbour }, `${k} · ${l.sprite}`))),
+        artPicker("sprite", b.sprite, (nv) => { b.sprite = nv || ""; changed(); }),
+        el("button", { class: "ghost sm", onclick: () => { look.blends.splice(i, 1); changed(); drawScenery(); } }, "×"))),
+      look.blends.length < 8 ? el("button", { class: "ghost sm", onclick: () => {
+        const first = Object.keys(L.tiles).map(Number).find((k) => k !== L.sel);
+        if (first) { look.blends.push({ neighbour: first, sprite: "" }); drawScenery(); }
+      } }, t("editor.looks.add_blend")) : null,
+      el("span", { class: "hint" }, t("editor.looks.scenery_hint")),
+      el("span", { class: "hint" }, t("editor.looks.blends_hint")));
   };
   drawScenery();
   page.append(scenery);

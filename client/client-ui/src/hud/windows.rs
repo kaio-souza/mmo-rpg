@@ -260,7 +260,7 @@ pub(super) fn reading(f: &mut Frame<'_>, lore: &LoreModel, page: &mut usize) -> 
         w,
         h,
     );
-    let (mut y, closed) = window(f, r, "ui.journal.reading", None);
+    let (mut y, closed) = window(f, r, "ui.journal.reading", Some(""));
     let x = r.x + pad;
     f.label_fit(Role::Title, s.small, (x, y), inner, c.system, &lore.title);
     y += lh + pad / 2.0;

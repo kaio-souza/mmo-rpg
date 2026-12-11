@@ -114,8 +114,7 @@ pub fn upload(
     }
     if !is_ogg_vorbis(bytes) {
         return Err(
-            "not an OGG Vorbis file: convert it first (ffmpeg -i in.wav -c:a libvorbis out.ogg)"
-                .into(),
+            "not an OGG Vorbis file: convert it first (ffmpeg -i in.wav -c:a libvorbis out.ogg)".into(),
         );
     }
     let path = assets.join(&rel);
@@ -153,10 +152,6 @@ mod tests {
         d
     }
 
-    fn real() -> std::path::PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets")
-    }
-
     #[test]
     fn the_overview_lists_every_event_and_the_shipped_files() {
         let content = vec![
@@ -171,7 +166,11 @@ mod tests {
         // A sound file on disk, so the overview has something to list.
         let dir = tmp();
         std::fs::create_dir_all(dir.join("sounds/ui")).unwrap();
-        std::fs::write(dir.join("sounds/ui/click_1.ogg"), b"OggS\0\x02\0\0\0\0\0\0\0\0\0\x01vorbis").unwrap();
+        std::fs::write(
+            dir.join("sounds/ui/click_1.ogg"),
+            b"OggS\0\x02\0\0\0\0\0\0\0\0\0\x01vorbis",
+        )
+        .unwrap();
         let v = overview(&dir, &content).unwrap();
         assert_eq!(v["events"].as_array().unwrap().len(), SoundEvent::ALL.len());
         assert!(

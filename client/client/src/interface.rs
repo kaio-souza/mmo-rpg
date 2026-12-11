@@ -1822,13 +1822,15 @@ mod layer_tests {
         let mut bare = look;
         bare.parts[0].option = 1;
         assert_eq!(look_layers(&w, bare)[0], (PLAYER_SPRITE, None));
-        // Rows: body options and skins, hair options and colours; the
-        // clothes have one option and no palette.
+        // Rows: body and hair have one choice with art each (the second
+        // option of each draws nothing, so it is no choice), so only their
+        // skins and colours are rows; the clothes have one option and no
+        // palette, so they are no row at all.
         let rows: Vec<(usize, bool)> = look_lists(&w, &texts())
             .iter()
             .map(|l| (l.part, l.color))
             .collect();
-        assert_eq!(rows, vec![(0, false), (0, true), (2, false), (2, true)]);
+        assert_eq!(rows, vec![(0, true), (2, true)]);
     }
 
     #[test]

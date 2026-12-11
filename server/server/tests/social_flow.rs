@@ -72,7 +72,7 @@ fn sheet(coins: u64, ore: u32) -> SavedSheet {
         coins,
         backpack: if ore > 0 {
             vec![Some(SavedStack {
-                item: "copper_ore".into(),
+                item: "iron_ore".into(),
                 qty: ore,
             })]
         } else {
@@ -144,7 +144,7 @@ async fn friends_mail_market_and_guilds() {
             .arg(&data)
             .arg("--content")
             .arg(&content)
-            .args(["--zone", "aurelia", "--threads", "2"])
+            .args(["--zone", "meadow", "--threads", "2"])
             .arg("--allow-missing-text")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -274,7 +274,8 @@ async fn friends_mail_market_and_guilds() {
             _ => None,
         })
         .await;
-    assert_eq!(paid, 200 - 200 * 60 / 1000, "the price less the market's share");
+    // The example has no `social/rules.ron`: the market keeps the default 5 %.
+    assert_eq!(paid, 200 - 200 * 50 / 1000, "the price less the market's share");
 
     // A guild: Alfa founds it, invites Bravo, and they share a channel.
     a.social(SocialMsg::FoundGuild {

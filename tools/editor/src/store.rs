@@ -312,7 +312,9 @@ mod tests {
     }
 
     fn assets() -> defs::AssetNames {
-        defs::AssetNames::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets"))
+        defs::AssetNames::read(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets"),
+        )
     }
 
     #[test]
@@ -323,7 +325,11 @@ mod tests {
         let bad: Vec<&String> = r
             .warnings
             .iter()
-            .filter(|w| required.iter().any(|l| w.contains(&format!("{l}:")) || w.contains(&format!("{l}/"))))
+            .filter(|w| {
+                required
+                    .iter()
+                    .any(|l| w.contains(&format!("{l}:")) || w.contains(&format!("{l}/")))
+            })
             .collect();
         assert!(bad.is_empty(), "{bad:?}");
     }
@@ -345,7 +351,6 @@ mod tests {
         let missing_required: Vec<(&String, &Vec<String>)> = r
             .missing
             .iter()
-            .map(|(k, langs)| (k, langs))
             .filter(|(_, langs)| langs.iter().any(|l| l == "en" || l == "pt-BR"))
             .collect();
         assert!(missing_required.is_empty(), "{missing_required:?}");

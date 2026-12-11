@@ -507,36 +507,47 @@ fn an_arrival_on_a_crowded_edge_stays_on_this_side() {
     assert!(w.out_b.handoffs.is_empty(), "no bounce back");
 }
 
-/// The real start: Aurelia's south gate onto the field, crowded both ways.
+/// The real map: from the meadow over the seam into the marsh, crowded both ways.
 #[test]
-fn a_crowd_walks_through_aurelias_south_gate() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
+fn a_crowd_walks_over_the_meadows_south_seam() {
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let c = Arc::new(Content::new(raw.validate().unwrap()));
-    let aurelia = c.catalog.zone_by_name("meadow").unwrap().0;
-    let start = |i: u32| TilePos::new(2 + (i % 12) as i32, 2 + (i / 12) as i32 * 2);
+    let meadow = c.catalog.zone_by_name("meadow").unwrap().0;
+    // Out on the meadow south of the town; the goals are the marsh beyond
+    // the seam at y = 60 and the open meadow north of it.
+    let start = |i: u32| TilePos::new(24 + (i % 10) as i32, 49 + (i / 10) as i32);
     let goal =
-        |i: u32, _: TilePos, south: bool| TilePos::new(18 + (i % 4) as i32, if south { 14 } else { 22 });
-    let legs = walk_crowd(c, aurelia, 40, 6000, &start, &goal);
+        |i: u32, _: TilePos, south: bool| TilePos::new(26 + (i % 4) as i32, if south { 62 } else { 48 });
+    let legs = walk_crowd(c, meadow, 40, 6000, &start, &goal);
     assert!(legs.iter().all(|l| *l >= 3), "{legs:?}");
 }
 
-/// Alpha playtest: the spider silk work repeated without a pause. A
+/// Alpha playtest: the wolf cull repeated without a pause. A
 /// repeatable quest with `cooldown_secs` starts again only after it.
 #[test]
 fn a_repeatable_quest_waits_for_its_cooldown() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let cat = raw.validate().unwrap();
     let (silk, def) = cat.quest_by_name("wolf_cull").unwrap();
     assert!(def.repeatable && def.cooldown_secs > 0);
-    let sheet = CharacterSheet::new(CharacterName::try_from("alice").unwrap());
-    let mut data = crate::player::PlayerData::import(&sheet, &cat);
+    // The quest was completed at `t0` (its objectives, five wolves, are
+    // the zone's business: here only the clock matters).
     let t0 = 1_700_000_000;
-    data.start(&cat, silk, t0).unwrap();
-    data.complete(&cat, silk, t0).unwrap();
+    let mut sheet = CharacterSheet::new(CharacterName::try_from("alice").unwrap());
+    sheet.quests = vec![SavedQuest {
+        quest: "wolf_cull".into(),
+        completed: true,
+        talked: 0,
+        completed_at: t0,
+        progress: Vec::new(),
+    }];
+    let mut data = crate::player::PlayerData::import(&sheet, &cat);
     let wait = u64::from(def.cooldown_secs);
     assert_eq!(
         data.status(&cat, silk, t0 + wait - 1),
@@ -555,7 +566,8 @@ fn a_repeatable_quest_waits_for_its_cooldown() {
 /// (log and markers) without doing anything: the `!` comes back on its own.
 #[test]
 fn the_end_of_a_cooldown_refreshes_markers() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let cat = raw.validate().unwrap();
@@ -600,7 +612,8 @@ fn the_end_of_a_cooldown_refreshes_markers() {
 /// outside the gate walks out and fights it (was refused on safe ground).
 #[test]
 fn an_attack_from_safe_ground_walks_out_first() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/content");
     let mut raw = defs::load(&root).unwrap();
     let _ = raw.fill_missing_text();
     let cat = raw.validate().unwrap();

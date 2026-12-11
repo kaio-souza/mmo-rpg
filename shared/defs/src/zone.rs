@@ -599,6 +599,8 @@ pub(crate) fn parse_zone_with(
                     placed.push(crate::object::PlacedObject {
                         object: o.object.clone(),
                         sprite: def.sprite.clone(),
+                        inside: def.inside.clone(),
+                        night: def.night.clone(),
                         pos: o.pos,
                         w: def.w,
                         h: def.h,
@@ -823,6 +825,8 @@ mod tests {
                 h: 2,
                 solid: vec!["xxx".into(), "x.x".into()],
                 hides: true,
+                inside: String::new(),
+                night: String::new(),
             },
         );
         parse_zone_with("z", zone, map, (None, None, None), (Some(objects), &defs))

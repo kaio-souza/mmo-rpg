@@ -1,7 +1,10 @@
 use super::*;
 use base::Locale;
 
-const ASSETS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/everyday-system/assets");
+const ASSETS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../examples/everyday-system/assets"
+);
 const GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/everyday-system");
 
 /// Reads the example game's interface texts (once per test run).

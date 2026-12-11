@@ -12,9 +12,9 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-/// Where `content/zones/dev_field/npcs.ron` puts the guide.
-/// At Aurelia's south gate since the alpha map.
-const GUIDE: TilePos = TilePos::new(36, -31);
+/// Where `content/zones/meadow/npcs.ron` puts the merchant, the first NPC
+/// the example's main line sends a new player to.
+const GUIDE: TilePos = TilePos::new(7, 24);
 
 struct Server(Child);
 
@@ -77,7 +77,7 @@ async fn npc_dialogue_in_the_players_locale() {
             .arg(&data)
             .arg("--content")
             .arg(content)
-            .args(["--zone", "aurelia", "--threads", "2"])
+            .args(["--zone", "meadow", "--threads", "2"])
             // Content with translations still missing runs in English.
             .arg("--allow-missing-text")
             .stdout(Stdio::null())
@@ -156,7 +156,7 @@ async fn npc_dialogue_in_the_players_locale() {
     let EntityName::Npc(name) = npc.name else {
         panic!("an NPC carries a text id")
     };
-    assert_eq!(say(&TextRef::new(name)), "Guia");
+    assert_eq!(say(&TextRef::new(name)), "Mercador");
     let guide: EntityId = npc.id;
 
     // From the spawn it is too far.
@@ -169,8 +169,8 @@ async fn npc_dialogue_in_the_players_locale() {
         .await;
     assert_eq!(code, ErrorCode::TooFar);
 
-    // Next to it, the greeting and four options (one only shows because
-    // the quest `first_steps` has not started).
+    // Next to it, the greeting and two options: the rest of the merchant's
+    // options wait for quests and recipes a new player does not have.
     let next_to = TilePos::new(GUIDE.x - 1, GUIDE.y);
     c.send(&ClientMsg::Move { destination: next_to }).await;
     c.until(|m| match m {
@@ -190,19 +190,21 @@ async fn npc_dialogue_in_the_players_locale() {
         })
         .await;
     assert!(say(&text).starts_with("Bem-vindo"), "{}", say(&text));
-    assert_eq!(options.len(), 4);
-    assert_eq!(say(&options[0]), "Onde estou?");
+    assert_eq!(options.len(), 2);
+    assert_eq!(say(&options[0]), "Tem algum trabalho?");
 
-    // First option leads on; "Até logo." closes.
+    // The first option leads on; the last one, "Adeus", closes.
     c.send(&ClientMsg::ChooseOption { option: 0 }).await;
-    let text = c
+    let (text, options) = c
         .until(|m| match m {
-            ServerMsg::Dialogue { text, .. } => Some(text),
+            ServerMsg::Dialogue { text, options, .. } => Some((text, options)),
             _ => None,
         })
         .await;
-    assert!(say(&text).contains("Aurelia"), "{}", say(&text));
-    c.send(&ClientMsg::ChooseOption { option: 1 }).await;
+    assert!(say(&text).starts_with("Aqui está"), "{}", say(&text));
+    let bye = options.len() - 1;
+    assert_eq!(say(&options[bye]), "Adeus");
+    c.send(&ClientMsg::ChooseOption { option: bye as u16 }).await;
     let closed = c
         .until(|m| match m {
             ServerMsg::DialogueEnd { npc } => Some(npc),

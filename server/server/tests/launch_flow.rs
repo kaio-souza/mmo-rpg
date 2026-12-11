@@ -31,7 +31,7 @@ impl Server {
             .arg(data)
             .arg("--content")
             .arg(content)
-            .args(["--zone", "dev_field", "--threads", "2"])
+            .args(["--zone", "meadow", "--threads", "2"])
             .args(["--backup-every-secs", "2"])
             // Content with translations still missing runs in English.
             .arg("--allow-missing-text")
@@ -395,11 +395,19 @@ async fn a_trade_then_a_logout_keeps_both_sides() {
     let (taker, _, _) = r.character_by_name(&name("Taker")).await.unwrap().unwrap();
     let mut gs = r.load_character(giver).await.unwrap().unwrap().sheet;
     gs.coins = 500;
+    // A new character already carries what the game gives at creation: the
+    // sword goes into the first free slot.
+    let slot = (0u16..)
+        .find(|s| {
+            gs.backpack.get(usize::from(*s)).is_none_or(Option::is_none)
+                && !gs.items.iter().any(|i| i.equipped.is_none() && i.slot == *s)
+        })
+        .unwrap();
     gs.items.push(persistence::SavedItem {
         id: item,
         item: "iron_sword".into(),
         equipped: None,
-        slot: 0,
+        slot,
         hidden: vec![],
         appraised: false,
         durability: (0, 0),
@@ -411,7 +419,7 @@ async fn a_trade_then_a_logout_keeps_both_sides() {
     let ts = r.load_character(taker).await.unwrap().unwrap().sheet;
     let at = |x, sheet, id| persistence::CharacterSave {
         id,
-        zone: "dev_field".into(),
+        zone: "meadow".into(),
         pos: base::TilePos::new(x, 30),
         sheet,
     };
@@ -438,7 +446,7 @@ async fn a_trade_then_a_logout_keeps_both_sides() {
         .await;
     g.send(&ClientMsg::TradeRequest { target: from }).await;
     g.send(&ClientMsg::TradeOffer {
-        items: vec![(0, 1)],
+        items: vec![(slot, 1)],
         coins: 200,
     })
     .await;

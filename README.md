@@ -2,11 +2,17 @@
 
 A kit for building 2D isometric, tile-based MMOs in Rust: an authoritative server, a client for Linux, Windows and the browser, a local web editor and tools. A game is a folder of data; nobody writes code to make one. MIT licensed ([LICENSE](LICENSE)).
 
-![The new-game template running: a layered character on the plaza between the merchant and the herbalist, wolves at the edges, light rain, the HUD with status, minimap, log and hotbar](docs/images/game.png)
+![The new-game template running: a layered character on the plaza between the merchant and the herbalist, a well, a lamp post and a stone house, soft edges where grass meets the road and the water, the HUD with status, minimap, log and hotbar](docs/images/game.png)
 
 | A fight: hit flashes, health bars that glide, bursts | A world day passing (sped up) | Rain on the plaza |
 |---|---|---|
 | ![Players and wolves fighting by the plaza, sprites flashing red on each blow and health bars sliding](docs/images/game-combat.gif) | ![The meadow going from day to night and back to morning](docs/images/game-day-night.gif) | ![Rain falling on the plaza between the merchant and the herbalist](docs/images/game-rain.gif) |
+
+| A town made of objects: houses, well, stalls, lamps | The south gate with its towers | The same street at night: lit windows and lamps |
+|---|---|---|
+| ![The example's meadow as a town: stone and timber houses with roofs along a dirt street, a well, striped market stalls and lamp posts on the plaza](docs/images/town-street.png) | ![The town's south gate: a curtain wall with an arched gate between two towers, the plaza with its stalls and lamp posts behind](docs/images/town-gate.png) | ![The north street at night: windows lit in every house, lamp posts glowing on the plaza](docs/images/town-night.png) |
+
+![A walk through the example town in three views](docs/images/town-tour.gif)
 
 | The editor: painting a map | Editing an item | Editing a monster |
 |---|---|---|
@@ -17,7 +23,7 @@ A kit for building 2D isometric, tile-based MMOs in Rust: an authoritative serve
 - **Combat:** attributes and formulas, critical hits, line of sight, threat; techniques with cooldowns, costs, healing, revival and buffs; poison, stun and slow; area attacks; bosses that change pattern by phase; PvP only where a region allows it.
 - **Progression:** levels and attribute points, skills that grow by use, techniques that level up, classes in four tiers, titles that give bonuses or teach techniques, special attributes.
 - **Items and economy:** items that can never be duplicated, six rarities, hidden rolls revealed by appraisal, powers, durability and repair, gathering, crafting signed by its maker, NPC shops, money sinks.
-- **World:** one open world of zones joined without loading screens; NPCs with dialogues and affinity; talk, deliver, kill, travel and craft quests with markers; portals; dungeons as instances with lockouts; day and night, light and fog.
+- **World:** one open world of zones joined without loading screens; towns built from objects of several tiles (houses with a cut-away interior and lit windows at night, walls, gates, wells, stalls) and soft edges between terrains ([scenery](docs/scenery.md)); NPCs with dialogues and affinity; talk, deliver, kill, travel and craft quests with markers; portals; dungeons as instances with lockouts; day and night, light and fog.
 - **Social:** chat and whispers, emotes, groups that share XP, direct trades checked on both sides.
 - **What game-world stories need:** titles, classes and relics unique per server (passed to an heir), rare classes opened by a deed, server firsts and rankings, announcements to everyone, hidden karma, **taming** monsters that become companions (who may tame what is the designer's choice), and **server goals** the whole world works on together. See which [manhwa and light-novel games](docs/genre-references.md) the kit can make, and the full list in [mechanics](docs/mechanics.md).
 

@@ -1,7 +1,12 @@
 // How each floor number of the zone maps is drawn. What blocks walking is a
 // game rule and stays in the zone map; this file is only the look.
 {
-    1: (sprite: "grass"),
+    1: (sprite: "grass", blends: [
+        (neighbour: 2, sprite: "grass_dirt_edge"),
+        (neighbour: 5, sprite: "grass_mud_edge"),
+        (neighbour: 4, sprite: "grass_shore_edge"),
+        (neighbour: 3, sprite: "grass_stone_edge"),
+    ]),
     2: (sprite: "dirt_path"),
     3: (sprite: "stone_floor"),
     4: (sprite: "water"),
@@ -12,4 +17,13 @@
     9: (sprite: "barrel", wall: true),
     10: (sprite: "stone_tall", wall: true),
     11: (sprite: "timber_tall", wall: true),
+    // The village houses (see the meadow map): stone and timber facades and roofs.
+    12: (sprite: "stone_window_left", wall: true),
+    13: (sprite: "stone_door_window", wall: true),
+    14: (sprite: "stone_window_right", wall: true),
+    15: (sprite: "roof_slate", wall: true),
+    16: (sprite: "timber_window_left", wall: true),
+    17: (sprite: "timber_door_window", wall: true),
+    18: (sprite: "timber_window_right", wall: true),
+    19: (sprite: "roof_terracotta", wall: true),
 }

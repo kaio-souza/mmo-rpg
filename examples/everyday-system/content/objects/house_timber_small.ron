@@ -1,2 +1,2 @@
 // house_timber_small: 3x3 tiles
-(sprite: "house_timber_small", w: 3, h: 3, solid: ["xxx", "xxx", "x.x"], hides: true)
+(sprite: "house_timber_small", w: 3, h: 3, solid: ["xxx", "x.x", "x.x"], hides: true, inside: "house_timber_small_open", night: "house_timber_small_lit")

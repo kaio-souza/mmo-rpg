@@ -1324,4 +1324,7 @@
     "editor.map.help.object": "Klicke auf die obere linke Ecke eines Gebäudes, Brunnens oder Stands. Die Grundfläche blockiert, was die Objektdatei festlegt.",
     "editor.map.list_objects": "Objekte",
     "editor.kind.zone_objects": "Objekte in Zonen",
+    "editor.looks.blends": "Weiche Kanten zu einem anderen Boden",
+    "editor.looks.add_blend": "Kante hinzufügen",
+    "editor.looks.blends_hint": "Ein Streifen aus 16 Teilen (je 64 px nebeneinander, siehe die Frames des Sprites): Das Teil richtet sich danach, welche der vier Nachbarn dieser Boden sind. Wird über dieses Feld gezeichnet.",
 }

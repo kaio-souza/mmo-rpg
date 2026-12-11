@@ -524,4 +524,5 @@
     "ui.social.goals": "Metas del servidor",
     "ui.social.firsts": "Primeros del servidor",
     "ui.social.rankings": "Clasificaciones: pulsa una para verla en el registro.",
+    "ui.hint.talk": "Acércate a alguien con ! sobre la cabeza y pulsa {key} para hablar.",
 }

@@ -10,3 +10,4 @@
 | `sprites/creatures/goblin*.png`, `sprites/creatures/cave_goblin.png`, `sprites/creatures/dire_wolf.png`, `sprites/creatures/old_wolf.png`, `sprites/creatures/barrel.png`, `sprites/walls/*.png`, `icons/tool_*.png`, `icons/steel_*.png`, `icons/dark_*.png` | generated with PixelLab, approved in `testes-arte/` (enemies-v1, mvp, gen-v2, houses-v1, items-v1) | owned by the project, MIT, same terms as the PixelLab row above |
 | other icons (`ui_*`, `generic_*`, `emote_*`), themes | the project | MIT |
 | `sprites/objects/*.png` (houses, walls, gate, tower, well, stalls, lamp post, props) | drawn by a script of the project that composes boxes and roofs in the palette of the approved walls (`testes-arte/town-v1/`); no generator involved | MIT |
+| `sprites/tiles/grass_*_edge.png` | cut by a script of the project from the approved tile textures (`testes-arte/terrain-v1/edges.py`) | MIT |

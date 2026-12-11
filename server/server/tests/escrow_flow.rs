@@ -27,7 +27,7 @@ const PIECE: u64 = 900_001;
 fn signed_knife() -> SavedItem {
     SavedItem {
         id: PIECE,
-        item: "hunting_knife".into(),
+        item: "iron_sword".into(),
         equipped: None,
         slot: 0,
         hidden: vec![(0, 2)],
@@ -83,7 +83,7 @@ async fn a_parcel_in_custody_arrives_on_entering() {
         let parcel = EscrowParcel {
             coins: 77,
             stacks: vec![SavedStack {
-                item: "copper_ore".into(),
+                item: "iron_ore".into(),
                 qty: 3,
             }],
             items: vec![signed_knife()],
@@ -106,7 +106,7 @@ async fn a_parcel_in_custody_arrives_on_entering() {
             .arg(&data)
             .arg("--content")
             .arg(&content)
-            .args(["--zone", "aurelia", "--threads", "2"])
+            .args(["--zone", "meadow", "--threads", "2"])
             .arg("--allow-missing-text")
             .stdout(Stdio::null())
             .stderr(Stdio::null())

@@ -524,4 +524,5 @@
     "ui.social.goals": "Serverziele",
     "ui.social.firsts": "Servererste",
     "ui.social.rankings": "Ranglisten: klicke eine an, um sie im Protokoll zu sehen.",
+    "ui.hint.talk": "Geh zu jemandem mit ! über dem Kopf und drücke {key}, um zu sprechen.",
 }

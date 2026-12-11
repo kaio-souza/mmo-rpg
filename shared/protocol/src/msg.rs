@@ -597,6 +597,10 @@ pub enum ServerMsg {
 pub struct ChunkObject {
     /// Sprite name (`a-z0-9_`).
     pub sprite: String,
+    /// Drawn instead while the local player stands inside (empty: never).
+    pub inside: String,
+    /// Drawn instead at night (empty: never).
+    pub night: String,
     /// Top-left tile of the footprint, global coordinates.
     pub x: i32,
     pub y: i32,

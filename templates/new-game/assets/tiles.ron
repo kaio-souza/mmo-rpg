@@ -1,7 +1,13 @@
 // How each floor number of the zone maps is drawn. What blocks walking is a
 // game rule and stays in the zone map; this file is only the look.
 {
-    1: (sprite: "grass"),
+    // Soft edges where grass meets dirt, water or stone: 16 pieces each
+    // (sprites.ron), chosen by the neighbours.
+    1: (sprite: "grass", blends: [
+        (neighbour: 2, sprite: "grass_dirt_edge"),
+        (neighbour: 4, sprite: "grass_shore_edge"),
+        (neighbour: 3, sprite: "grass_stone_edge"),
+    ]),
     2: (sprite: "dirt_path"),
     3: (sprite: "stone_floor"),
     4: (sprite: "water"),

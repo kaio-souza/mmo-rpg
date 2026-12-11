@@ -524,4 +524,5 @@
     "ui.social.goals": "서버 목표",
     "ui.social.firsts": "서버 최초",
     "ui.social.rankings": "랭킹: 클릭하면 기록에 표시됩니다.",
+    "ui.hint.talk": "머리 위에 ! 가 있는 사람에게 다가가 {key} 키로 대화하세요.",
 }

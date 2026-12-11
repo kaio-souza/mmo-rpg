@@ -59,6 +59,7 @@ A building, a well or a stall is one **object** of several tiles ([scenery](../s
 - `w` and `h` are the footprint in tiles (1 to 8); `pos` is its top-left global tile.
 - `solid` has one string per row: `x` blocks walking, `.` is free (a door, a porch). Left out, every cell blocks. `hides: true` makes the blocking cells block sight too.
 - At load the blocking is merged into the zone's tiles: pathfinding, sight and the server need nothing else. The floor under the object stays what the map says.
+- `inside: "name"` is a sprite of the same size drawn while the local player is inside the footprint (roof and front wall cut away); `night: "name"` is drawn at night (lit windows). Both optional and picture only.
 - Refused: an unknown object, a cell outside the map, two objects overlapping, a blocking cell on the zone's `spawn`, an NPC, a monster spawn, a node or a portal.
 - The sprite (`assets/sprites/objects/<name>.png`) is as wide as `(w + h)` half tiles and its bottom edge sits on the footprint's front corner; the client draws it in half-tile columns, each sorted by the cell in front of it, so a player walks behind a house and in front of its door. A light in `sprites.ron` (`lights`) makes a lamp post shine.
 - The editor has an **Objects** screen and a stamp tool on the map (key `U`).

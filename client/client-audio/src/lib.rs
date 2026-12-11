@@ -269,7 +269,8 @@ mod tests {
     fn the_backend_opens_and_plays() {
         let (mut a, why) = Audio::new("test");
         assert!(a.live(), "{why:?}");
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets");
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets");
         let id = a
             .load(&std::fs::read(root.join("sounds/system/notice_1.ogg")).unwrap())
             .unwrap();
@@ -290,7 +291,8 @@ mod tests {
     /// Every sound the project ships decodes (every file under `assets/sounds/`).
     #[test]
     fn the_shipped_sounds_decode() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets");
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system/assets");
         let text = std::fs::read_to_string(root.join("sounds/sounds.ron")).unwrap_or_else(|_| "()".into());
         let b = Bindings::parse(&text).unwrap();
         for (name, entry) in &b.sounds {

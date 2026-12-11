@@ -1,6 +1,6 @@
 //! Phase 10 criterion: the gateway and two zones run as three
-//! processes linked by TCP; a player born in Aurelia walks down the road and
-//! over the seam into the field without noticing: no second `Welcome`, the
+//! processes linked by TCP; a player born in the meadow walks down the road
+//! and over the seam into the marsh without noticing: no second `Welcome`, the
 //! same entity id, the walk goes on, and the gateway saves the character
 //! under the zone it ends in. Real binary, repository content.
 #![allow(clippy::unwrap_used, clippy::expect_used)] // test helpers
@@ -13,11 +13,11 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-/// Aurelia's summoning circle (`content/zones/aurelia/zone.ron`).
-const CIRCLE: TilePos = TilePos::new(32, -44);
-/// Down the plaza, through the south gate, along the road, onto the field:
-/// the last step crosses the seam at y = 0 (`dev_field` starts there).
-const ROUTE: [TilePos; 3] = [TilePos::new(31, -30), TilePos::new(31, -5), TilePos::new(31, 5)];
+/// The meadow's plaza (`content/zones/meadow/zone.ron`).
+const CIRCLE: TilePos = TilePos::new(20, 15);
+/// Down the road, through the town's south gate, onto the marsh: the last
+/// step crosses the seam at y = 60 (`mud_marsh` starts there).
+const ROUTE: [TilePos; 3] = [TilePos::new(20, 40), TilePos::new(20, 56), TilePos::new(20, 63)];
 
 struct Process(Child);
 
@@ -133,13 +133,13 @@ async fn a_player_crosses_from_one_zone_process_to_another() {
         &content,
         &data,
     );
-    let _aurelia = server(
-        &["--mode", "zone", "--zones", "aurelia", "--gateway", &link_addr],
+    let _meadow = server(
+        &["--mode", "zone", "--zones", "meadow", "--gateway", &link_addr],
         &content,
         &data,
     );
-    let _field = server(
-        &["--mode", "zone", "--zones", "dev_field", "--gateway", &link_addr],
+    let _marsh = server(
+        &["--mode", "zone", "--zones", "mud_marsh", "--gateway", &link_addr],
         &content,
         &data,
     );

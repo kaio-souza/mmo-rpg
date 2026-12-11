@@ -1324,4 +1324,7 @@
     "editor.map.help.object": "Clique onde vai o canto superior esquerdo de uma casa, poço ou barraca. A área ocupada bloqueia o que o arquivo do objeto diz.",
     "editor.map.list_objects": "Objetos",
     "editor.kind.zone_objects": "Objetos nas zonas",
+    "editor.looks.blends": "Bordas suaves para outro chão",
+    "editor.looks.add_blend": "Adicionar borda",
+    "editor.looks.blends_hint": "Uma tira de 16 peças (64 px cada, lado a lado, veja os quadros do sprite): a peça depende de quais dos quatro vizinhos são aquele chão. Desenhada sobre este tile.",
 }

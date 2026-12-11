@@ -1324,4 +1324,7 @@
     "editor.map.help.object": (text: "Click where the top-left corner of a building, well or stall goes. Its footprint blocks what its object file says.", note: "Label of the content editor (a tool for game designers): help of the object tool.", max_chars: 240),
     "editor.map.list_objects": (text: "Objects", note: "Label of the content editor (a tool for game designers): map page list heading.", max_chars: 80),
     "editor.kind.zone_objects": (text: "Objects in zones", note: "Label of the content editor (a tool for game designers): file kind: the objects placed in a zone.", max_chars: 80),
+    "editor.looks.blends": (text: "Soft edges toward another floor", note: "Label of the content editor (a tool for game designers): edge strips toward a neighbouring floor.", max_chars: 200),
+    "editor.looks.add_blend": (text: "Add an edge", note: "Label of the content editor (a tool for game designers): button: adds an edge strip.", max_chars: 200),
+    "editor.looks.blends_hint": (text: "A strip of 16 pieces (64 px each, side by side, see the sprite's frames): the piece is chosen by which of the four neighbours are that floor. Drawn over this tile.", note: "Label of the content editor (a tool for game designers): hint under the edges.", max_chars: 200),
 }
