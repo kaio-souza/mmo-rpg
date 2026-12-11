@@ -21,13 +21,35 @@ cd ~/mygame
 
 `mmo new` copies the template (`templates/new-game` in the kit). The template is already playable: one area with a safe plaza, wolves and potions. Every command below runs **from inside the game folder** (except `mmo new`); `content/`, `assets/`, `data/` (database, certificate) and `replays/` are the game's.
 
-## 3. Play it
+## 3. Try it on your machine
+
+A game is two programs that talk over the network: the **server** (one per world, run by you) and the **client** (one per player, handed out). `mmo play` is a shortcut for trying a game while you make it, and nothing more: it starts `server --dev` and the client on its login screen, and stops the server when the client closes. `--dev` means no TLS, login by name and localhost only, so never use it on a public server.
 
 ```sh
-mmo play
+mmo play                      # the server and the client, on this machine
+mmo play --name Ana           # skips the screens and enters as Ana
+mmo play --web                # the browser client at http://127.0.0.1:8080/
 ```
 
-It starts `server --dev` and the client on its login screen, and stops the server when the client closes. `mmo play --name Ana` skips the screens and enters as Ana. Two terminals do the same by hand: `server --dev`, then `client --dev --server 127.0.0.1:7000 --name Ana`.
+The two programs apart, as they run in a real game:
+
+```sh
+server --dev                                      # one terminal: the world
+client --dev --server 127.0.0.1:7000 --name Ana   # another: a player (repeat for more players)
+```
+
+To run it for other people, the server runs alone on a machine (step 6, [operations](operations.md)) and players get only the client, or a link to the browser version: step 8 makes both. The editor does the same with its **Package** button.
+
+```mermaid
+flowchart LR
+  G[game folder] -->|mmo play| L[server --dev + client<br/>your machine only]
+  G -->|mmo publish, or Package in the editor| D[dist/NAME]
+  D --> S[server + content<br/>on your machine]
+  D --> C[client + assets<br/>for players]
+  D --> W[web/<br/>a link to the browser version]
+  C -->|TLS, accounts| S
+  W -->|WebSocket| S
+```
 
 Click a tile to walk, scroll to zoom, `Tab` targets the nearest monster, `I` `C` `K` `L` `M` `O` `G` open inventory, sheet, techniques, quests, map, social and crafting, `Enter` opens chat, `F1` is help.
 
@@ -73,10 +95,18 @@ See [runtime](runtime.md).
 ## 8. Package it
 
 ```sh
-mmo publish       # checks the game, then writes dist/: content, assets, server, client
+mmo publish --out dist/release   # checks the game, then writes the folder to hand out
 ```
 
-The package is a folder you can copy to a server. Uploading it is the next step of the [roadmap](roadmap.md).
+Or press **Package** in the editor's left bar: it asks a name, then writes `dist/<name>/` in the game folder with a checkbox for the browser version. Each package holds:
+
+| Part | For |
+|---|---|
+| `server`, `content/` | the machine that runs the world |
+| `client`, `assets/` | players on the same system |
+| `web/` | a link: serve it as static files; the server takes browsers on `--ws-address` ([web](web.md)) |
+
+The programs are the kit's own, built for the system the editor or `mmo` runs on: a Windows client needs a kit built on Windows (prebuilt releases are roadmap item 3). A package is a folder; uploading it is the next step of the [roadmap](roadmap.md).
 
 ## Run the example
 

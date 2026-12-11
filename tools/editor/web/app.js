@@ -487,7 +487,9 @@ function drawRail() {
     el("button", { class: "primary", onclick: playGame, disabled: S.playing, title: t("editor.launch.play_hint") },
       icon("play", 15), el("span", {}, t(S.playing ? "editor.launch.playing" : "editor.launch.play"))),
     el("button", { class: "ghost", onclick: newGame, title: t("editor.launch.new_game") }, icon("plus", 15),
-      el("span", {}, t("editor.launch.new_game")))));
+      el("span", {}, t("editor.launch.new_game"))),
+    el("button", { class: "ghost", onclick: packageGame, title: t("editor.launch.package_hint") }, icon("cube", 15),
+      el("span", {}, t("editor.launch.package")))));
   const nav = el("nav", { class: "rail-nav" });
   nav.append(railBtn("home", t("editor.home.title"), S.view === "home", () => go("home"),
     S.report.errors.length ? el("span", { class: "badge err" }, S.report.errors.length) : null));
@@ -2401,6 +2403,29 @@ function watchPlay() {
     S.playing = false;
     drawRail();
   }, 2000);
+}
+
+// Makes the folder to give out (`mmo publish`) in dist/<name> of this game.
+async function packageGame() {
+  const input = el("input", { class: "big mono", autofocus: true, value: "release",
+    oninput: () => { input.value = input.value.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").slice(0, 40); } });
+  const web = el("input", { type: "checkbox", checked: true });
+  const go = await dialog(t("editor.launch.package"), [
+    el("p", { class: "hint" }, t("editor.launch.package_hint")),
+    el("div", { class: "fld" }, el("label", {}, t("editor.launch.folder")), input),
+    el("label", { class: "check" }, web, el("span", {}, t("editor.launch.package_web"))),
+  ], [
+    { label: t("editor.cancel"), value: null },
+    { label: t("editor.create"), value: "go", primary: true },
+  ], { validate: () => !!input.value });
+  if (!go) return;
+  toast(t("editor.launch.package_working"));
+  try {
+    const r = await api("/api/package", { name: input.value, web: web.checked });
+    toast(t("editor.launch.package_done").replace("{folder}", r.folder));
+  } catch (e) {
+    await say(t("editor.launch.package_failed"), e.message);
+  }
 }
 
 // Copies the template beside this game and opens its editor in a new tab.

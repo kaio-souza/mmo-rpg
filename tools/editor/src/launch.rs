@@ -1,7 +1,8 @@
 //! "Play" and "New game" buttons: the editor runs the kit's `mmo` (next
 //! to it in the same folder, else on PATH) so a designer never opens a
 //! terminal. Play runs `mmo play` on this game; New game runs `mmo new`
-//! beside this game's folder and opens a second editor on the new one.
+//! beside this game's folder and opens a second editor on the new one;
+//! Package runs `mmo publish` into `dist/<name>/` of this game.
 
 use std::io::{BufRead, BufReader};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
@@ -138,6 +139,36 @@ pub fn new_game(dir: &Path) -> Result<String, String> {
     ))
 }
 
+/// Where a package called `name` goes: `dist/<name>` inside the game.
+pub fn package_dir(game: &Path, name: &str) -> Result<PathBuf, String> {
+    if !valid_name(name) {
+        return Err(format!("`{name}`: use only a-z, 0-9, _ and -"));
+    }
+    let dir = game.join("dist").join(name);
+    if dir.exists() {
+        return Err(format!("{} already exists: pick another name", dir.display()));
+    }
+    Ok(dir)
+}
+
+/// Makes the package with `mmo publish`: the game checked, then its
+/// content and assets with the kit's server and client (and the browser
+/// version, unless `web` is off). The programs are the kit's own, built
+/// for the system the editor runs on.
+pub fn package(game: &Path, dir: &Path, web: bool) -> Result<(), String> {
+    let mut cmd = Command::new(kit_tool("mmo"));
+    cmd.arg("publish").arg("--out").arg(dir).current_dir(game);
+    if !web {
+        cmd.arg("--no-web");
+    }
+    let out = cmd.output().map_err(|e| format!("cannot run mmo: {e}"))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let msg = String::from_utf8_lossy(&out.stderr);
+    Err(msg.trim().trim_start_matches("mmo: ").to_owned())
+}
+
 fn free_port() -> Result<u16, String> {
     let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| e.to_string())?;
     l.local_addr().map(|a| a.port()).map_err(|e| e.to_string())
@@ -165,6 +196,15 @@ mod tests {
         for bad in ["", "../x", "a/b", "Game", "jogo novo", &"a".repeat(41)] {
             assert!(!valid_name(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_package_goes_under_dist() {
+        let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system");
+        let dir = package_dir(&game, "release-1").unwrap();
+        assert_eq!(dir, game.join("dist").join("release-1"));
+        assert!(package_dir(&game, "../x").is_err());
+        assert!(package_dir(&game, "").is_err());
     }
 
     #[test]

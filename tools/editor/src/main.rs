@@ -407,6 +407,7 @@ fn router(app: Shared) -> Router {
         .route("/api/replays/run", get(replay_run))
         .route("/api/play", get(play_status).post(play_start))
         .route("/api/new-game", post(new_game))
+        .route("/api/package", post(package_game))
         // One PNG per request; the default limit is far below an image.
         .layer(DefaultBodyLimit::max(art::MAX_PNG_BYTES))
         .layer(axum::middleware::from_fn_with_state(app.clone(), auth::guard))
@@ -1594,6 +1595,35 @@ async fn play_start(State(app): State<Shared>) -> Response {
     match result {
         Ok(()) => Json(json!({ "running": true })).into_response(),
         Err(e) => fail(StatusCode::CONFLICT, e),
+    }
+}
+
+#[derive(Deserialize)]
+struct PackageGame {
+    name: String,
+    #[serde(default = "yes")]
+    web: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// Writes `dist/<name>/` in this game: content, assets, the kit's server
+/// and client, and the browser version (`mmo publish`).
+async fn package_game(State(app): State<Shared>, Json(body): Json<PackageGame>) -> Response {
+    let dir = match launch::package_dir(&app.game, body.name.trim()) {
+        Ok(d) => d,
+        Err(e) => return fail(StatusCode::UNPROCESSABLE_ENTITY, e),
+    };
+    let shown = dir.display().to_string();
+    let game = app.game.clone();
+    match tokio::task::spawn_blocking(move || launch::package(&game, &dir, body.web))
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()))
+    {
+        Ok(()) => Json(json!({ "folder": shown })).into_response(),
+        Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
     }
 }
 

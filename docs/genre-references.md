@@ -8,7 +8,7 @@ Distance: 🟢 close (mostly content), 🟡 one or two large mechanics, 🔴 far
 
 | Work | What defines it | Missing |
 |---|---|---|
-| The Gamer | attributes and skills grow by use, titles, a "system window"; not an MMO, but works as one where every player is a gamer | almost nothing: proficiencies by use, techniques unlocked by proficiency and titles exist. Missing: only the system-window look (a theme); the instant dungeon is an instance (`examples/everyday-system/`) |
+| The Gamer | attributes and skills grow by use, titles, a "system window"; not an MMO, but works as one where every player is a gamer | nothing missing: proficiencies by use, techniques unlocked by proficiency and titles exist; the status window and the System window exist in the client, and the blue look is the `isekai` theme; the instant dungeon is an instance (`examples/everyday-system/`) |
 | Hardcore Leveling Warrior | ranked MMO, death costs a level, classes and titles | content only now (rankings and announcements exist) |
 | Tomb Raider King | unique relics with powers, each with one owner | content only now (relics exist once) |
 | Taming Master | a tamer, pets that grow and evolve | taming is a class ability (D94) and companions exist; missing: growth and evolution ([companions](mounts-and-companions.md)) |

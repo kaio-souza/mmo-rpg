@@ -11,7 +11,7 @@ One command for a game. It runs the kit's other tools, which must sit in the sam
 | `mmo new <folder> [--kit DIR]` | copies the new-game template to a new folder (`--kit` when `mmo` does not run from the kit) |
 | `mmo edit` | the editor on this game |
 | `mmo check` | `validate content --assets assets` |
-| `mmo play [--name NAME]` | `server --dev`, then `client --dev` on it (the login screen; `--name` enters directly as that character); the server stops with the client |
+| `mmo play [--name NAME]` | **a shortcut for development**: `server --dev`, then `client --dev` on it (the login screen; `--name` enters directly as that character); the server stops with the client |
 | `mmo upgrade` | brings this game's content to the kit's [format](content/format.md); the old content is kept in `content-format<N>/` |
 | `mmo play --web [--name NAME] [--port P]` | `server --dev` with browsers on `127.0.0.1:7001`, and the browser client served at `http://127.0.0.1:P/` (8080) by `mmo` itself; it prints the link; Ctrl+C stops both |
 | `mmo publish [--out DIR] [--no-web]` | checks the game, then copies `content/`, `assets/`, `server` and `client` to `dist/` (or `DIR`), and writes `web/` (page, `client.js`, `client_bg.wasm`, `game.bundle`) to serve as static files; it refuses to overwrite a folder |
@@ -30,7 +30,7 @@ A local web page (`http://127.0.0.1:7878`, local only; the version for a publish
 | Texts | key × language table with "missing" marks; **Languages** manages `locales.ron` |
 | Graphics, Floors and scenery, Character | sprites and icons with previews, PNG upload, `tiles.ron` and `sprites.ron`; the parts and palettes of a look (`appearance.ron`) with a layered preview |
 | Theme, Sounds, Effects, Game | interface theme; sound files and bindings; particle bursts for events and techniques, with a preview; game name, icon and login background |
-| Play, New game | buttons at the top of the left bar: **Play** runs `mmo play` on this game (off while its window is open; a failed start shows its last lines); **New game** asks a folder name, runs `mmo new` beside this game's folder and opens an editor on the new game in a new tab |
+| Play, New game, Package | buttons at the top of the left bar: **Play** runs `mmo play` on this game (off while its window is open; a failed start shows its last lines); **New game** asks a folder name, runs `mmo new` beside this game's folder and opens an editor on the new game in a new tab; **Package** asks a name and runs `mmo publish` into `dist/<name>/` of this game (server, client, content, assets and, if ticked, the browser version), showing the check's errors when it refuses |
 | Economy, Moderation, Replays | the `admin` reports and actions with buttons; a recorded zone seen from above with a timeline |
 
 Save in the editor with a `--dev` server running and the change is in the game within seconds.

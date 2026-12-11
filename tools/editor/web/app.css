@@ -535,7 +535,8 @@ label.check { display: flex; align-items: center; gap: 8px; color: var(--dim); f
 }
 .quick:hover { color: var(--text); border-color: #313a47; }
 .quick span { flex: 1; text-align: left; }
-.launch { display: flex; gap: 6px; margin: 8px 0 4px; }
+.launch { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.launch .primary { flex-basis: 100%; }
 .launch button { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1; padding: 6px 8px; font-size: 12.5px; }
 .launch button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 kbd {
