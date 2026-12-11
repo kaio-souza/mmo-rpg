@@ -15,6 +15,7 @@ Start here, then read only the page you need.
 | [Homes and crops](content/homes.md) | Built: a home entered with a deed, plots and crops that grow by world days |
 | [Lore](content/lore.md) | Written pieces of the world in pages, read from dialogues, signs and books; the journal |
 | [Assets](assets.md) | Images, animation strips, tiles, icons, themes, fonts, sounds |
+| [Objects](content/objects.md) | Make a house, a gate or a well in the editor: the builder, your own pictures, the cells |
 | [Scenery](scenery.md) | Variants, multi-tile objects (buildings, wells, stalls), blends between terrains, roofs, how to build a town |
 | [Client](client.md) | Screens, controls, chat commands, what the client keeps |
 | [Browser client](web.md) | Build the client for the browser, serve it, and the server's WebSocket port |

@@ -156,6 +156,8 @@ pub struct ValidatedCatalog {
     /// Damage types, sorted by id.
     damage_types: Vec<crate::DamageTypeDef>,
     statuses: Vec<crate::StatusDef>,
+    /// Objects of several tiles by id (`objects/`).
+    objects: BTreeMap<String, crate::object::ObjectDef>,
     /// Homes and crops, sorted by id.
     homes: Vec<crate::HomeDef>,
     crops: Vec<crate::CropDef>,
@@ -1409,6 +1411,7 @@ impl Catalog {
             bundles,
             locales,
             zones,
+            objects: object_defs,
             npcs,
             dialogues,
             items,
@@ -1490,6 +1493,11 @@ impl ValidatedCatalog {
     pub fn zone_by_name(&self, name: &str) -> Option<(ZoneId, &ZoneDef)> {
         let i = self.zones.iter().position(|z| z.name == name)?;
         Some((ZoneId::new(u32::try_from(i).ok()?), self.zones.get(i)?))
+    }
+
+    /// The objects of several tiles, by id.
+    pub fn objects(&self) -> &BTreeMap<String, crate::object::ObjectDef> {
+        &self.objects
     }
 
     pub fn zones(&self) -> impl Iterator<Item = (ZoneId, &ZoneDef)> {

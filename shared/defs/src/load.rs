@@ -199,6 +199,34 @@ pub fn from_text(files: &[(&str, &str)]) -> Result<Catalog, ContentErrors> {
     Ok(cat)
 }
 
+/// Width and height of every PNG under `dir`, by file stem, read from the
+/// file header (`AssetNames`).
+#[allow(clippy::disallowed_methods)]
+pub(crate) fn png_sizes(dir: &Path) -> std::collections::BTreeMap<String, (u32, u32)> {
+    let mut out = std::collections::BTreeMap::new();
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for path in rd.flatten().map(|e| e.path()) {
+        if path.is_dir() {
+            out.extend(png_sizes(&path));
+        } else if path.extension().is_some_and(|e| e == "png")
+            && let Some(stem) = path.file_stem()
+            && let Ok(bytes) = std::fs::read(&path)
+            && bytes.get(..8) == Some(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a])
+        {
+            let be = |i: usize| {
+                bytes
+                    .get(i..i + 4)
+                    .and_then(|b| <[u8; 4]>::try_from(b).ok())
+                    .map_or(0, u32::from_be_bytes)
+            };
+            out.insert(stem.to_string_lossy().into_owned(), (be(16), be(20)));
+        }
+    }
+    out
+}
+
 /// File stems of every PNG under `dir` (`AssetNames`): the only other
 /// place `defs` reads the disk, next to [`load`].
 #[allow(clippy::disallowed_methods)]

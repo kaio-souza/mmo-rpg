@@ -68,6 +68,7 @@ mod tests {
         let page = [
             include_str!("../web/app.js"),
             include_str!("../web/looks.js"),
+            include_str!("../web/objects.js"),
             include_str!("../web/langs.js"),
             include_str!("../web/sounds.js"),
             include_str!("../web/game.js"),

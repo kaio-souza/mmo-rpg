@@ -28,7 +28,7 @@ Everything here is picked by a hash of the tile position. Nothing is stored, not
 
 ## Objects of several tiles
 
-`content/objects/<id>.ron` and `zones/<zone>/objects.ron` (see [world](content/world.md#objects)). The editor has an Objects screen and a stamp tool on the map. The protocol sends them after each chunk (`ChunkObjects`, protocol 44).
+`content/objects/<id>.ron` and `zones/<zone>/objects.ron` (see [world](content/world.md#objects)). The editor has an Objects screen with a **builder** and a stamp tool on the map ([objects](content/objects.md)). The protocol sends them after each chunk (`ChunkObjects`, protocol 44).
 
 ## Blends between terrains
 
@@ -44,7 +44,7 @@ An object may name `inside`: a sprite of the same size drawn instead while the l
 
 ## The kit's art
 
-The example's houses, walls, gate, tower, well, stalls and props are drawn by a script (`testes-arte/town-v1/townkit.py`) that composes boxes and roofs in the palette of the approved walls: ten pieces cost no generation. A game may replace any file with its own art of the same size.
+The example's houses, walls, gate, tower, well, stalls and props were drawn by a script from boxes and roofs in the palette of the approved walls, at no generation cost; the editor's **builder** draws the same pieces in Rust, with nothing to install. A game may replace any file with its own art of the same size; the object page checks the size ([objects](content/objects.md)).
 
 ## Making a town that reads as one
 

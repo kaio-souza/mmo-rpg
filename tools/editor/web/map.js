@@ -1486,6 +1486,11 @@ function isoScene(canvas, cam, hover) {
     const b = objectBrief(o.object);
     tall.push({ d: o.pos.x + b.w - 1 + o.pos.y + b.h - 1 + 0.005, x: o.pos.x, y: o.pos.y, object: { ...b, id: o.object } });
   });
+  // The stamp's ghost: where the object would stand, its top-left corner on the hovered tile.
+  if (M.tool === "object" && M.object && hover) {
+    const b = objectBrief(M.object);
+    tall.push({ d: hover.x + b.w - 1 + hover.y + b.h - 1 + 0.006, x: hover.x, y: hover.y, object: { ...b, id: M.object }, ghost: true });
+  }
   if (S.extra.zone?.spawn) tall.push({ d: S.extra.zone.spawn.x + S.extra.zone.spawn.y, x: S.extra.zone.spawn.x, y: S.extra.zone.spawn.y, spawn: true });
   tall.sort((a, b) => a.d - b.d);
   const labels = [];
@@ -1503,6 +1508,7 @@ function isoScene(canvas, cam, hover) {
     }
     if (it.object) {
       const o = it.object, im = o.sprite ? rpImg(o.sprite) : null;
+      g.globalAlpha = it.ghost ? 0.5 : 1;
       // The footprint, then the picture with its bottom edge on the front corner.
       const [ox, oy] = scr(it.x + (o.w - 1) / 2, it.y + (o.h - 1) / 2);
       const hw = RP_TW * k, hh = RP_TH * k, n = (o.w + o.h) / 2;
@@ -1514,7 +1520,8 @@ function isoScene(canvas, cam, hover) {
       if (im && im.complete && im.naturalWidth) {
         g.drawImage(im, ox - im.naturalWidth * k / 2, oy + n * hh - im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k);
       }
-      labels.push({ sx: ox, sy: oy, text: o.id, color: "#ffc850" });
+      g.globalAlpha = 1;
+      if (!it.ghost) labels.push({ sx: ox, sy: oy, text: o.id, color: "#ffc850" });
       continue;
     }
     if (it.spawn) {

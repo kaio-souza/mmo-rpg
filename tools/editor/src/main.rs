@@ -12,6 +12,7 @@
 
 mod art;
 mod auth;
+mod buildings;
 mod effects;
 mod game;
 mod langs;
@@ -232,6 +233,15 @@ fn router(app: Shared) -> Router {
             }),
         )
         .route(
+            "/objects.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/objects.js"),
+                )
+            }),
+        )
+        .route(
             "/looks.js",
             get(|| async {
                 (
@@ -365,6 +375,8 @@ fn router(app: Shared) -> Router {
         .route("/api/save", post(save))
         .route("/api/art/{kind}/{name}", get(art))
         .route("/api/art", get(art_list))
+        .route("/api/building", get(building_png))
+        .route("/api/building/info", get(building_info))
         .route("/api/art/{kind}/{folder}/{name}", post(art_upload))
         .route("/api/tiles", get(tiles).post(tiles_save))
         .route("/api/sprite-manifest", get(manifest).post(manifest_save))
@@ -1119,7 +1131,9 @@ async fn art_list(State(app): State<Shared>) -> Response {
         let mut bad_strips = Vec::new();
         let mut strips: BTreeMap<String, (u32, u32)> = BTreeMap::new();
         for (i, f, d, whole) in &split {
-            let odd = !whole && usual(&i.folder).is_some_and(|u| u != (i.width / f, i.height / d));
+            let odd = !whole
+                && !art::FREE_SIZE_FOLDERS.contains(&i.folder.as_str())
+                && usual(&i.folder).is_some_and(|u| u != (i.width / f, i.height / d));
             if (*whole && (*f, *d) != (1, 1)) || odd {
                 bad_strips.push(i.name.clone());
             }
@@ -1176,6 +1190,44 @@ async fn art(State(app): State<Shared>, UrlPath((kind, name)): UrlPath<(String, 
     match found.and_then(|p| std::fs::read(p).ok()) {
         Some(bytes) => ([(header::CONTENT_TYPE, "image/png")], bytes).into_response(),
         None => fail(StatusCode::NOT_FOUND, name),
+    }
+}
+
+/// The picture of a building the page is composing (`kind`, size, material
+/// ...: [`buildings::Params`]); nothing is written until the designer saves.
+async fn building_png(Query(p): Query<buildings::Params>) -> Response {
+    let built = match buildings::build(&p) {
+        Ok(b) => b,
+        Err(e) => return fail(StatusCode::UNPROCESSABLE_ENTITY, e),
+    };
+    let image = match p.variant.as_deref() {
+        Some("inside") => built.inside.as_ref(),
+        Some("night") => built.night.as_ref(),
+        _ => Some(&built.outside),
+    };
+    match image.map(buildings::png) {
+        Some(Ok(bytes)) => ([(header::CONTENT_TYPE, "image/png")], bytes).into_response(),
+        Some(Err(e)) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+        None => fail(StatusCode::NOT_FOUND, "this piece has no such picture".to_owned()),
+    }
+}
+
+/// What goes with the picture: the footprint, which cells block, the light.
+async fn building_info(Query(p): Query<buildings::Params>) -> Response {
+    match buildings::build(&p) {
+        Ok(b) => Json(json!({
+            "w": b.w,
+            "h": b.h,
+            "solid": b.solid,
+            "hides": b.hides,
+            "light": b.light,
+            "width": b.outside.width,
+            "height": b.outside.height,
+            "inside": b.inside.is_some(),
+            "night": b.night.is_some(),
+        }))
+        .into_response(),
+        Err(e) => fail(StatusCode::UNPROCESSABLE_ENTITY, e),
     }
 }
 

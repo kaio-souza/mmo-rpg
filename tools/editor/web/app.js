@@ -682,6 +682,7 @@ function drawSide() {
   const make = creatable(c);
   side.append(el("div", { class: "side-head" },
     el("h2", {}, catLabel(c)), el("span", { class: "count" }, filesOf(c).length), el("div", { class: "grow" }),
+    make === "object" ? el("button", { class: "sm", onclick: buildDialog }, icon("sparkle", 16), t("editor.build.button")) : null,
     make ? el("button", { class: "primary sm", onclick: () => startNew(make) }, icon("plus", 16), t("editor.new")) : null));
   const search = searchBox(S.filter, (v) => { S.filter = v; drawSideList(); });
   const input = search.querySelector("input");
@@ -1049,6 +1050,7 @@ function drawPanel() {
     const s = S.schemas[S.kind];
     if (S.kind === "map" && S.extra) page.append(el("section", { class: "card" }, mapPanel()));
     else if (S.kind === "dialogue") page.append(...dialogueEditor());
+    else if (S.kind === "object") page.append(...objectEditor());
     else page.append(el("div", { class: "formcols" }, ...formOf(s, S.value)));
   } else {
     // A file with no form: the editor says why before showing its text.

@@ -215,8 +215,15 @@ pub fn save(
     })
 }
 
+/// Folders whose pictures differ in size by nature: a building is as wide as
+/// its footprint.
+pub const FREE_SIZE_FOLDERS: &[&str] = &["objects"];
+
 /// The size every other image of the folder shares, when they agree.
 fn folder_size(assets: &Path, kind: &str, folder: &str, skip: &str) -> Option<(u32, u32)> {
+    if FREE_SIZE_FOLDERS.contains(&folder) {
+        return None;
+    }
     let mut sizes = list(assets, kind)
         .into_iter()
         .filter(|i| i.folder == folder && i.name != skip && i.width > 0)
@@ -284,6 +291,20 @@ mod tests {
 
         assert!(save(&dir, "sprite", "creatures", "bad", b"nope", false).is_err());
         assert!(save(&dir, "theme", "", "x", &png(8, 8), false).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn buildings_may_be_of_any_size() {
+        let dir = std::env::temp_dir().join(format!("art-objects-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        save(&dir, "sprite", "objects", "house_a", &png(232, 200), false).unwrap();
+        let second = save(&dir, "sprite", "objects", "tower_b", &png(104, 230), false).unwrap();
+        assert!(second.warnings.is_empty(), "{:?}", second.warnings);
+        // Other folders still say so.
+        save(&dir, "sprite", "creatures", "wolf", &png(64, 64), false).unwrap();
+        let odd = save(&dir, "sprite", "creatures", "boar", &png(48, 48), false).unwrap();
+        assert_eq!(odd.warnings.len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

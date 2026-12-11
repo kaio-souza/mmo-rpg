@@ -10,6 +10,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 |---|---|---|
 | `zones/<zone>/zone.ron`, `map.ron` | an area: where it sits, spawn, regions, the tile map | [world](world.md) |
 | `zones/<zone>/monsters.ron`, `npcs.ron`, `nodes.ron` | what spawns in that area | [world](world.md) |
+| `objects/<id>.ron`, `zones/<zone>/objects.ron` | a building, well or stall of several tiles, and where it stands | [objects](objects.md) |
 | `monsters/<id>.ron` | a monster | [world](world.md#monsters) |
 | `classes/<id>.ron` | a class | [characters](characters.md#classes) |
 | `proficiencies/<id>.ron` | a skill that grows by use | [characters](characters.md#proficiencies) |

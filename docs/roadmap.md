@@ -105,6 +105,7 @@ Towns that look like towns ([scenery](scenery.md), [D106](decisions.md), [D107](
 | V5 | ✅ **Done:** Blends between terrains | dirt meets grass with a soft edge |
 | V6 | ✅ **Done:** Roofs that hide when entered | a player walks into a house |
 | V7 | ✅ **Done: lit windows at night.** *Next: chimney smoke, ambient sounds* | a town breathes |
+| V8 | ✅ **Done: the builder in the editor** ([D108](decisions.md)): a house, wall, gate, tower or prop drawn from options, a clickable grid of cells, a preview over the footprint and a size check in plain words ([objects](content/objects.md)) | a designer makes a house without drawing or code |
 
 ### Ideas (not scheduled)
 

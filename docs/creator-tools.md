@@ -21,7 +21,7 @@ flowchart LR
 - **`mmo bake`** renders a model with a fixed isometric camera into strips for each animation and direction: walk, attack, fall, idle (4 renders per animation, since there are 4 directions).
 - **Pixel-art look by default**: render at low resolution, no smoothing, outline pass, light from a fixed angle, colours snapped to the game's palette, so baked art sits beside hand-drawn art.
 - **Palette keys**: materials named in the model (`skin`, `hair`, `cloth_main`) become the palette keys the layered characters already use ([character parts](character-parts.md)); one base body with a skeleton serves every outfit.
-- **Tiles and objects**: a voxel wall, tree or chest bakes into a tile or object with its footprint and light settings.
+- **Tiles and objects**: a voxel wall, tree or chest bakes into a tile or object with its footprint and light settings. *Built so far: the editor's builder draws houses, walls, gates and props from options ([objects](content/objects.md)).*
 - **Editor**: upload a model, tick the animations, see it on a tile beside other art, send to review.
 - **Retarget**: animations from one humanoid skeleton reused on others; a library of base animations shipped CC0 with the kit.
 
