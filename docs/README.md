@@ -10,6 +10,12 @@ Start here, then read only the page you need.
 | [Getting started](getting-started.md) | Make a game from the template, run it, edit it |
 | [Concepts](concepts.md) | Game folder, content as data, the isometric world, ticks, zones, regions |
 | [Content](content/README.md) | Every content file type, with its fields and an example to copy |
+| [Characters](content/characters.md) | Classes, proficiencies, techniques, titles, statuses, formulas, gifts at creation |
+| [World](content/world.md) | Zones, maps, spawns, regions, portals, instances and dungeons |
+| [Items and economy](content/items-and-economy.md) | Items, loot, shops, recipes, nodes and the economy numbers |
+| [NPCs and quests](content/npcs-and-quests.md) | NPCs, dialogues, quests, emotes and moderation reasons |
+| [Premium currency](content/premium.md) | An optional premium currency, off by default, credited by an admin |
+| [Texts](content/text.md) | Every text in `text/`: keys, languages and the editor's Texts screen |
 | [Editor on a published game](editor-live.md) | VPN, login and roles, draft and publish, history, test world |
 | [Content format](content/format.md) | `format.ron` and `mmo upgrade`: a game keeps working when the kit is updated |
 | [Homes and crops](content/homes.md) | Built: a home entered with a deed, plots and crops that grow by world days |

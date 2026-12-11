@@ -79,7 +79,7 @@ A kit for building 2D isometric, tile-based MMOs in Rust: an authoritative serve
 - **Saves that survive updates:** character data is versioned and migrated, so a new version never breaks saved characters.
 - **Guarded code:** CI checks that each part depends only on what it is allowed to, and audits dependencies.
 - **Content only grows:** updates add classes, titles, quests and items without taking anything from players.
-- **MIT licence**, and an example game in the style of The Gamer, [Everyday System](examples/everyday-system/README.md) (6 zones, 2 monsters, 4 items, 6 titles), to learn from.
+- **MIT licence**, and an example game in the style of The Gamer, [Everyday System](examples/everyday-system/README.md) (8 zones, 37 monsters, 74 items, 39 titles), to learn from.
 
 ## Try it in five steps
 

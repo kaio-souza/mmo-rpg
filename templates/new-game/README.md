@@ -5,14 +5,13 @@ The starting point of a game made with the kit. Copy this folder and you have a 
 ## Start
 
 ```sh
-cp -r templates/new-game ~/mygame
+mmo new ~/mygame                                  # copies this template
 cd ~/mygame
-editor                                            # build the game
-server --dev                                      # another terminal
-client --dev --server 127.0.0.1:7000 --name Ana   # another terminal
+mmo play                                          # server and game window together
+mmo edit                                          # the editor, at http://127.0.0.1:7878
 ```
 
-With the kit's binaries on your `PATH` (`cargo build --release` in the kit). Without it: `cargo run --release --manifest-path ~/mmo-kit/Cargo.toml -p editor`, and the same for `server` and `client`. See [getting started](../../docs/getting-started.md).
+With the kit's binaries on your `PATH` (`cargo build --release` in the kit). See [getting started](../../docs/getting-started.md) and [tools](../../docs/tools.md#mmo).
 
 ## What is here
 

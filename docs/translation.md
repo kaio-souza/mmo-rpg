@@ -5,7 +5,7 @@ The project's AI agent translates every **required** language of a game (`conten
 ## Before translating
 
 1. Read the English entry: `note` (what the text is for, who says it, when it shows) and `max_chars`.
-2. Use the glossary below, and the game's own glossary if it has one (the example's: [`examples/everyday-system/translation.md`](../examples/everyday-system/translation.md)): a term that already has a translation keeps it.
+2. Use the glossary below, and the game's own glossary if it has one: a term that already has a translation keeps it.
 3. Keep the System's tone: neutral and slightly dry; critical messages always neutral.
 
 ## Technical rules
