@@ -13,6 +13,9 @@ targets = [
 [advisories]
 version = 2
 yanked = "deny"
+# The ignore below is needed with some advisory database snapshots and not
+# with others: an unused one is no problem.
+unused-ignored-advisory = "allow"
 ignore = [
     # ttf-parser (inside fontdue) is unmaintained, with no known vulnerability;
     # it only reads the fonts shipped in assets/. Revisit: skrifa.
