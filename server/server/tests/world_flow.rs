@@ -111,3 +111,60 @@ async fn wolves_left_alone_open_the_towns_bounties() {
         "{treasuries:?}"
     );
 }
+
+/// A town with guards and an empty treasury cannot pay them: its legitimacy
+/// falls at each pay.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_town_that_cannot_pay_its_guards_loses_legitimacy() {
+    let root = std::env::temp_dir().join(format!("town-flow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system");
+    copy_dir(&game.join("content"), &root.join("content"));
+    std::fs::write(
+        root.join("content/towns/meadow_town.ron"),
+        r#"(zones: ["meadow"], treasury: 0, ceiling: 100000,
+            guards: Some((wanted: 4, wage: 20, pay_every_secs: 10)),
+            legitimacy: Some((start: 700, unpaid_guard: -60, window_secs: 600)),
+            evasion: [(below: 400, permille: 300)])"#,
+    )
+    .unwrap();
+    let port = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let _server = Server(
+        Command::new(env!("CARGO_BIN_EXE_server"))
+            .args(["--dev", "--address", &format!("127.0.0.1:{port}")])
+            .arg("--data-dir")
+            .arg(root.join("data"))
+            .arg("--content")
+            .arg(root.join("content"))
+            .args(["--zone", "meadow", "--threads", "2"])
+            .arg("--allow-missing-text")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    for _ in 0..300 {
+        if tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let repo =
+        persistence::Repository::open(&format!("sqlite:{}", root.join("data/game.db").display())).unwrap();
+    // 700 -> 460 at the first pay (four guards unpaid), 220 at the second.
+    let mut legitimacy = Vec::new();
+    for _ in 0..80 {
+        legitimacy = repo.town_states().await.unwrap_or_default();
+        if legitimacy.first().is_some_and(|t| t.legitimacy <= 220) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    assert_eq!(
+        legitimacy.first().map(|t| (t.town.as_str(), t.legitimacy)),
+        Some(("meadow_town", 220))
+    );
+}

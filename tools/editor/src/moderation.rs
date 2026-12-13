@@ -63,6 +63,7 @@ pub async fn economy(db: &Db) -> Result<Value, String> {
     // Towns: the treasury now and the taxes of the last week.
     let treasuries = repo.town_treasuries().await.map_err(|e| e.to_string())?;
     let flows = repo.town_flows(since).await.map_err(|e| e.to_string())?;
+    let states = repo.town_states().await.map_err(|e| e.to_string())?;
     let towns: Vec<Value> = treasuries
         .iter()
         .map(|(id, coins)| {
@@ -71,7 +72,8 @@ pub async fn economy(db: &Db) -> Result<Value, String> {
                 .filter(|(t, _, _)| t == id)
                 .map(|(_, f, n)| (f.as_str(), *n))
                 .collect();
-            json!({ "id": id, "treasury": coins, "flows": by_flow })
+            let legitimacy = states.iter().find(|t| t.town == *id).map(|t| t.legitimacy);
+            json!({ "id": id, "treasury": coins, "legitimacy": legitimacy, "flows": by_flow })
         })
         .collect();
     // World quests with an escrow: on offer or waiting for their takers.

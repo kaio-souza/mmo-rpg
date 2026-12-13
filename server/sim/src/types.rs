@@ -503,6 +503,11 @@ pub enum Command {
     GoalsDone {
         ids: Vec<String>,
     },
+    /// The thousandths of each town's taxes that are evaded now, by town id
+    /// (towns missing here: none). Set by the gateway from their legitimacy.
+    TownEvasion {
+        rows: Vec<(String, u16)>,
+    },
     /// The world quests on offer now (`quests/<id>.ron` ids with `offer:
     /// World`): only these may be started, and `Offered` holds for them.
     WorldQuests {

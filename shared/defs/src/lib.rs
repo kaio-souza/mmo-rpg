@@ -90,7 +90,7 @@ pub use quest::{
 };
 pub use rank::{MAX_RANKING_SIZE, RankBy, RankingDef, ranking_name_key};
 pub use rules::{AFFINITY_MAX, Condition, Effect, HAIR_PART, KARMA_MAX, MAX_EFFECTS, QuestStatus};
-pub use signal::{Direction, Measure, SignalDef, Streak, TICKS_PER_SECOND, WINDOW_SECS_MAX};
+pub use signal::{Direction, Measure, SignalDef, Streak, TICKS_PER_SECOND, TownStat, WINDOW_SECS_MAX};
 pub use social::{
     BountyRules, ChatRules, FameCounter, FameRules, FriendRules, GuildRules, MAX_ATTACHMENTS, MAX_FRIENDS,
     MAX_GUILD_NAME, MAX_GUILD_TAG, MailRules, MarketRules, MarriageRules, MentorRules, PartyLoot, PartyRules,
@@ -103,7 +103,7 @@ pub use sound::{
 };
 pub use statuses::{StatusDef, status_desc_key, status_name_key};
 pub use tame::{Tame, TameReq};
-pub use town::{Taxes, TownDef, town_name_key};
+pub use town::{Evasion, Guards, Legitimacy, MAX_LEGITIMACY, Taxes, TownDef, town_name_key};
 pub use zone::{
     DENSE_SPAWN, HANDOFF_DEPTH, InstanceRule, MAX_FLOOR, MAX_VIEW_RADIUS, MAX_ZONE_SIDE, Moment,
     MonsterSpawn, PortalDef, Rect, RegionDef, RegionKind, SEAM_BAND, TileDef, Weather, WeatherChance,

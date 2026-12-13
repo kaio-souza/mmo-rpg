@@ -8,7 +8,7 @@ Two steps are built: [server goals](content/characters.md#server-goals), one sha
 
 | Piece | How it works |
 |---|---|
-| `signals/<id>.ron` | `MonstersAlive(monster, zone)` and `PlayerDeaths(zone)`, a window, a threshold, patience and gap tolerance ([format](content/world.md#signals)) |
+| `signals/<id>.ron` | `MonstersAlive(monster, zone)`, `PlayerDeaths(zone)` and `TownStat(town, stat)` (measured by the gateway), a window, a threshold, patience and gap tolerance ([format](content/world.md#signals)) |
 | Zone | counts on the tick its window ends and reports `(signal, value)`; also reports who took and who completed a world quest |
 | Gateway | sums the zones, follows each streak, and every second decides: open (the signal is on and the town can fund it), withdraw (calm, expired or full) |
 | Escrow | `Coins × max_takers` leave the town's treasury into `world_quests` when the quest opens; a withdrawal returns what no taker earned (past the ceiling it is destroyed); payouts come out of what stays held |

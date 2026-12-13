@@ -1219,7 +1219,7 @@ impl Catalog {
         };
         let signals = {
             let p = &mut problems;
-            let (zone_defs, monster_names) = (&zones, &monster_ids);
+            let (zone_defs, monster_names, town_defs) = (&zones, &monster_ids, &towns);
             crate::signal::validate_signals(
                 &self.signals,
                 |name| monster_names.get(name).copied(),
@@ -1230,6 +1230,7 @@ impl Catalog {
                         .and_then(|i| u32::try_from(i).ok())
                         .map(ZoneId::new)
                 },
+                town_defs,
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };

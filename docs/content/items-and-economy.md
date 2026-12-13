@@ -88,6 +88,15 @@ Recipes are taught by NPC dialogue (`LearnRecipe`). Crafted equipment is signed 
 - **Shop:** of each NPC purchase, `shop_permille` goes to the treasury and the rest is destroyed as before. **The price does not change.** Selling to a shop is not taxed.
 - **Trade:** of the coins each side gives, `trade_permille` goes to the treasury before the other side receives the rest.
 - Shares round down; a tax that rounds to nothing is not taken.
+- **Guards and legitimacy** ([D115](../decisions.md)), all optional:
+
+```ron
+    guards: Some((wanted: 4, wage: 20, pay_every_secs: 3600)),          // paid out of the treasury, destroyed (a sink)
+    legitimacy: Some((start: 700, unpaid_guard: -60, quest_completed: 15, recover_per_window: 1, window_secs: 600)),
+    evasion: [(below: 200, permille: 700), (below: 400, permille: 300)], // taxes not collected: ascending `below`
+```
+
+  Each guard the treasury cannot pay at a pay costs `unpaid_guard`; legitimacy (0 to 1000) drifts back to `start` and rises by `quest_completed` for each world quest the town funded that a player completes. Under a band's `below`, that share of every tax is not collected: it is destroyed as before towns (the price never changes). A [signal](world.md#signals) can read it with `TownStat(town: "meadow_town", stat: Legitimacy)` to post a quest that restores order. Guards are paid for, not placed: no NPC changes with the count yet.
 - Text: `town.<id>.name`. A zone belongs to one town at most; `ceiling` is at least 1 and not below `treasury`.
 - The editor's **Economy** screen lists each town's treasury and what it collected in the last week; `admin report economy` prints the same.
 

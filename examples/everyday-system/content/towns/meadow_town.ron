@@ -1,3 +1,14 @@
 // The meadow's town: 5% of each shop purchase and 2% of the coins in a trade there go to its treasury
 // (they are not destroyed); above the ceiling the excess is.
-(zones: ["meadow"], treasury: 2000, ceiling: 100000, taxes: (shop_permille: 50, trade_permille: 20))
+// It pays 4 guards every hour. A guard it cannot pay costs legitimacy; under 400 a third of the taxes
+// are evaded (they go to the sink), under 200 most of them. It climbs back slowly, and faster when
+// players finish the quests it funds.
+(
+    zones: ["meadow"],
+    treasury: 2000,
+    ceiling: 100000,
+    taxes: (shop_permille: 50, trade_permille: 20),
+    guards: Some((wanted: 4, wage: 20, pay_every_secs: 3600)),
+    legitimacy: Some((start: 700, unpaid_guard: -60, quest_completed: 15, recover_per_window: 1, window_secs: 600)),
+    evasion: [(below: 200, permille: 700), (below: 400, permille: 300)],
+)

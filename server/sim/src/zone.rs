@@ -162,6 +162,8 @@ pub struct Zone {
     pub(crate) taken_items: std::collections::BTreeSet<base::ItemId>,
     /// Server goals reached (`Command::GoalsDone`).
     pub(crate) goals_done: std::collections::BTreeSet<String>,
+    /// Thousandths of each town's taxes evaded (`Command::TownEvasion`).
+    pub(crate) evasion: std::collections::BTreeMap<String, u16>,
     /// World quests on offer (`Command::WorldQuests`).
     pub(crate) offered: std::collections::BTreeSet<base::QuestId>,
     /// The same by name, kept to resolve again when content reloads (ids
@@ -224,6 +226,7 @@ impl Zone {
             lore_opened: Vec::new(),
             taken_items: std::collections::BTreeSet::new(),
             goals_done: std::collections::BTreeSet::new(),
+            evasion: std::collections::BTreeMap::new(),
             offered: std::collections::BTreeSet::new(),
             offered_names: std::collections::BTreeSet::new(),
             world_events: Vec::new(),

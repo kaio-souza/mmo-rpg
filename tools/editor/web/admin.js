@@ -126,11 +126,13 @@ function drawEconomy() {
     el("p", { class: "hint" }, t("editor.economy.towns_hint")),
     towns.length ? el("div", { class: "stat-table" },
       el("div", { class: "st-row st-head" }, el("span", {}, t("editor.economy.town")), el("span", {}, t("editor.economy.treasury")),
-        el("span", {}, t("editor.economy.tax_shop")), el("span", {}, t("editor.economy.tax_trade")), el("span", {}, t("editor.economy.overflow"))),
+        el("span", {}, t("editor.economy.legitimacy")), el("span", {}, t("editor.economy.tax_shop")), el("span", {}, t("editor.economy.tax_trade")),
+        el("span", {}, t("editor.economy.wages")), el("span", {}, t("editor.economy.overflow"))),
       towns.map((x) => el("div", { class: "st-row" },
         el("span", { class: "mono" }, x.id), el("span", { class: "mono" }, num(x.treasury)),
+        el("span", { class: "mono" }, x.legitimacy == null ? "-" : num(x.legitimacy)),
         el("span", { class: "mono" }, num(x.flows.tax_shop || 0)), el("span", { class: "mono" }, num(x.flows.tax_trade || 0)),
-        el("span", { class: "mono" }, num(x.flows.overflow || 0)))))
+        el("span", { class: "mono" }, num(x.flows.wages || 0)), el("span", { class: "mono" }, num(x.flows.overflow || 0)))))
       : el("p", { class: "hint" }, t("editor.economy.no_towns"))));
 
   // World quests: the coins a town holds back for them and who took them.

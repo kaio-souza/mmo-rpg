@@ -592,4 +592,10 @@
     "npc.scout.option.patrol_done": (text: "I walked the whole trail", note: "Dialogue option.", max_chars: 160),
     "npc.scout.taken": (text: "Good. The town pays, not me. Mind the thicket.", note: "Scout's answer after a world quest is taken.", max_chars: 160),
     "npc.scout.paid": (text: "Well done. The town thanks you.", note: "Scout's answer after a world quest is paid.", max_chars: 160),
+    "quest.reinforce_the_guard.name": (text: "Reinforce the Guard", note: "Quest name.", max_chars: 160),
+    "quest.reinforce_the_guard.desc": (text: "The town cannot pay its guards and the people no longer trust it. Thin the wolves so the guards can breathe.", note: "Quest description: a world quest.", max_chars: 160),
+    "npc.guard.option.reinforce": (text: "I will help the guard", note: "Dialogue option.", max_chars: 160),
+    "npc.guard.option.reinforce_done": (text: "The wolves are thinned", note: "Dialogue option.", max_chars: 160),
+    "npc.guard.taken": (text: "Thank you. The town will pay what it can.", note: "Guard's answer after a world quest is taken.", max_chars: 160),
+    "npc.guard.paid": (text: "The people will remember this.", note: "Guard's answer after a world quest is paid.", max_chars: 160),
 }

@@ -1170,3 +1170,42 @@ fn the_vow_raises_defense_for_a_while() {
     }
     assert_eq!(defense(&r), 10, "it ran out");
 }
+
+#[test]
+fn evaded_taxes_are_not_collected_and_go_to_the_sink() {
+    use crate::types::TaxKind;
+    let mut r = Run::in_town();
+    r.enter(3_000);
+    let smith = r.entity_of::<crate::zone::NpcComp>();
+    r.tick(&[
+        Command::TownEvasion {
+            rows: vec![("hollow".to_owned(), 400)],
+        },
+        Command::OpenShop {
+            player: P1,
+            target: smith,
+        },
+    ]);
+    // Five breads at 10 = 50 copper; the tax is 5% (2); 40% of it is evaded:
+    // 1 is collected (rounded down) and the rest is destroyed as before.
+    r.tick(&[Command::Buy {
+        player: P1,
+        index: 0,
+        qty: 5,
+    }]);
+    assert_eq!(r.refusals(), vec![]);
+    assert_eq!(r.sheet().coins, 2_950, "the price is the same");
+    assert_eq!(r.out.taxes, vec![("hollow".to_owned(), TaxKind::Shop, 1)]);
+    assert_eq!(r.out.coins, vec![(CoinFlow::ShopPurchase, 49)]);
+    // Evading it all collects nothing and destroys the whole price.
+    r.tick(&[Command::TownEvasion {
+        rows: vec![("hollow".to_owned(), 1000)],
+    }]);
+    r.tick(&[Command::Buy {
+        player: P1,
+        index: 0,
+        qty: 5,
+    }]);
+    assert!(r.out.taxes.is_empty());
+    assert_eq!(r.out.coins, vec![(CoinFlow::ShopPurchase, 50)]);
+}

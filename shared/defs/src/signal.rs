@@ -7,7 +7,7 @@
 //! ```ron
 //! // content/signals/wolves_crowd.ron
 //! (
-//!     measure: MonstersAlive(monster: "wolf"),   // or PlayerDeaths; both take zone: Some("meadow")
+//!     measure: MonstersAlive(monster: "wolf"),   // or PlayerDeaths; both take zone: Some("meadow"); or TownStat(town: "meadow_town", stat: Legitimacy)
 //!     window_secs: 60,       // measured once per window
 //!     threshold: 12,         // high means >= 12 (Above) or <= 12 (Below)
 //!     direction: Above,
@@ -33,8 +33,18 @@ pub const WINDOW_SECS_MAX: u64 = 86_400;
 /// Most windows of patience or tolerance.
 pub const MAX_WINDOWS: u8 = 100;
 
+/// A number the gateway keeps about a town.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub enum TownStat {
+    /// Coins in its treasury.
+    Treasury,
+    /// Its legitimacy, 0 to 1000 (the town must have `legitimacy`).
+    Legitimacy,
+}
+
 /// What is measured (appended over time).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Measure {
     /// Monsters of this kind alive now, in one zone or in all of them.
     MonstersAlive {
@@ -43,6 +53,8 @@ pub enum Measure {
     },
     /// Players who fell during the window.
     PlayerDeaths { zone: Option<ZoneId> },
+    /// A number of a town; the gateway measures it, not the zones.
+    TownStat { town: String, stat: TownStat },
 }
 
 /// Which side of the threshold is "high".
@@ -85,7 +97,13 @@ impl SignalDef {
     pub fn zone(&self) -> Option<ZoneId> {
         match self.measure {
             Measure::MonstersAlive { zone, .. } | Measure::PlayerDeaths { zone } => zone,
+            Measure::TownStat { .. } => None,
         }
+    }
+
+    /// The gateway measures it (the zones do not).
+    pub fn is_town_stat(&self) -> bool {
+        matches!(self.measure, Measure::TownStat { .. })
     }
 }
 
@@ -131,6 +149,11 @@ pub(crate) enum MeasureFile {
         #[cfg_attr(feature = "editor", schemars(with = "Option<crate::editor::ZoneRef>"))]
         #[serde(default)]
         zone: Option<String>,
+    },
+    TownStat {
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::TownRef"))]
+        town: String,
+        stat: TownStat,
     },
 }
 
@@ -178,6 +201,7 @@ pub(crate) fn validate_signals(
     files: &BTreeMap<String, String>,
     monster_id: impl Fn(&str) -> Option<MonsterId>,
     zone_id: impl Fn(&str) -> Option<ZoneId>,
+    towns: &[crate::TownDef],
     mut err: impl FnMut(String, String),
 ) -> Vec<SignalDef> {
     let mut out = Vec::with_capacity(files.len());
@@ -190,9 +214,31 @@ pub(crate) fn validate_signals(
                 continue;
             }
         };
+        if let MeasureFile::TownStat { town, stat } = &f.measure {
+            match towns.iter().find(|t| t.id == *town) {
+                None => err(path, format!("town `{town}` not found")),
+                Some(t) if *stat == TownStat::Legitimacy && t.legitimacy.is_none() => {
+                    err(path, format!("town `{town}` has no legitimacy"));
+                }
+                Some(_) => out.push(SignalDef {
+                    id: id.clone(),
+                    measure: Measure::TownStat {
+                        town: town.clone(),
+                        stat: *stat,
+                    },
+                    window_secs: f.window_secs,
+                    threshold: f.threshold,
+                    direction: f.direction,
+                    patience: f.patience,
+                    gap_tolerance: f.gap_tolerance,
+                }),
+            }
+            continue;
+        }
         let (monster, zone_name) = match &f.measure {
             MeasureFile::MonstersAlive { monster, zone } => (Some(monster), zone),
             MeasureFile::PlayerDeaths { zone } => (None, zone),
+            MeasureFile::TownStat { .. } => continue,
         };
         let mut ok = true;
         let zone = match zone_name.as_deref() {

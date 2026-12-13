@@ -110,6 +110,9 @@ impl Zone {
             Command::GoalsDone { ids } => {
                 self.goals_done = ids.iter().cloned().collect();
             }
+            Command::TownEvasion { rows } => {
+                self.evasion = rows.iter().cloned().collect();
+            }
             Command::WorldQuests { ids } => {
                 self.offered_names = ids.iter().cloned().collect();
                 self.resolve_offered();

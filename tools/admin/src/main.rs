@@ -368,8 +368,12 @@ async fn run(args: Args) -> Result<(), String> {
             let treasuries = repo.town_treasuries().await.map_err(|e| e.to_string())?;
             let town_flows = repo.town_flows(since).await.map_err(|e| e.to_string())?;
             println!("towns (treasury, then taxes and overflow of the last 7 days):");
+            let states = repo.town_states().await.map_err(|e| e.to_string())?;
             for (town, coins) in &treasuries {
-                println!("  {town}: {coins}");
+                match states.iter().find(|t| t.town == *town) {
+                    Some(t) => println!("  {town}: {coins} (legitimacy {})", t.legitimacy),
+                    None => println!("  {town}: {coins}"),
+                }
                 for (_, flow, n) in town_flows.iter().filter(|(t, _, _)| t == town) {
                     println!("    {flow}: {n}");
                 }

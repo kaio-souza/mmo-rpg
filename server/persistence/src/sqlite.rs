@@ -303,7 +303,38 @@ const MIGRATIONS: &[&str] = &[
         calm INTEGER NOT NULL,
         at INTEGER NOT NULL
     );",
+    // W3: a town's legitimacy and when it last paid its guards and moved.
+    "CREATE TABLE town_state (
+        town TEXT PRIMARY KEY,
+        legitimacy INTEGER NOT NULL,
+        wage_at INTEGER NOT NULL,
+        window_at INTEGER NOT NULL
+    );",
 ];
+
+/// Moves a town's legitimacy by `delta` inside `tx` (the row starts at
+/// `start`), kept within 0 to 1000; returns the new value.
+fn legit_move(tx: &rusqlite::Transaction<'_>, town: &str, start: u16, delta: i32) -> Result<u16, RepoError> {
+    tx.execute(
+        "INSERT OR IGNORE INTO town_state (town, legitimacy, wage_at, window_at) VALUES (?1, ?2, 0, 0)",
+        params![town, i64::from(start)],
+    )
+    .map_err(db)?;
+    let have: i64 = tx
+        .query_row(
+            "SELECT legitimacy FROM town_state WHERE town = ?1",
+            params![town],
+            |r| r.get(0),
+        )
+        .map_err(db)?;
+    let now = (have + i64::from(delta)).clamp(0, 1000);
+    tx.execute(
+        "UPDATE town_state SET legitimacy = ?2 WHERE town = ?1",
+        params![town, now],
+    )
+    .map_err(db)?;
+    Ok(u16::try_from(now).unwrap_or(0))
+}
 
 /// `name_key` of a deleted character: no valid name starts with `#`.
 fn deleted_key(id: i64) -> String {
@@ -1367,6 +1398,117 @@ impl SqliteRepo {
             }
             tx.commit().map_err(db)?;
             Ok((escrow, destroyed))
+        })
+        .await
+    }
+
+    /// Pays a town's guards out of its treasury, in one transaction: as many
+    /// as the treasury can pay at `wage` each (the coins are destroyed, a sink
+    /// of the economy: `town_wages`); each guard left unpaid moves the
+    /// legitimacy by `unpaid_guard`. Returns `(guards paid, legitimacy)`.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn town_wages(
+        &self,
+        at: u64,
+        town: String,
+        start: u64,
+        ceiling: u64,
+        wage: u64,
+        wanted: u16,
+        unpaid_guard: i16,
+        legit_start: u16,
+    ) -> Result<(u16, u16), RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            tx.execute(
+                "INSERT OR IGNORE INTO towns (town, treasury) VALUES (?1, ?2)",
+                params![town, start.min(ceiling) as i64],
+            )
+            .map_err(db)?;
+            let treasury = tx
+                .query_row("SELECT treasury FROM towns WHERE town = ?1", params![town], |r| {
+                    r.get::<_, i64>(0)
+                })
+                .map_err(db)?
+                .max(0) as u64;
+            let affordable = treasury.checked_div(wage).unwrap_or(0);
+            let paid = affordable.min(u64::from(wanted)) as u16;
+            let cost = u64::from(paid) * wage;
+            tx.execute(
+                "UPDATE towns SET treasury = ?2 WHERE town = ?1",
+                params![town, (treasury - cost) as i64],
+            )
+            .map_err(db)?;
+            if cost > 0 {
+                tx.execute(
+                    "INSERT INTO town_flow (at, town, flow, amount) VALUES (?1, ?2, 'wages', ?3)",
+                    params![at as i64, town, cost as i64],
+                )
+                .map_err(db)?;
+                tx.execute(
+                    "INSERT INTO coin_flow (at, flow, created, amount) VALUES (?1, 'town_wages', 0, ?2)",
+                    params![at as i64, cost as i64],
+                )
+                .map_err(db)?;
+            }
+            let unpaid = i32::from(wanted - paid);
+            let legitimacy = legit_move(&tx, &town, legit_start, unpaid * i32::from(unpaid_guard))?;
+            tx.execute(
+                "UPDATE town_state SET wage_at = ?2 WHERE town = ?1",
+                params![town, at as i64],
+            )
+            .map_err(db)?;
+            tx.commit().map_err(db)?;
+            Ok((paid, legitimacy))
+        })
+        .await
+    }
+
+    /// Moves a town's legitimacy by `delta` (kept within 0 to 1000); with
+    /// `window` it also notes the time of this window. Returns the new value.
+    pub async fn town_legitimacy_add(
+        &self,
+        at: u64,
+        town: String,
+        delta: i32,
+        legit_start: u16,
+        window: bool,
+    ) -> Result<u16, RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            let legitimacy = legit_move(&tx, &town, legit_start, delta)?;
+            if window {
+                tx.execute(
+                    "UPDATE town_state SET window_at = ?2 WHERE town = ?1",
+                    params![town, at as i64],
+                )
+                .map_err(db)?;
+            }
+            tx.commit().map_err(db)?;
+            Ok(legitimacy)
+        })
+        .await
+    }
+
+    /// Every town's legitimacy and when it last paid and moved.
+    pub async fn town_states(&self) -> Result<Vec<crate::TownState>, RepoError> {
+        self.run(|c| {
+            let mut st = c
+                .prepare("SELECT town, legitimacy, wage_at, window_at FROM town_state ORDER BY town")
+                .map_err(db)?;
+            let rows = st
+                .query_map([], |r| {
+                    Ok(crate::TownState {
+                        town: r.get(0)?,
+                        legitimacy: u16::try_from(r.get::<_, i64>(1)?.clamp(0, 1000)).unwrap_or(0),
+                        wage_at: r.get::<_, i64>(2)?.max(0) as u64,
+                        window_at: r.get::<_, i64>(3)?.max(0) as u64,
+                    })
+                })
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok(rows)
         })
         .await
     }

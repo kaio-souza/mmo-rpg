@@ -1,6 +1,6 @@
 # Towns, treasury and politics (planned)
 
-> **Built (W1, [D113](decisions.md)):** `towns/<id>.ron` with zones, treasury, ceiling and shop and trade taxes; the treasury lives in the database, written only by the gateway; overflow above the ceiling is destroyed and shows as a sink; the Economy screen and `admin report economy` show treasury and flows ([content](content/items-and-economy.md#towns)). The rest of this page (guards, legitimacy, laws, factions, politics) is still planned.
+> **Built (W1, [D113](decisions.md)):** `towns/<id>.ron` with zones, treasury, ceiling and shop and trade taxes; the treasury lives in the database, written only by the gateway; overflow above the ceiling is destroyed and shows as a sink; the Economy screen and `admin report economy` show treasury and flows ([content](content/items-and-economy.md#towns)). **Built (W3, [D115](decisions.md)):** guards paid from the treasury, legitimacy, evasion bands, `TownStat` signals. The rest of this page (laws, factions, politics, guard NPCs that follow the count) is still planned.
 
 A **town** holds a treasury, collects taxes, pays guards and services, funds [world quests](world-quests.md) and has a **legitimacy** that players change by what they do. Every number is content edited in the editor; nothing is fixed in code.
 

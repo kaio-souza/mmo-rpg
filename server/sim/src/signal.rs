@@ -31,6 +31,10 @@ pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
     z.death_ticks.retain(|t| now.saturating_sub(*t) <= KEEP_TICKS);
     let content = z.content.clone();
     for def in content.catalog.signals() {
+        // The gateway measures a town's numbers.
+        if def.is_town_stat() {
+            continue;
+        }
         let window = def.window_ticks();
         if window == 0 || !now.is_multiple_of(window) {
             continue;
@@ -38,13 +42,14 @@ pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
         if def.zone().is_some_and(|zone| zone != z.zone_id()) {
             continue;
         }
-        let value = match def.measure {
+        let value = match &def.measure {
             Measure::MonstersAlive { monster, .. } => z
                 .world
                 .query::<&MonsterComp>()
                 .iter()
-                .filter(|(_, m)| m.monster == monster)
+                .filter(|(_, m)| m.monster == *monster)
                 .count() as u64,
+            Measure::TownStat { .. } => continue,
             Measure::PlayerDeaths { .. } => z
                 .death_ticks
                 .iter()

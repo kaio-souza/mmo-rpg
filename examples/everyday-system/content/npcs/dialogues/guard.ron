@@ -3,6 +3,19 @@
     nodes: {
         "greeting": (
             text: "npc.guard.greeting",
+            options: [
+                // Only while the town asks for it (its legitimacy is low and its treasury can pay).
+                (text: "npc.guard.option.reinforce", next: "taken", when: All([Offered("reinforce_the_guard"), Quest(quest: "reinforce_the_guard", state: NotStarted)]), effects: [StartQuest("reinforce_the_guard")]),
+                (text: "npc.guard.option.reinforce_done", next: "paid", when: QuestReady("reinforce_the_guard"), effects: [CompleteQuest("reinforce_the_guard")]),
+                (text: "npc.guard.option.bye"),
+            ],
+        ),
+        "taken": (
+            text: "npc.guard.taken",
+            options: [(text: "npc.guard.option.bye")],
+        ),
+        "paid": (
+            text: "npc.guard.paid",
             options: [(text: "npc.guard.option.bye")],
         ),
     },

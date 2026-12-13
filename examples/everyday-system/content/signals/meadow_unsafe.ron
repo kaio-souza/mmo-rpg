@@ -1,0 +1,8 @@
+// The meadow's town has lost the people's trust (legitimacy under 400) for two minutes.
+(
+    measure: TownStat(town: "meadow_town", stat: Legitimacy),
+    window_secs: 60,
+    threshold: 399,
+    direction: Below,
+    patience: 2,
+)

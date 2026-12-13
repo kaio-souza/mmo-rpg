@@ -64,6 +64,13 @@ pub enum WorldDone {
         quest: String,
         cycle: Option<u32>,
     },
+    /// A town's legitimacy changed (wages, a window, a quest done).
+    Legitimacy {
+        town: String,
+        legitimacy: u16,
+    },
+    /// The treasuries, read from the database.
+    Treasuries(Vec<(String, u64)>),
 }
 
 impl WorldQuests {
@@ -152,6 +159,7 @@ impl Gateway {
                     });
                 }
                 sim::WorldQuestEvent::Paid(coins) => {
+                    self.quest_paid_legitimacy(&quest, at);
                     tokio::spawn(async move {
                         match repo.world_quest_pay(at, quest.clone(), coins).await {
                             Ok(0) => {}
@@ -194,6 +202,11 @@ impl Gateway {
                 self.tell_quest("system.world_quest_off", &quest);
                 self.send_world_quests(None);
             }
+            WorldDone::Legitimacy { town, legitimacy } => {
+                self.towns.states.entry(town).or_default().legitimacy = Some(legitimacy);
+                self.send_evasion(None);
+            }
+            WorldDone::Treasuries(rows) => self.towns.treasuries = rows.into_iter().collect(),
             WorldDone::Taken { quest, cycle } => {
                 if let (Some(c), Some(o)) = (cycle, self.world.offered.get_mut(&quest)) {
                     o.cycle = c;
@@ -208,6 +221,40 @@ impl Gateway {
         if let Some((_, q)) = content.catalog.quest_by_name(quest) {
             self.tell_everyone(key, vec![Arg::Ref(Box::new(TextRef::new(q.name)))]);
         }
+    }
+
+    /// A completed world quest lifts the legitimacy of the town that paid it.
+    fn quest_paid_legitimacy(&self, quest: &str, at: u64) {
+        let content = crate::content::slot_get(&self.cfg.slot);
+        let Some(w) = content
+            .catalog
+            .quest_by_name(quest)
+            .and_then(|(_, q)| q.world().cloned())
+        else {
+            return;
+        };
+        let Some(legit) = content
+            .catalog
+            .towns()
+            .iter()
+            .find(|t| t.id == w.town)
+            .and_then(|t| t.legitimacy)
+        else {
+            return;
+        };
+        if legit.quest_completed == 0 {
+            return;
+        }
+        let (repo, done, town) = (self.repo.clone(), self.done_tx.clone(), w.town);
+        tokio::spawn(async move {
+            let delta = i32::from(legit.quest_completed);
+            if let Ok(l) = repo
+                .town_legitimacy_add(at, town.clone(), delta, legit.start, false)
+                .await
+            {
+                let _ = done.send(Done::World(WorldDone::Legitimacy { town, legitimacy: l }));
+            }
+        });
     }
 
     fn cfg_catalog_world(&self, quest: &str) -> Option<defs::WorldOffer> {
@@ -247,21 +294,29 @@ impl Gateway {
                 continue;
             }
             follow.next = now.saturating_add(window);
-            // Zones that stopped reporting (down, or no longer hold the
-            // content) do not count after three windows.
-            let fresh: Vec<u64> = self
-                .world
-                .values
-                .get(&def.id)
-                .into_iter()
-                .flatten()
-                .filter(|(_, (at, _))| now.saturating_sub(*at) <= window.saturating_mul(3))
-                .map(|(_, (_, v))| *v)
-                .collect();
-            if fresh.is_empty() {
-                continue;
-            }
-            let sum = fresh.iter().fold(0u64, |a, v| a.saturating_add(*v));
+            let sum = if let defs::Measure::TownStat { town, stat } = &def.measure {
+                // The gateway keeps a town's numbers itself.
+                match self.towns.stat(town, *stat) {
+                    Some(v) => v,
+                    None => continue,
+                }
+            } else {
+                // Zones that stopped reporting (down, or no longer hold the
+                // content) do not count after three windows.
+                let fresh: Vec<u64> = self
+                    .world
+                    .values
+                    .get(&def.id)
+                    .into_iter()
+                    .flatten()
+                    .filter(|(_, (at, _))| now.saturating_sub(*at) <= window.saturating_mul(3))
+                    .map(|(_, (_, v))| *v)
+                    .collect();
+                if fresh.is_empty() {
+                    continue;
+                }
+                fresh.iter().fold(0u64, |a, v| a.saturating_add(*v))
+            };
             follow.streak.step(def, def.high(sum));
             measured.push((def.id.clone(), sum, follow.streak.high, follow.streak.calm));
         }

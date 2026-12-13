@@ -714,6 +714,60 @@ async fn takers_who_never_finish_are_released_to_the_town_and_signals_are_kept()
     );
 }
 
+#[tokio::test]
+async fn guards_are_paid_while_the_treasury_lasts_and_legitimacy_follows() {
+    let r = repo();
+    // 100 coins pay two guards of 40; the other two go unpaid at -60 each.
+    r.town_collect(1, "hollow".into(), 100, 1000, Vec::new())
+        .await
+        .unwrap();
+    assert_eq!(
+        r.town_wages(2, "hollow".into(), 100, 1000, 40, 4, -60, 700)
+            .await
+            .unwrap(),
+        (2, 580)
+    );
+    assert_eq!(treasury(&r, "hollow").await, 20);
+    // Nothing left for the next pay: all four go unpaid.
+    assert_eq!(
+        r.town_wages(3, "hollow".into(), 100, 1000, 40, 4, -60, 700)
+            .await
+            .unwrap(),
+        (0, 340)
+    );
+    let state = &r.town_states().await.unwrap()[0];
+    assert_eq!((state.legitimacy, state.wage_at), (340, 3));
+    // The wages are a sink of the economy and a flow of the town.
+    assert!(
+        r.coin_flow(0)
+            .await
+            .unwrap()
+            .iter()
+            .any(|c| c.flow == "town_wages" && !c.created && c.amount == 80)
+    );
+    let flows = r.town_flows(0).await.unwrap();
+    assert!(flows.contains(&("hollow".to_owned(), "wages".to_owned(), 80)));
+    // A finished quest lifts it, within 0 to 1000.
+    assert_eq!(
+        r.town_legitimacy_add(4, "hollow".into(), 15, 700, false)
+            .await
+            .unwrap(),
+        355
+    );
+    assert_eq!(
+        r.town_legitimacy_add(5, "hollow".into(), 5000, 700, true)
+            .await
+            .unwrap(),
+        1000
+    );
+    assert_eq!(
+        r.town_legitimacy_add(6, "hollow".into(), -5000, 700, true)
+            .await
+            .unwrap(),
+        0
+    );
+}
+
 fn with_item(id: u64) -> SavedSheet {
     SavedSheet {
         items: vec![SavedItem {

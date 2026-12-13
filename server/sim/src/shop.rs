@@ -179,7 +179,10 @@ impl Zone {
             TaxKind::Shop => town.taxes.shop_permille,
             TaxKind::Trade => town.taxes.trade_permille,
         };
-        let share = defs::TownDef::share(amount, permille);
+        // What the town's people evade is not collected: it goes to the sink,
+        // as every coin of a purchase did before towns.
+        let kept = 1000u16.saturating_sub(self.evasion.get(&town.id).copied().unwrap_or(0));
+        let share = defs::TownDef::share(defs::TownDef::share(amount, permille), kept);
         (share > 0).then(|| (town.id.clone(), share))
     }
 

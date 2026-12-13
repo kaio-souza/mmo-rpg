@@ -15,6 +15,16 @@
 //! )
 //! ```
 //!
+//! A town may also pay guards and have a legitimacy, which is how it falls
+//! into (and climbs out of) a spiral: an empty treasury cannot pay the guards,
+//! legitimacy falls, taxes are evaded, less is collected ([D115](../../../docs/decisions.md)).
+//!
+//! ```ron
+//!     guards: Some((wanted: 4, wage: 20, pay_every_secs: 3600)),
+//!     legitimacy: Some((start: 700, unpaid_guard: -15, quest_completed: 5, recover_per_window: 1, window_secs: 600)),
+//!     evasion: [(below: 400, permille: 300), (below: 200, permille: 700)],
+//! ```
+//!
 //! Text: `town.<id>.name`.
 
 use crate::npc::valid_id;
@@ -33,6 +43,53 @@ pub struct Taxes {
     pub trade_permille: u16,
 }
 
+/// Guards the town pays out of its treasury: they are paid for, not placed
+/// (the NPCs that stand for them are content like any other).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Guards {
+    /// How many it pays.
+    pub wanted: u16,
+    /// Coins per guard per pay.
+    pub wage: u32,
+    /// Seconds between pays.
+    pub pay_every_secs: u32,
+}
+
+/// How legitimacy moves (0..=1000).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Legitimacy {
+    /// Where it starts and where it drifts back to.
+    pub start: u16,
+    /// Added for each guard left unpaid at a pay (negative).
+    pub unpaid_guard: i16,
+    /// Added when a world quest this town funded is completed.
+    #[serde(default)]
+    pub quest_completed: u16,
+    /// Steps toward `start` each window when nothing else happens.
+    #[serde(default)]
+    pub recover_per_window: u16,
+    /// Seconds per window.
+    pub window_secs: u32,
+}
+
+/// Taxes not collected while legitimacy is below `below`: the share goes
+/// to the sink instead of the treasury.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Evasion {
+    pub below: u16,
+    /// Of the tax that is not collected (0 to 1000).
+    pub permille: u16,
+}
+
+/// Legitimacy range.
+pub const MAX_LEGITIMACY: u16 = 1000;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TownDef {
     pub id: String,
@@ -44,9 +101,22 @@ pub struct TownDef {
     /// Above this the treasury overflows and the excess is destroyed.
     pub ceiling: u64,
     pub taxes: Taxes,
+    pub guards: Option<Guards>,
+    pub legitimacy: Option<Legitimacy>,
+    /// By `below`, ascending.
+    pub evasion: Vec<Evasion>,
 }
 
 impl TownDef {
+    /// The thousandths of a tax that are not collected at this legitimacy:
+    /// of the lowest band the town is under.
+    pub fn evasion_at(&self, legitimacy: u16) -> u16 {
+        self.evasion
+            .iter()
+            .find(|e| legitimacy < e.below)
+            .map_or(0, |e| e.permille)
+    }
+
     /// The part of `amount` a tax of `permille` takes (rounded down).
     pub fn share(amount: u64, permille: u16) -> u64 {
         let p = u128::from(permille.min(1000));
@@ -68,6 +138,15 @@ pub(crate) struct TownFile {
     pub ceiling: u64,
     #[serde(default)]
     pub taxes: Taxes,
+    /// Guards the town pays.
+    #[serde(default)]
+    pub guards: Option<Guards>,
+    /// How its legitimacy moves.
+    #[serde(default)]
+    pub legitimacy: Option<Legitimacy>,
+    /// Taxes evaded at low legitimacy.
+    #[serde(default)]
+    pub evasion: Vec<Evasion>,
 }
 
 pub fn town_name_key(id: &str) -> String {
@@ -95,6 +174,33 @@ pub(crate) fn parse_town(id: &str, text: &str) -> Result<TownFile, String> {
         if v > 1000 {
             return Err(format!("taxes.{name} is {v}: a rate is 0 to 1000 thousandths"));
         }
+    }
+    if let Some(g) = &f.guards
+        && (g.wanted == 0 || g.wage == 0 || g.pay_every_secs < 10)
+    {
+        return Err("guards: wanted and wage at least 1, pay_every_secs at least 10".into());
+    }
+    if let Some(l) = &f.legitimacy {
+        if l.start > MAX_LEGITIMACY || l.window_secs < 10 {
+            return Err(format!(
+                "legitimacy: start goes to {MAX_LEGITIMACY}, window_secs is at least 10"
+            ));
+        }
+        if l.unpaid_guard > 0 {
+            return Err("legitimacy: unpaid_guard is a loss (zero or negative)".into());
+        }
+    }
+    if !f.evasion.is_empty() && f.legitimacy.is_none() {
+        return Err("evasion needs legitimacy".into());
+    }
+    let mut last = 0;
+    for e in &f.evasion {
+        if e.permille > 1000 || e.below > MAX_LEGITIMACY || e.below <= last {
+            return Err(
+                "evasion: bands go by ascending `below` (1 to 1000) with a permille of 0 to 1000".into(),
+            );
+        }
+        last = e.below;
     }
     Ok(f)
 }
@@ -149,6 +255,9 @@ pub(crate) fn validate_towns(
                 treasury: f.treasury,
                 ceiling: f.ceiling,
                 taxes: f.taxes,
+                guards: f.guards,
+                legitimacy: f.legitimacy,
+                evasion: f.evasion,
             });
         }
     }
@@ -182,6 +291,40 @@ mod tests {
             assert!(parse_town("hollow", bad).is_err(), "{bad}");
         }
         assert!(parse_town("Bad", ok).is_err());
+    }
+
+    #[test]
+    fn guards_legitimacy_and_evasion_are_checked() {
+        let ok = r#"(zones: ["a"], ceiling: 100,
+            guards: Some((wanted: 2, wage: 5, pay_every_secs: 60)),
+            legitimacy: Some((start: 700, unpaid_guard: -50, window_secs: 600)),
+            evasion: [(below: 200, permille: 700), (below: 400, permille: 300)])"#;
+        let f = parse_town("hollow", ok).unwrap();
+        let town = TownDef {
+            id: "hollow".into(),
+            name: base::TextId::new(0),
+            zones: Vec::new(),
+            treasury: 0,
+            ceiling: 100,
+            taxes: Taxes::default(),
+            guards: f.guards,
+            legitimacy: f.legitimacy,
+            evasion: f.evasion,
+        };
+        // The lowest band the town is under; none at 400 or more.
+        assert_eq!(
+            [100, 199, 200, 399, 400, 1000].map(|l| town.evasion_at(l)),
+            [700, 700, 300, 300, 0, 0]
+        );
+        for bad in [
+            r#"(zones: ["a"], ceiling: 100, guards: Some((wanted: 0, wage: 5, pay_every_secs: 60)))"#,
+            r#"(zones: ["a"], ceiling: 100, legitimacy: Some((start: 1001, unpaid_guard: -1, window_secs: 60)))"#,
+            r#"(zones: ["a"], ceiling: 100, legitimacy: Some((start: 500, unpaid_guard: 5, window_secs: 60)))"#,
+            r#"(zones: ["a"], ceiling: 100, evasion: [(below: 400, permille: 300)])"#,
+            r#"(zones: ["a"], ceiling: 100, legitimacy: Some((start: 500, unpaid_guard: -1, window_secs: 60)), evasion: [(below: 400, permille: 300), (below: 200, permille: 700)])"#,
+        ] {
+            assert!(parse_town("hollow", bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

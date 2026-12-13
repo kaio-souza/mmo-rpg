@@ -358,6 +358,15 @@ pub struct WorldQuestRow {
     pub since: u64,
 }
 
+/// A town's legitimacy and when it last paid its guards and moved.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TownState {
+    pub town: String,
+    pub legitimacy: u16,
+    pub wage_at: u64,
+    pub window_at: u64,
+}
+
 /// Telemetry samples older than this are deleted on save: 7 days.
 pub const TELEMETRY_KEEP_SECS: u64 = 7 * 24 * 60 * 60;
 
@@ -728,6 +737,48 @@ impl Repository {
     ) -> Result<(u64, u64), RepoError> {
         match self {
             Repository::Sqlite(r) => r.world_quest_close(at, quest, start, ceiling).await,
+        }
+    }
+
+    /// Pays a town's guards out of its treasury; `(guards paid, legitimacy)`.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn town_wages(
+        &self,
+        at: u64,
+        town: String,
+        start: u64,
+        ceiling: u64,
+        wage: u64,
+        wanted: u16,
+        unpaid_guard: i16,
+        legit_start: u16,
+    ) -> Result<(u16, u16), RepoError> {
+        match self {
+            Repository::Sqlite(r) => {
+                r.town_wages(at, town, start, ceiling, wage, wanted, unpaid_guard, legit_start)
+                    .await
+            }
+        }
+    }
+
+    /// Moves a town's legitimacy; returns the new value.
+    pub async fn town_legitimacy_add(
+        &self,
+        at: u64,
+        town: String,
+        delta: i32,
+        legit_start: u16,
+        window: bool,
+    ) -> Result<u16, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_legitimacy_add(at, town, delta, legit_start, window).await,
+        }
+    }
+
+    /// Every town's legitimacy and times.
+    pub async fn town_states(&self) -> Result<Vec<TownState>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_states().await,
         }
     }
 

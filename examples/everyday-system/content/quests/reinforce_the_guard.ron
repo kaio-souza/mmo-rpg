@@ -1,0 +1,8 @@
+// The town asks for help while its legitimacy is low: wolves near the meadow keep the guard busy.
+// Each one done lifts the town's legitimacy, and with it the taxes that are collected.
+(
+    rank: F,
+    objectives: [Kill(monster: "wolf", qty: 4)],
+    rewards: [Coins(80)],
+    offer: World(signal: "meadow_unsafe", town: "meadow_town", max_takers: 5, expires_secs: 3600, withdraw_after: 2),
+)
