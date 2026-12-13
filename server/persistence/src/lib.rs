@@ -777,6 +777,20 @@ impl Repository {
         }
     }
 
+    /// Whether a row of a town's policy table holds now.
+    pub async fn town_policy_set(&self, town: String, row: u16, on: bool) -> Result<(), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_policy_set(town, row, on).await,
+        }
+    }
+
+    /// The rows of the policy tables: `(town, row, on)`.
+    pub async fn town_policy(&self) -> Result<Vec<(String, u16, bool)>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_policy().await,
+        }
+    }
+
     /// Turns a law on or off in a town, over what its file says.
     pub async fn town_law_set(&self, town: String, law: String, on: bool) -> Result<(), RepoError> {
         match self {

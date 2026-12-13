@@ -119,6 +119,21 @@ Recipes are taught by NPC dialogue (`LearnRecipe`). Crafted equipment is signed 
 - `BanItem`: the town's shops refuse to sell or buy the item. `ForbidPvp`: players cannot attack players in the town's zones. A `TaxRate` replaces the rate of the town's file (the last law in force that names the tax wins).
 - Texts: `law.<id>.name`, `law.<id>.desc`, `event.<id>.name`; the game's `system.law_on`, `system.law_off`, `system.event_on` and `system.event_off` are what everyone hears.
 
+### Policy table
+
+A town reacts on its own with `policy` in its file ([D118](../decisions.md)): rows of `(on, off, then)`.
+
+```ron
+policy: [
+    (on: TreasuryBelow(300), off: Some(TreasuryAbove(800)), then: Law("levy")),   // poor: the levy is on, until it recovers
+    (on: LegitimacyBelow(250), then: Event("harvest_fair")),                       // the people lost trust: a fair
+],
+```
+
+- `on` / `off`: `TreasuryBelow(n)`, `TreasuryAbove(n)`, `LegitimacyBelow(n)`, `LegitimacyAbove(n)` (the town needs `legitimacy`), `SignalOn(id)`, `SignalCalm(id)`. A row begins to hold when `on` does and stops when `off` does; without `off`, when `on` stops. The gap between them keeps it from flipping at every coin.
+- `then: Law(id)`: the law is on while the row holds. `then: Event(id)`: the event starts when the row begins to hold, and may start again only after it stopped holding.
+- It uses only the laws, events and signals the designer wrote (a missing one is a validation error), and the designer's live switches win over a row. Everyone hears of a law that turns on or off, as for a live switch. At most 16 rows. The Economy screen shows which rows hold.
+
 ## Economy numbers
 
 `economy/formulas.ron` (all optional): selling and buying price (`sell_permille`, `buy_permille`), repair (`repair_permille`, `repair_max_loss_permille`), `appraise_permille`, durability loss (`durability_per_hit`, `death_durability_permille`, `warn_durability_permille`), crafting (`craft_xp_permille`, `craft_quality_*`), `gather_cooldown_ticks`, per-rarity tables (`rarity_power_permille`, `rarity_durability_permille`, `rarity_value_permille`, `power_chance_permille`, `hidden_chance_permille`), `npc_buy_max`, and the maker's mastery (`mastery_divisor`, `mastery_max`).

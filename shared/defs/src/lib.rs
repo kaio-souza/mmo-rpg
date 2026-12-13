@@ -109,7 +109,10 @@ pub use sound::{
 };
 pub use statuses::{StatusDef, status_desc_key, status_name_key};
 pub use tame::{Tame, TameReq};
-pub use town::{Evasion, Guards, Legitimacy, MAX_LEGITIMACY, Taxes, TownDef, town_name_key};
+pub use town::{
+    Evasion, Guards, Legitimacy, MAX_LEGITIMACY, MAX_POLICY_ROWS, PolicyCond, PolicyDo, PolicyRow, Taxes,
+    TownDef, town_name_key,
+};
 pub use zone::{
     DENSE_SPAWN, HANDOFF_DEPTH, InstanceRule, MAX_FLOOR, MAX_VIEW_RADIUS, MAX_ZONE_SIDE, Moment,
     MonsterSpawn, PortalDef, Rect, RegionDef, RegionKind, SEAM_BAND, TileDef, Weather, WeatherChance,

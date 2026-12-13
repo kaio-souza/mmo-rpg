@@ -245,3 +245,74 @@ async fn a_law_and_an_event_switched_live_are_kept() {
         seen.2
     );
 }
+
+/// W5: a town's policy table reacts on its own. An empty treasury turns the
+/// levy on; guards left unpaid take the legitimacy under 250 and the town
+/// holds its fair.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_town_reacts_on_its_own_by_its_policy_table() {
+    let root = std::env::temp_dir().join(format!("policy-flow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system");
+    copy_dir(&game.join("content"), &root.join("content"));
+    std::fs::write(
+        root.join("content/towns/meadow_town.ron"),
+        r#"(zones: ["meadow"], treasury: 0, ceiling: 100000,
+            guards: Some((wanted: 4, wage: 20, pay_every_secs: 10)),
+            legitimacy: Some((start: 700, unpaid_guard: -60, window_secs: 600)),
+            policy: [
+                (on: TreasuryBelow(100), off: Some(TreasuryAbove(800)), then: Law("levy")),
+                (on: LegitimacyBelow(250), then: Event("harvest_fair")),
+            ])"#,
+    )
+    .unwrap();
+    let port = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let _server = Server(
+        Command::new(env!("CARGO_BIN_EXE_server"))
+            .args(["--dev", "--address", &format!("127.0.0.1:{port}")])
+            .arg("--data-dir")
+            .arg(root.join("data"))
+            .arg("--content")
+            .arg(root.join("content"))
+            .args(["--zone", "meadow", "--threads", "2"])
+            .arg("--allow-missing-text")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    for _ in 0..300 {
+        if tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let repo =
+        persistence::Repository::open(&format!("sqlite:{}", root.join("data/game.db").display())).unwrap();
+    let mut seen = (Vec::new(), Vec::new());
+    for _ in 0..160 {
+        seen = (
+            repo.town_policy().await.unwrap_or_default(),
+            repo.live_events().await.unwrap_or_default(),
+        );
+        if seen.0.iter().any(|r| r.1 == 1) && !seen.1.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    // Row 1 (the levy) holds while the treasury is empty; row 2 started the fair.
+    assert!(
+        seen.0.contains(&("meadow_town".to_owned(), 0, true)),
+        "{:?}",
+        seen.0
+    );
+    assert_eq!(
+        seen.1.first().map(|e| e.0.as_str()),
+        Some("harvest_fair"),
+        "{:?}",
+        seen
+    );
+}

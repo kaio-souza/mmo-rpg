@@ -19,7 +19,7 @@ Two steps are built: [server goals](content/characters.md#server-goals), one sha
 
 The example game's scout posts two quests while the wolves of the trail go unchallenged (`examples/everyday-system/content/signals/`).
 
-**Limits.** A zone is the finest region a signal can name. Two players who take the last slot in one tick are both paid; the second is `unfunded` (a source in the economy). A quest taken and never completed keeps its share held for 7 days after the withdrawal; then it goes back to the town. Everyone hears a line when a quest is posted or withdrawn. The Economy screen shows each signal's last value and streak. The rest of this page is still the plan.
+**Limits.** A zone is the finest region a signal can name. Two players who take the last slot in one tick are both paid; the second is `unfunded` (a source in the economy). A quest taken and never completed keeps its share held for 7 days after the withdrawal; then it goes back to the town. Everyone hears a line when a quest is posted or withdrawn. The Economy screen shows each signal's last value and streak. Events and `TownStat` signals are built too ([laws and events](content/items-and-economy.md#laws-and-events), [D115](decisions.md), [D116](decisions.md)). The rest of this page (the other measures and conditions, regions, the world board) is still the plan.
 
 The pattern comes from the Questless study (a persistent signal → patience → a funder escrows the reward → the quest is posted with its reason → it withdraws itself when the signal is gone), applied to the world instead of production. NPC shops already restock on their own, so supply quests are **not** a goal.
 

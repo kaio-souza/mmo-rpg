@@ -785,6 +785,13 @@ async fn live_law_switches_and_running_events_are_kept() {
             ("hollow".to_owned(), "holiday".to_owned(), true)
         ]
     );
+    r.town_policy_set("hollow".into(), 1, true).await.unwrap();
+    r.town_policy_set("hollow".into(), 0, true).await.unwrap();
+    r.town_policy_set("hollow".into(), 1, false).await.unwrap();
+    assert_eq!(
+        r.town_policy().await.unwrap(),
+        vec![("hollow".to_owned(), 0, true), ("hollow".to_owned(), 1, false)]
+    );
     r.live_event_set("fair".into(), Some(500)).await.unwrap();
     r.live_event_set("fair".into(), Some(900)).await.unwrap();
     assert_eq!(r.live_events().await.unwrap(), vec![("fair".to_owned(), 900)]);

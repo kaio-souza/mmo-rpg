@@ -76,6 +76,11 @@ pub enum WorldDone {
 }
 
 impl WorldQuests {
+    /// Whether a signal is on now: high for its patience.
+    pub(crate) fn is_on(&self, def: &defs::SignalDef) -> bool {
+        self.signals.get(&def.id).is_some_and(|f| f.streak.on(def))
+    }
+
     /// The quests on offer, sorted.
     fn ids(&self) -> Vec<String> {
         self.offered.keys().cloned().collect()

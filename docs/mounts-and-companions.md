@@ -22,6 +22,7 @@ flowchart LR
 - **Window P** (a menu-bar button after the first tame): each companion with its state (following, ready, resting with a countdown) and **Call**, **Send back** and **Release** (asks once more). One follows at a time.
 - **Limits** in `progression/formulas.ron`: `max_companions` (3) and `companion_rest_secs` (60).
 - **Saved** with the character (sheet v11) by monster id; the one out travels with every seam, portal and instance.
+- **Named** by the player (`NameCompanion`, checked like a character name; sheet v12).
 - Counted as `tames` per monster, so titles, rankings and [server goals](content/characters.md#server-goals) can use it.
 
 Not yet: growth (levels, XP share), loyalty, behaviour toggles, workers and mercenaries, mounts. Raising the dead (several at once, temporary or an army) is planned in [necromancy](necromancy.md).

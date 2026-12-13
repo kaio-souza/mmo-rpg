@@ -114,7 +114,16 @@ pub async fn economy(db: &Db) -> Result<Value, String> {
         .iter()
         .map(|(event, ends_at)| json!({ "event": event, "ends_at": ends_at }))
         .collect();
+    // Rows of the towns' policy tables that hold now.
+    let policy: Vec<Value> = repo
+        .town_policy()
+        .await
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|(town, row, on)| json!({ "town": town, "row": row, "on": on }))
+        .collect();
     Ok(json!({
+        "policy": policy,
         "law_switches": law_switches,
         "events": events,
         "towns": towns,

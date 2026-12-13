@@ -187,6 +187,17 @@ function drawEconomy() {
           el("button", { class: "ghost small", onclick: () => confirmAct("editor.economy.law_turn_on", fmt("editor.economy.confirm_law", { law: x.law, town: x.town }), { action: "live_law", town: x.town, law: x.law, on: true }) }, t("editor.economy.law_turn_on")),
           el("button", { class: "ghost small", onclick: () => confirmAct("editor.economy.law_turn_off", fmt("editor.economy.confirm_law", { law: x.law, town: x.town }), { action: "live_law", town: x.town, law: x.law, on: false }) }, t("editor.economy.law_turn_off"))))))
       : el("p", { class: "hint" }, t("editor.economy.no_laws"))));
+  // The policy tables: which rows hold now (the rows themselves are in the town's file).
+  const pol = e.policy || [];
+  page.append(el("section", { class: "card", id: "eco-policy" },
+    el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.policy"))),
+    el("p", { class: "hint" }, t("editor.economy.policy_hint")),
+    pol.length ? el("div", { class: "stat-table" },
+      el("div", { class: "st-row st-head" }, el("span", {}, t("editor.economy.town")), el("span", {}, t("editor.economy.policy_row")), el("span", {}, t("editor.economy.state"))),
+      pol.map((x) => el("div", { class: "st-row" },
+        el("span", { class: "mono" }, x.town), el("span", { class: "mono" }, String(x.row + 1)),
+        el("span", {}, t(x.on ? "editor.economy.policy_holds" : "editor.economy.policy_idle")))))
+      : el("p", { class: "hint" }, t("editor.economy.no_policy"))));
   const running = e.events || [];
   page.append(el("section", { class: "card", id: "eco-events" },
     el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.events"))),

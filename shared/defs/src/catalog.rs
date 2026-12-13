@@ -1229,6 +1229,7 @@ impl Catalog {
             let p = &mut problems;
             let zone_defs = &zones;
             let npc_ids = &npc_ids;
+            let (signal_keys, event_keys) = (&self.signals, &self.events);
             let law_ids: std::collections::BTreeSet<&str> = laws.iter().map(|l| l.id.as_str()).collect();
             crate::town::validate_towns(
                 &self.towns,
@@ -1242,6 +1243,8 @@ impl Catalog {
                 },
                 |name| npc_ids.contains_key(name),
                 |name| law_ids.contains(name),
+                |name| signal_keys.contains_key(name),
+                |name| event_keys.contains_key(name),
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };

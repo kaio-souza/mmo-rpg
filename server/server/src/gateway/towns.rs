@@ -95,6 +95,8 @@ pub(crate) struct TownsLive {
     pub(crate) law_switch: BTreeMap<(String, String), bool>,
     /// Events running, by the unix second each ends.
     pub(crate) events: BTreeMap<String, u64>,
+    /// Rows of the towns' policy tables that hold: `(town, row)` -> on.
+    pub(crate) policy: BTreeMap<(String, usize), bool>,
     next_read: u64,
 }
 
@@ -132,6 +134,15 @@ impl Gateway {
             }
             Err(e) => warn!(error = %e, "cannot read the live laws"),
         }
+        match self.repo.town_policy().await {
+            Ok(rows) => {
+                self.towns.policy = rows
+                    .into_iter()
+                    .map(|(t, r, on)| ((t, usize::from(r)), on))
+                    .collect();
+            }
+            Err(e) => warn!(error = %e, "cannot read the policy tables"),
+        }
         match self.repo.live_events().await {
             Ok(rows) => self.towns.events = rows.into_iter().collect(),
             Err(e) => warn!(error = %e, "cannot read the running events"),
@@ -142,6 +153,20 @@ impl Gateway {
     /// switches over it, and the laws of the events running.
     fn laws_in(&self, town: &defs::TownDef, cat: &defs::ValidatedCatalog) -> Vec<String> {
         let mut on: std::collections::BTreeSet<String> = town.laws.iter().cloned().collect();
+        // The town's own policy table: its rows that hold turn laws on.
+        for (i, row) in town.policy.iter().enumerate() {
+            if let defs::PolicyDo::Law(law) = &row.then
+                && self
+                    .towns
+                    .policy
+                    .get(&(town.id.clone(), i))
+                    .copied()
+                    .unwrap_or(false)
+            {
+                on.insert(law.clone());
+            }
+        }
+        // The designer's live switches win over both.
         for ((t, law), set) in &self.towns.law_switch {
             if *t == town.id {
                 if *set {
@@ -320,9 +345,116 @@ impl Gateway {
         });
     }
 
+    /// Whether a condition of a policy row holds for a town now.
+    fn policy_holds(
+        &self,
+        town: &defs::TownDef,
+        cat: &defs::ValidatedCatalog,
+        cond: &defs::PolicyCond,
+    ) -> bool {
+        let treasury = self
+            .towns
+            .treasuries
+            .get(&town.id)
+            .copied()
+            .unwrap_or(town.treasury);
+        let legitimacy = self
+            .towns
+            .states
+            .get(&town.id)
+            .and_then(|t| t.legitimacy)
+            .or_else(|| town.legitimacy.map(|l| l.start))
+            .unwrap_or(defs::MAX_LEGITIMACY);
+        let signal_on = |id: &str| {
+            cat.signals()
+                .iter()
+                .find(|s| s.id == id)
+                .is_some_and(|s| self.world.is_on(s))
+        };
+        match cond {
+            defs::PolicyCond::TreasuryBelow(n) => treasury < *n,
+            defs::PolicyCond::TreasuryAbove(n) => treasury > *n,
+            defs::PolicyCond::LegitimacyBelow(n) => legitimacy < *n,
+            defs::PolicyCond::LegitimacyAbove(n) => legitimacy > *n,
+            defs::PolicyCond::SignalOn(id) => signal_on(id),
+            defs::PolicyCond::SignalCalm(id) => !signal_on(id),
+        }
+    }
+
+    /// Once a second, the policy tables: a row begins to hold when its `on`
+    /// does and stops when its `off` does (or when `on` stops, without one).
+    /// A law of a row is on while it holds; an event of a row starts once
+    /// when it begins to hold.
+    pub(super) fn policy_second(&mut self) {
+        let content = crate::content::slot_get(&self.cfg.slot);
+        let cat = &content.catalog;
+        let mut changes: Vec<(String, usize, bool)> = Vec::new();
+        for town in cat.towns() {
+            for (i, row) in town.policy.iter().enumerate() {
+                let cur = self
+                    .towns
+                    .policy
+                    .get(&(town.id.clone(), i))
+                    .copied()
+                    .unwrap_or(false);
+                let on = self.policy_holds(town, cat, &row.on);
+                let next = if cur {
+                    let stop = row.off.as_ref().map_or(!on, |o| self.policy_holds(town, cat, o));
+                    !stop
+                } else {
+                    on
+                };
+                if next != cur {
+                    changes.push((town.id.clone(), i, next));
+                }
+            }
+        }
+        for (town_id, i, next) in changes {
+            let Some(town) = cat.towns().iter().find(|t| t.id == town_id) else {
+                continue;
+            };
+            let Some(row) = town.policy.get(i) else { continue };
+            let law = match &row.then {
+                defs::PolicyDo::Law(l) => Some(l.clone()),
+                defs::PolicyDo::Event(_) => None,
+            };
+            let before = law.as_ref().is_some_and(|l| self.laws_in(town, cat).contains(l));
+            self.towns.policy.insert((town_id.clone(), i), next);
+            let (repo, t) = (self.repo.clone(), town_id.clone());
+            let row_no = u16::try_from(i).unwrap_or(u16::MAX);
+            tokio::spawn(async move {
+                if let Err(e) = repo.town_policy_set(t, row_no, next).await {
+                    warn!(error = %e, "a policy row was not saved");
+                }
+            });
+            info!(town = %town_id, row = i + 1, on = next, "a policy row changed");
+            match &row.then {
+                defs::PolicyDo::Law(l) => {
+                    let after = self.laws_in(town, cat).contains(l);
+                    if before != after
+                        && let Some(def) = cat.laws().iter().find(|d| d.id == *l)
+                    {
+                        let key = if after { "system.law_on" } else { "system.law_off" };
+                        self.tell_everyone(
+                            key,
+                            vec![
+                                Arg::Ref(Box::new(TextRef::new(def.name))),
+                                Arg::Ref(Box::new(TextRef::new(town.name))),
+                            ],
+                        );
+                    }
+                }
+                defs::PolicyDo::Event(e) if next => self.live_event(e, true),
+                defs::PolicyDo::Event(_) => {}
+            }
+        }
+        self.send_towns(None);
+    }
+
     /// Once a second: the guards' pay, the windows of legitimacy, and the
     /// treasuries the signals read.
     pub(super) fn towns_second(&mut self, now: u64) {
+        self.policy_second();
         let content = crate::content::slot_get(&self.cfg.slot);
         let over: Vec<String> = self
             .towns

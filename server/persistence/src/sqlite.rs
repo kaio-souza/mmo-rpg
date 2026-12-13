@@ -324,6 +324,13 @@ const MIGRATIONS: &[&str] = &[
         event TEXT PRIMARY KEY,
         ends_at INTEGER NOT NULL
     );",
+    // W5: which rows of each town's policy table hold now.
+    "CREATE TABLE town_policy (
+        town TEXT NOT NULL,
+        row_ INTEGER NOT NULL,
+        on_ INTEGER NOT NULL,
+        PRIMARY KEY (town, row_)
+    );",
 ];
 
 /// Moves a town's legitimacy by `delta` inside `tx` (the row starts at
@@ -1521,6 +1528,42 @@ impl SqliteRepo {
                         window_at: r.get::<_, i64>(3)?.max(0) as u64,
                         guards_paid: u16::try_from(r.get::<_, i64>(4)?).ok(),
                     })
+                })
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok(rows)
+        })
+        .await
+    }
+
+    /// Whether a row of a town's policy table holds now.
+    pub async fn town_policy_set(&self, town: String, row: u16, on: bool) -> Result<(), RepoError> {
+        self.run(move |c| {
+            c.execute(
+                "INSERT INTO town_policy (town, row_, on_) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(town, row_) DO UPDATE SET on_ = ?3",
+                params![town, i64::from(row), i64::from(on)],
+            )
+            .map_err(db)?;
+            Ok(())
+        })
+        .await
+    }
+
+    /// The rows of the policy tables that hold: `(town, row, on)`.
+    pub async fn town_policy(&self) -> Result<Vec<(String, u16, bool)>, RepoError> {
+        self.run(|c| {
+            let mut st = c
+                .prepare("SELECT town, row_, on_ FROM town_policy ORDER BY town, row_")
+                .map_err(db)?;
+            let rows = st
+                .query_map([], |r| {
+                    Ok((
+                        r.get(0)?,
+                        u16::try_from(r.get::<_, i64>(1)?).unwrap_or(0),
+                        r.get::<_, i64>(2)? != 0,
+                    ))
                 })
                 .map_err(db)?
                 .collect::<Result<Vec<_>, _>>()

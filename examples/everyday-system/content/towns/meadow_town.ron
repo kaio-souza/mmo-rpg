@@ -11,4 +11,10 @@
     guards: Some((npc: Some("guard"), wanted: 4, wage: 20, pay_every_secs: 3600)),
     legitimacy: Some((start: 700, unpaid_guard: -60, quest_completed: 15, recover_per_window: 1, window_secs: 600, donation_unit: 50, donation_gain: 10)),
     evasion: [(below: 200, permille: 700), (below: 400, permille: 300)],
+    // How the town reacts on its own: a poor treasury raises the levy until it recovers, and when the
+    // people lose trust the town holds a fair (the designer's own law and event; nothing else).
+    policy: [
+        (on: TreasuryBelow(300), off: Some(TreasuryAbove(800)), then: Law("levy")),
+        (on: LegitimacyBelow(250), then: Event("harvest_fair")),
+    ],
 )

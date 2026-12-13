@@ -25,6 +25,20 @@
 //!     evasion: [(below: 400, permille: 300), (below: 200, permille: 700)],
 //! ```
 //!
+//! A town may react on its own with a **policy table** ([D118](../../../docs/decisions.md)):
+//! rows that turn one of the designer's laws on and off, or start one of
+//! the designer's events, by what the town measures (treasury, legitimacy,
+//! a signal). The leader never gets a power the file did not list.
+//!
+//! ```ron
+//!     policy: [
+//!         // Treasury under 300: the heavy levy is on, until it is over 800.
+//!         (on: TreasuryBelow(300), off: Some(TreasuryAbove(800)), then: Law("levy")),
+//!         // People lose trust (under 250): the town holds a fair (again only after trust came back).
+//!         (on: LegitimacyBelow(250), then: Event("harvest_fair")),
+//!     ],
+//! ```
+//!
 //! Text: `town.<id>.name`.
 
 use crate::npc::valid_id;
@@ -100,6 +114,52 @@ pub struct Evasion {
 
 /// Legitimacy range.
 pub const MAX_LEGITIMACY: u16 = 1000;
+/// Most rows of a policy table.
+pub const MAX_POLICY_ROWS: usize = 16;
+
+/// What a policy row looks at.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub enum PolicyCond {
+    /// Coins in the treasury are below this.
+    TreasuryBelow(u64),
+    /// Coins in the treasury are above this.
+    TreasuryAbove(u64),
+    /// The town's legitimacy is below this (the town needs `legitimacy`).
+    LegitimacyBelow(u16),
+    /// The town's legitimacy is above this.
+    LegitimacyAbove(u16),
+    /// This [signal](crate::signal) is on (high for its patience).
+    SignalOn(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::SignalRef"))] String),
+    /// This signal is not on.
+    SignalCalm(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::SignalRef"))] String),
+}
+
+/// What a policy row does.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub enum PolicyDo {
+    /// The law is on in this town while the row holds (it is the
+    /// designer's live switch that wins over the row).
+    Law(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::LawRef"))] String),
+    /// The event starts when the row begins to hold, and may start again
+    /// only after the row stopped holding.
+    Event(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::EventRef"))] String),
+}
+
+/// One row of a policy table.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PolicyRow {
+    /// The row begins to hold when this does.
+    pub on: PolicyCond,
+    /// It stops holding when this does; without it, when `on` stops.
+    #[serde(default)]
+    pub off: Option<PolicyCond>,
+    /// What it does.
+    pub then: PolicyDo,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TownDef {
@@ -118,6 +178,8 @@ pub struct TownDef {
     pub evasion: Vec<Evasion>,
     /// The laws it starts with (the designer turns them on and off live).
     pub laws: Vec<String>,
+    /// How it reacts on its own.
+    pub policy: Vec<PolicyRow>,
 }
 
 impl TownDef {
@@ -164,6 +226,9 @@ pub(crate) struct TownFile {
     #[serde(default)]
     #[cfg_attr(feature = "editor", schemars(with = "Vec<crate::editor::LawRef>"))]
     pub laws: Vec<String>,
+    /// Rows that turn laws on and off and start events by what the town measures.
+    #[serde(default)]
+    pub policy: Vec<PolicyRow>,
 }
 
 pub fn town_name_key(id: &str) -> String {
@@ -230,6 +295,8 @@ pub(crate) fn validate_towns(
     zone_id: impl Fn(&str) -> Option<ZoneId>,
     npc_exists: impl Fn(&str) -> bool,
     law_exists: impl Fn(&str) -> bool,
+    signal_exists: impl Fn(&str) -> bool,
+    event_exists: impl Fn(&str) -> bool,
     mut err: impl FnMut(String, String),
 ) -> Vec<TownDef> {
     let mut out: Vec<TownDef> = Vec::with_capacity(files.len());
@@ -245,6 +312,42 @@ pub(crate) fn validate_towns(
         };
         let mut zones = Vec::new();
         let mut ok = true;
+        if f.policy.len() > MAX_POLICY_ROWS {
+            err(
+                path.clone(),
+                format!("a policy has at most {MAX_POLICY_ROWS} rows"),
+            );
+            ok = false;
+        }
+        for (i, row) in f.policy.iter().enumerate() {
+            let at = format!("policy row {}", i + 1);
+            for cond in std::iter::once(&row.on).chain(row.off.as_ref()) {
+                match cond {
+                    PolicyCond::LegitimacyBelow(_) | PolicyCond::LegitimacyAbove(_)
+                        if f.legitimacy.is_none() =>
+                    {
+                        err(path.clone(), format!("{at}: the town has no legitimacy"));
+                        ok = false;
+                    }
+                    PolicyCond::SignalOn(sig) | PolicyCond::SignalCalm(sig) if !signal_exists(sig) => {
+                        err(path.clone(), format!("{at}: signal `{sig}` not found"));
+                        ok = false;
+                    }
+                    _ => {}
+                }
+            }
+            match &row.then {
+                PolicyDo::Law(l) if !law_exists(l) => {
+                    err(path.clone(), format!("{at}: law `{l}` not found"));
+                    ok = false;
+                }
+                PolicyDo::Event(e) if !event_exists(e) => {
+                    err(path.clone(), format!("{at}: event `{e}` not found"));
+                    ok = false;
+                }
+                _ => {}
+            }
+        }
         for law in f.laws.iter().filter(|l| !law_exists(l)) {
             err(path.clone(), format!("law `{law}` not found"));
             ok = false;
@@ -288,6 +391,7 @@ pub(crate) fn validate_towns(
                 legitimacy: f.legitimacy,
                 evasion: f.evasion,
                 laws: f.laws,
+                policy: f.policy,
             });
         }
     }
@@ -341,6 +445,7 @@ mod tests {
             legitimacy: f.legitimacy,
             evasion: f.evasion,
             laws: f.laws,
+            policy: f.policy,
         };
         // The lowest band the town is under; none at 400 or more.
         assert_eq!(
@@ -356,6 +461,35 @@ mod tests {
         ] {
             assert!(parse_town("hollow", bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_policy_table_is_read() {
+        let ok = r#"(zones: ["a"], ceiling: 100,
+            legitimacy: Some((start: 500, unpaid_guard: -1, window_secs: 60)),
+            policy: [
+                (on: TreasuryBelow(30), off: Some(TreasuryAbove(80)), then: Law("levy")),
+                (on: LegitimacyBelow(250), then: Event("fair")),
+            ])"#;
+        let f = parse_town("hollow", ok).unwrap();
+        assert_eq!(f.policy.len(), 2);
+        assert_eq!(f.policy[0].then, PolicyDo::Law("levy".into()));
+        assert_eq!(f.policy[1].off, None);
+        // A row that names something else is an error of the file.
+        assert!(
+            parse_town(
+                "hollow",
+                r#"(zones: ["a"], ceiling: 100, policy: [(on: Rich, then: Law("a"))])"#
+            )
+            .is_err()
+        );
+        assert!(
+            parse_town(
+                "hollow",
+                r#"(zones: ["a"], ceiling: 100, policy: [(on: TreasuryBelow(1))])"#
+            )
+            .is_err()
+        );
     }
 
     #[test]
