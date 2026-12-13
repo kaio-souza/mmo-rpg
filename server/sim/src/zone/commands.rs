@@ -110,8 +110,16 @@ impl Zone {
             Command::GoalsDone { ids } => {
                 self.goals_done = ids.iter().cloned().collect();
             }
-            Command::TownEvasion { rows } => {
-                self.evasion = rows.iter().cloned().collect();
+            Command::Towns { rows, events } => {
+                self.events_now = events.iter().cloned().collect();
+                self.towns_now = rows.iter().map(|t| (t.town.clone(), t.clone())).collect();
+                self.apply_guard_duty();
+                // A guard says other things when the town trusts less.
+                for h in self.by_player.values().copied().collect::<Vec<_>>() {
+                    if let Ok(p) = self.world.query_one_mut::<&mut PlayerComp>(h) {
+                        p.dirty_quests = true;
+                    }
+                }
             }
             Command::WorldQuests { ids } => {
                 self.offered_names = ids.iter().cloned().collect();

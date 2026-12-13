@@ -2,13 +2,13 @@
 // (they are not destroyed); above the ceiling the excess is.
 // It pays 4 guards every hour. A guard it cannot pay costs legitimacy; under 400 a third of the taxes
 // are evaded (they go to the sink), under 200 most of them. It climbs back slowly, and faster when
-// players finish the quests it funds.
+// players finish the quests it funds or give coins to the guard (50 coins lift it by 10).
 (
     zones: ["meadow"],
     treasury: 2000,
     ceiling: 100000,
     taxes: (shop_permille: 50, trade_permille: 20),
-    guards: Some((wanted: 4, wage: 20, pay_every_secs: 3600)),
-    legitimacy: Some((start: 700, unpaid_guard: -60, quest_completed: 15, recover_per_window: 1, window_secs: 600)),
+    guards: Some((npc: Some("guard"), wanted: 4, wage: 20, pay_every_secs: 3600)),
+    legitimacy: Some((start: 700, unpaid_guard: -60, quest_completed: 15, recover_per_window: 1, window_secs: 600, donation_unit: 50, donation_gain: 10)),
     evasion: [(below: 200, permille: 700), (below: 400, permille: 300)],
 )

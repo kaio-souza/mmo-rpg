@@ -768,6 +768,30 @@ async fn guards_are_paid_while_the_treasury_lasts_and_legitimacy_follows() {
     );
 }
 
+#[tokio::test]
+async fn live_law_switches_and_running_events_are_kept() {
+    let r = repo();
+    r.town_law_set("hollow".into(), "holiday".into(), true)
+        .await
+        .unwrap();
+    r.town_law_set("hollow".into(), "dry".into(), true).await.unwrap();
+    r.town_law_set("hollow".into(), "dry".into(), false)
+        .await
+        .unwrap();
+    assert_eq!(
+        r.town_laws().await.unwrap(),
+        vec![
+            ("hollow".to_owned(), "dry".to_owned(), false),
+            ("hollow".to_owned(), "holiday".to_owned(), true)
+        ]
+    );
+    r.live_event_set("fair".into(), Some(500)).await.unwrap();
+    r.live_event_set("fair".into(), Some(900)).await.unwrap();
+    assert_eq!(r.live_events().await.unwrap(), vec![("fair".to_owned(), 900)]);
+    r.live_event_set("fair".into(), None).await.unwrap();
+    assert!(r.live_events().await.unwrap().is_empty());
+}
+
 fn with_item(id: u64) -> SavedSheet {
     SavedSheet {
         items: vec![SavedItem {

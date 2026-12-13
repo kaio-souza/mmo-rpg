@@ -350,6 +350,8 @@ pub(crate) struct Names<'a> {
     pub signals: &'a std::collections::BTreeSet<String>,
     /// Towns that may pay a world quest (`towns/`).
     pub towns: &'a std::collections::BTreeSet<String>,
+    /// Events a dialogue may ask about (`events/`).
+    pub events: &'a std::collections::BTreeSet<String>,
 }
 
 pub(crate) fn parse_quest(

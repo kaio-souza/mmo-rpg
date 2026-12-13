@@ -100,6 +100,25 @@ Recipes are taught by NPC dialogue (`LearnRecipe`). Crafted equipment is signed 
 - Text: `town.<id>.name`. A zone belongs to one town at most; `ceiling` is at least 1 and not below `treasury`.
 - The editor's **Economy** screen lists each town's treasury and what it collected in the last week; `admin report economy` prints the same.
 
+### Laws and events
+
+`laws/<id>.ron` is a list of closed effects ([D116](../decisions.md)); a town lists the ones it starts with (`laws: ["tax_holiday"]`), and the designer switches them live on the editor's **Economy** screen (the change reaches the zones within seconds, everyone hears of it, and it survives a restart).
+
+```ron
+// laws/tax_holiday.ron
+(effects: [TaxRate(kind: Shop, permille: 0), TaxRate(kind: Trade, permille: 0)])   // also BanItem("poison"), ForbidPvp
+```
+
+`events/<id>.ron` lasts a while and is started and stopped on the same screen:
+
+```ron
+(duration_secs: 3600, effects: [Law(town: "meadow_town", law: "tax_holiday"), Legitimacy(town: "meadow_town", delta: 30)])
+```
+
+- While it runs its `Law` effects are on in their towns; its `Legitimacy` effects move a town's legitimacy once, when it starts. Dialogues ask `EventActive("harvest_fair")`.
+- `BanItem`: the town's shops refuse to sell or buy the item. `ForbidPvp`: players cannot attack players in the town's zones. A `TaxRate` replaces the rate of the town's file (the last law in force that names the tax wins).
+- Texts: `law.<id>.name`, `law.<id>.desc`, `event.<id>.name`; the game's `system.law_on`, `system.law_off`, `system.event_on` and `system.event_off` are what everyone hears.
+
 ## Economy numbers
 
 `economy/formulas.ron` (all optional): selling and buying price (`sell_permille`, `buy_permille`), repair (`repair_permille`, `repair_max_loss_permille`), `appraise_permille`, durability loss (`durability_per_hit`, `death_durability_permille`, `warn_durability_permille`), crafting (`craft_xp_permille`, `craft_quality_*`), `gather_cooldown_ticks`, per-rarity tables (`rarity_power_permille`, `rarity_durability_permille`, `rarity_value_permille`, `power_chance_permille`, `hidden_chance_permille`), `npc_buy_max`, and the maker's mastery (`mastery_divisor`, `mastery_max`).

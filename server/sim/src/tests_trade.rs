@@ -1178,8 +1178,13 @@ fn evaded_taxes_are_not_collected_and_go_to_the_sink() {
     r.enter(3_000);
     let smith = r.entity_of::<crate::zone::NpcComp>();
     r.tick(&[
-        Command::TownEvasion {
-            rows: vec![("hollow".to_owned(), 400)],
+        Command::Towns {
+            rows: vec![crate::TownNow {
+                town: "hollow".to_owned(),
+                evasion: 400,
+                ..crate::TownNow::default()
+            }],
+            events: Vec::new(),
         },
         Command::OpenShop {
             player: P1,
@@ -1198,8 +1203,13 @@ fn evaded_taxes_are_not_collected_and_go_to_the_sink() {
     assert_eq!(r.out.taxes, vec![("hollow".to_owned(), TaxKind::Shop, 1)]);
     assert_eq!(r.out.coins, vec![(CoinFlow::ShopPurchase, 49)]);
     // Evading it all collects nothing and destroys the whole price.
-    r.tick(&[Command::TownEvasion {
-        rows: vec![("hollow".to_owned(), 1000)],
+    r.tick(&[Command::Towns {
+        rows: vec![crate::TownNow {
+            town: "hollow".to_owned(),
+            evasion: 1000,
+            ..crate::TownNow::default()
+        }],
+        events: Vec::new(),
     }]);
     r.tick(&[Command::Buy {
         player: P1,

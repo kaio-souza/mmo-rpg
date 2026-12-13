@@ -311,7 +311,18 @@ pub(crate) fn wielded(z: &Zone, h: hecs::Entity) -> Option<ProficiencyId> {
 
 impl Zone {
     pub(crate) fn region(&self, p: TilePos) -> Option<RegionKind> {
-        defs::region_of(&self.regions, p)
+        let kind = defs::region_of(&self.regions, p);
+        // A law of the town that forbids PvP makes its PvP ground safe.
+        if kind == Some(RegionKind::Pvp)
+            && self
+                .laws_in_force()
+                .iter()
+                .flat_map(|l| l.effects.iter())
+                .any(|e| matches!(e, defs::LawEffect::ForbidPvp))
+        {
+            return Some(RegionKind::Safe);
+        }
+        kind
     }
 
     pub(crate) fn in_workshop(&self, p: TilePos) -> bool {

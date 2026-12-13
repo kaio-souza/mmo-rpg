@@ -68,6 +68,8 @@ pub enum WorldDone {
     Legitimacy {
         town: String,
         legitimacy: u16,
+        /// Set by a pay of the guards.
+        guards_paid: Option<u16>,
     },
     /// The treasuries, read from the database.
     Treasuries(Vec<(String, u64)>),
@@ -202,9 +204,17 @@ impl Gateway {
                 self.tell_quest("system.world_quest_off", &quest);
                 self.send_world_quests(None);
             }
-            WorldDone::Legitimacy { town, legitimacy } => {
-                self.towns.states.entry(town).or_default().legitimacy = Some(legitimacy);
-                self.send_evasion(None);
+            WorldDone::Legitimacy {
+                town,
+                legitimacy,
+                guards_paid,
+            } => {
+                let run = self.towns.states.entry(town).or_default();
+                run.legitimacy = Some(legitimacy);
+                if guards_paid.is_some() {
+                    run.guards_paid = guards_paid;
+                }
+                self.send_towns(None);
             }
             WorldDone::Treasuries(rows) => self.towns.treasuries = rows.into_iter().collect(),
             WorldDone::Taken { quest, cycle } => {
@@ -252,7 +262,11 @@ impl Gateway {
                 .town_legitimacy_add(at, town.clone(), delta, legit.start, false)
                 .await
             {
-                let _ = done.send(Done::World(WorldDone::Legitimacy { town, legitimacy: l }));
+                let _ = done.send(Done::World(WorldDone::Legitimacy {
+                    town,
+                    legitimacy: l,
+                    guards_paid: None,
+                }));
             }
         });
     }

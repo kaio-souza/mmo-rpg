@@ -168,3 +168,80 @@ async fn a_town_that_cannot_pay_its_guards_loses_legitimacy() {
         Some(("meadow_town", 220))
     );
 }
+
+/// W4: a law switched and an event started from the editor (rows of the admin
+/// log) reach the running server, which keeps them in the database; the
+/// event moves the legitimacy of its town once.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_law_and_an_event_switched_live_are_kept() {
+    let root = std::env::temp_dir().join(format!("law-flow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system");
+    copy_dir(&game.join("content"), &root.join("content"));
+    let port = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let _server = Server(
+        Command::new(env!("CARGO_BIN_EXE_server"))
+            .args(["--dev", "--address", &format!("127.0.0.1:{port}")])
+            .arg("--data-dir")
+            .arg(root.join("data"))
+            .arg("--content")
+            .arg(root.join("content"))
+            .args(["--zone", "meadow", "--threads", "2"])
+            .arg("--allow-missing-text")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    for _ in 0..300 {
+        if tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let repo =
+        persistence::Repository::open(&format!("sqlite:{}", root.join("data/game.db").display())).unwrap();
+    let row = |action: &str, target: &str, args: &str| persistence::AdminLogRow {
+        id: 0,
+        actor: "test".to_owned(),
+        action: action.to_owned(),
+        target: target.to_owned(),
+        args: args.to_owned(),
+        note: String::new(),
+        created_at: 4_000_000_000,
+    };
+    repo.log_admin(row("live_law", "meadow_town", "tax_holiday|on"))
+        .await
+        .unwrap();
+    repo.log_admin(row("live_event", "harvest_fair", "start"))
+        .await
+        .unwrap();
+    // The server reads the log every 30 seconds at most.
+    let mut seen = (Vec::new(), Vec::new(), Vec::new());
+    for _ in 0..140 {
+        seen = (
+            repo.town_laws().await.unwrap_or_default(),
+            repo.live_events().await.unwrap_or_default(),
+            repo.town_states().await.unwrap_or_default(),
+        );
+        if !seen.0.is_empty() && !seen.1.is_empty() && seen.2.iter().any(|t| t.legitimacy == 730) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    assert_eq!(
+        seen.0,
+        vec![("meadow_town".to_owned(), "tax_holiday".to_owned(), true)]
+    );
+    assert_eq!(seen.1.first().map(|e| e.0.as_str()), Some("harvest_fair"));
+    assert!(
+        seen.2
+            .iter()
+            .any(|t| t.town == "meadow_town" && t.legitimacy == 730),
+        "{:?}",
+        seen.2
+    );
+}

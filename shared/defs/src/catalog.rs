@@ -74,6 +74,10 @@ pub struct Catalog {
     pub(crate) towns: BTreeMap<String, String>,
     /// `signals/`: what the zones measure to switch world quests on.
     pub(crate) signals: BTreeMap<String, String>,
+    /// `laws/`: rules a town may have on.
+    pub(crate) laws: BTreeMap<String, String>,
+    /// `events/`: shocks the designer starts live.
+    pub(crate) events: BTreeMap<String, String>,
     /// `damage_types/`.
     pub(crate) damage_types: BTreeMap<String, String>,
     /// `statuses/`: what blows leave, by name.
@@ -159,6 +163,10 @@ pub struct ValidatedCatalog {
     towns: Vec<crate::TownDef>,
     /// Signals, sorted by id.
     signals: Vec<crate::SignalDef>,
+    /// Laws, sorted by id.
+    laws: Vec<crate::LawDef>,
+    /// Events, sorted by id.
+    events: Vec<crate::EventDef>,
     /// The gifts a new character picks from; empty: none offered.
     gifts: Vec<crate::GiftDef>,
     /// Damage types, sorted by id.
@@ -578,6 +586,7 @@ impl Catalog {
             looks: &appearance,
             lore: &self.lore,
             signals: &self.signals.keys().cloned().collect(),
+            events: &self.events.keys().cloned().collect(),
             towns: &self.towns.keys().cloned().collect(),
         };
         let key =
@@ -1201,9 +1210,21 @@ impl Catalog {
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };
+        let laws = {
+            let p = &mut problems;
+            let item_names = &item_ids;
+            crate::law::validate_laws(
+                &self.laws,
+                &keys,
+                |name| item_names.get(name).copied(),
+                |path, message| p.push(ContentProblem::File { path, message }),
+            )
+        };
         let towns = {
             let p = &mut problems;
             let zone_defs = &zones;
+            let npc_ids = &npc_ids;
+            let law_ids: std::collections::BTreeSet<&str> = laws.iter().map(|l| l.id.as_str()).collect();
             crate::town::validate_towns(
                 &self.towns,
                 &keys,
@@ -1214,6 +1235,8 @@ impl Catalog {
                         .and_then(|i| u32::try_from(i).ok())
                         .map(ZoneId::new)
                 },
+                |name| npc_ids.contains_key(name),
+                |name| law_ids.contains(name),
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };
@@ -1252,6 +1275,18 @@ impl Catalog {
                 });
             }
         }
+        let events = {
+            let p = &mut problems;
+            let (town_defs, law_defs) = (&towns, &laws);
+            crate::event::validate_events(
+                &self.events,
+                &keys,
+                |name| town_defs.iter().any(|t| t.id == name),
+                |name| law_defs.iter().any(|l| l.id == name),
+                |name| town_defs.iter().any(|t| t.id == name && t.legitimacy.is_some()),
+                |path, message| p.push(ContentProblem::File { path, message }),
+            )
+        };
         let gifts = {
             let p = &mut problems;
             crate::gift::validate_gifts(
@@ -1504,6 +1539,8 @@ impl Catalog {
             goals,
             towns,
             signals,
+            laws,
+            events,
             gifts,
             damage_types,
             statuses,
@@ -2456,6 +2493,16 @@ impl ValidatedCatalog {
     /// Towns, sorted by id.
     pub fn towns(&self) -> &[crate::TownDef] {
         &self.towns
+    }
+
+    /// Laws, sorted by id.
+    pub fn laws(&self) -> &[crate::LawDef] {
+        &self.laws
+    }
+
+    /// Events, sorted by id.
+    pub fn events(&self) -> &[crate::EventDef] {
+        &self.events
     }
 
     /// Signals, sorted by id.

@@ -11,35 +11,96 @@ impl Zone {
     /// Places every NPC of `npcs.ron`; ids are assigned in file order.
     /// An NPC with a shop (phase 7) brings its stock along.
     pub(super) fn spawn_npcs(&mut self, def: &defs::ZoneDef) {
+        self.npc_places.clear();
+        for (i, spawn) in def.npcs.iter().enumerate() {
+            if let Some(id) = self.spawn_npc(spawn) {
+                self.npc_places.insert(i, id);
+            }
+        }
+        self.apply_guard_duty();
+    }
+
+    /// Places one NPC of `npcs.ron`.
+    fn spawn_npc(&mut self, spawn: &defs::NpcSpawn) -> Option<EntityId> {
         let content = self.content.clone();
         let now = self.tick.0;
-        for spawn in &def.npcs {
-            let Some((npc_id, npc)) = content.catalog.npc_by_name(&spawn.npc) else {
-                continue;
-            };
-            let id = EntityId::new(self.next_id);
-            self.next_id = self.next_id.saturating_add(1);
-            let handle = self.insert_entity(
-                id,
-                spawn.pos,
-                (
-                    Body {
-                        id,
-                        pos: spawn.pos,
-                        facing: base::Direction::S,
-                        moved_tick: 0,
-                        status_tick: 0,
-                    },
-                    Walk::default(),
-                    NpcComp {
-                        npc: npc_id,
-                        name: npc.name,
-                        dialogue: npc.dialogue,
-                    },
-                ),
-            );
-            if let Some((shop, sdef)) = npc.shop.and_then(|s| Some((s, content.catalog.shop(s)?))) {
-                let _ = self.world.insert_one(handle, ShopComp::new(shop, sdef, now));
+        let (npc_id, npc) = content.catalog.npc_by_name(&spawn.npc)?;
+        let id = EntityId::new(self.next_id);
+        self.next_id = self.next_id.saturating_add(1);
+        let handle = self.insert_entity(
+            id,
+            spawn.pos,
+            (
+                Body {
+                    id,
+                    pos: spawn.pos,
+                    facing: base::Direction::S,
+                    moved_tick: 0,
+                    status_tick: 0,
+                },
+                Walk::default(),
+                NpcComp {
+                    npc: npc_id,
+                    name: npc.name,
+                    dialogue: npc.dialogue,
+                },
+            ),
+        );
+        if let Some((shop, sdef)) = npc.shop.and_then(|s| Some((s, content.catalog.shop(s)?))) {
+            let _ = self.world.insert_one(handle, ShopComp::new(shop, sdef, now));
+        }
+        Some(id)
+    }
+
+    /// The guards of the zone's town stand where the pay covers them: of the
+    /// places of its guard NPC in `npcs.ron`, the first ones in file order
+    /// are on duty (the share `paid / wanted`, rounded to the nearest), the
+    /// rest are empty until the town pays again.
+    pub(crate) fn apply_guard_duty(&mut self) {
+        let content = self.content.clone();
+        let cat = &content.catalog;
+        let Some((_, town)) = cat.town_of_zone(self.zone_id) else {
+            return;
+        };
+        let Some((guards, npc)) = town.guards.as_ref().and_then(|g| Some((g, g.npc.as_deref()?))) else {
+            return;
+        };
+        let Some(def) = cat.zone(self.zone_id) else {
+            return;
+        };
+        let paid = self
+            .towns_now
+            .get(&town.id)
+            .map_or(guards.wanted, |t| t.guards_paid.min(guards.wanted));
+        let places: Vec<usize> = def
+            .npcs
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| s.npc == npc)
+            .map(|(i, _)| i)
+            .collect();
+        let wanted = usize::from(guards.wanted.max(1));
+        let on = places
+            .len()
+            .saturating_mul(usize::from(paid))
+            .saturating_add(wanted / 2)
+            .checked_div(wanted)
+            .unwrap_or(0);
+        for (k, i) in places.into_iter().enumerate() {
+            let present = self.npc_places.get(&i).copied();
+            match (k < on, present) {
+                (false, Some(id)) => {
+                    self.remove_entity(id);
+                    self.npc_places.remove(&i);
+                }
+                (true, None) => {
+                    if let Some(spawn) = def.npcs.get(i)
+                        && let Some(id) = self.spawn_npc(spawn)
+                    {
+                        self.npc_places.insert(i, id);
+                    }
+                }
+                _ => {}
             }
         }
     }

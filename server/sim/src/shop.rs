@@ -178,10 +178,28 @@ impl Zone {
         let permille = match kind {
             TaxKind::Shop => town.taxes.shop_permille,
             TaxKind::Trade => town.taxes.trade_permille,
+            // A donation is not a share of anything: it is given whole.
+            TaxKind::Donation => 0,
         };
         // What the town's people evade is not collected: it goes to the sink,
         // as every coin of a purchase did before towns.
-        let kept = 1000u16.saturating_sub(self.evasion.get(&town.id).copied().unwrap_or(0));
+        let kept = 1000u16.saturating_sub(self.towns_now.get(&town.id).map_or(0, |t| t.evasion));
+        // A law may set the rate (the last one in force that names it wins).
+        let sort = match kind {
+            TaxKind::Shop => defs::TaxSort::Shop,
+            TaxKind::Trade => defs::TaxSort::Trade,
+            TaxKind::Donation => return None,
+        };
+        let permille = self
+            .laws_in_force()
+            .iter()
+            .flat_map(|l| l.effects.iter())
+            .filter_map(|e| match e {
+                defs::LawEffect::TaxRate { kind, permille } if *kind == sort => Some(*permille),
+                _ => None,
+            })
+            .next_back()
+            .unwrap_or(permille);
         let share = defs::TownDef::share(defs::TownDef::share(amount, permille), kept);
         (share > 0).then(|| (town.id.clone(), share))
     }
@@ -206,6 +224,10 @@ impl Zone {
             .get(usize::from(index))
             .copied()
             .ok_or(Refusal::NotTraded)?;
+        // A law of the town may refuse the item.
+        if self.banned(stock.item) {
+            return Err(Refusal::NotTraded);
+        }
         let left = self
             .world
             .get::<&ShopComp>(nh)
@@ -320,6 +342,9 @@ impl Zone {
             }
         };
         let idef = cat.item(item).ok_or(Refusal::NotTraded)?;
+        if self.banned(item) {
+            return Err(Refusal::NotTraded);
+        }
         if idef.binding != defs::Binding::Free {
             return Err(Refusal::ItemBound);
         }

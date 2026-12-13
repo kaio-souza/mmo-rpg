@@ -1,0 +1,2 @@
+// No tax on shop purchases or trades while it is on: the whole price is destroyed, as before towns.
+(effects: [TaxRate(kind: Shop, permille: 0), TaxRate(kind: Trade, permille: 0)])

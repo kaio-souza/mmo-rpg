@@ -19,12 +19,14 @@ mod economy;
 pub mod editor;
 mod effect;
 mod emote;
+mod event;
 mod format;
 mod formulas;
 mod gift;
 mod goal;
 mod home;
 mod item;
+mod law;
 mod load;
 mod locales;
 mod lore;
@@ -63,6 +65,7 @@ pub use effect::{
     MAX_BURST_GRAVITY, MAX_BURST_RISE, MAX_BURST_SIZE, MAX_BURST_SPEED, TechniqueEffects, parse_hex_color,
 };
 pub use emote::{DEFAULT_EMOTE_COOLDOWN_TICKS, EmoteDef, emote_name_key};
+pub use event::{EVENT_SECS, EventDef, EventEffect, event_name_key};
 pub use format::{CONTENT_FORMAT, FORMAT_FILE, Upgraded, format_of, format_text, upgrade};
 pub use formulas::{Attributes, CombatFormulas, EconomyFormulas, Formulas, ProgressionFormulas};
 pub use gift::{Gift, GiftDef, MAX_GIFTS, gift_desc_key, gift_name_key};
@@ -72,6 +75,7 @@ pub use item::{
     Binding, Equip, Furniture, HiddenRoll, ItemDef, ItemLight, MAX_FURNITURE_STORAGE, MAX_LIGHT_RADIUS,
     MAX_STACK, UseEffect, item_desc_key, item_name_key,
 };
+pub use law::{LawDef, LawEffect, TaxSort, law_desc_key, law_name_key};
 pub use load::{ContentErrors, from_text, load, read_effects, read_files, read_sounds};
 pub use locales::{LocaleDef, parse_locales};
 pub use lore::{LoreDef, MAX_LORE_PAGES, lore_page_key, lore_title_key};

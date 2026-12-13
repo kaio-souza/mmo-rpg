@@ -26,6 +26,8 @@ function condText(c) {
     case "TechniqueKnown": return fmt("editor.dlg.c.technique", { technique: dref("technique", v) });
     case "Karma": return fmt("editor.dlg.c.karma", { n: v });
     case "GoalDone": return fmt("editor.dlg.c.goal", { goal: dref("goal", v) });
+    case "LegitimacyBelow": return fmt("editor.dlg.c.legitimacy_below", { n: v });
+    case "EventActive": return fmt("editor.dlg.c.event_active", { event: dref("event", v) });
     case "Offered": return fmt("editor.dlg.c.offered", { quest: dref("quest", v) });
     case "Moment": return fmt("editor.dlg.c.moment", { moment: vlabel(v) });
     case "All": return (v || []).map(condText).map((s) => (v.length > 1 ? `(${s})` : s)).join(` ${t("editor.dlg.and")} `);
@@ -44,6 +46,7 @@ function effectText(e) {
     case "TopUpItem": return fmt("editor.dlg.e.top_up", { qty: v.qty, item: dref("item", v.item) });
     case "GiveCoins": return fmt("editor.dlg.e.give_coins", { n: v });
     case "TakeCoins": return fmt("editor.dlg.e.take_coins", { n: v });
+    case "Donate": return fmt("editor.dlg.e.donate", { n: v });
     case "StartQuest": return fmt("editor.dlg.e.start_quest", { quest: dref("quest", v) });
     case "CompleteQuest": return fmt("editor.dlg.e.complete_quest", { quest: dref("quest", v) });
     case "Affinity": return fmt("editor.dlg.e.affinity", { n: v > 0 ? `+${v}` : v });

@@ -365,6 +365,8 @@ pub struct TownState {
     pub legitimacy: u16,
     pub wage_at: u64,
     pub window_at: u64,
+    /// Guards the last pay covered (`None`: no pay yet).
+    pub guards_paid: Option<u16>,
 }
 
 /// Telemetry samples older than this are deleted on save: 7 days.
@@ -772,6 +774,34 @@ impl Repository {
     ) -> Result<u16, RepoError> {
         match self {
             Repository::Sqlite(r) => r.town_legitimacy_add(at, town, delta, legit_start, window).await,
+        }
+    }
+
+    /// Turns a law on or off in a town, over what its file says.
+    pub async fn town_law_set(&self, town: String, law: String, on: bool) -> Result<(), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_law_set(town, law, on).await,
+        }
+    }
+
+    /// The live switches of laws: `(town, law, on)`.
+    pub async fn town_laws(&self) -> Result<Vec<(String, String, bool)>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_laws().await,
+        }
+    }
+
+    /// An event starts (until `ends_at`) or stops (`None`).
+    pub async fn live_event_set(&self, event: String, ends_at: Option<u64>) -> Result<(), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.live_event_set(event, ends_at).await,
+        }
+    }
+
+    /// The events running: `(event, unix second it ends)`.
+    pub async fn live_events(&self) -> Result<Vec<(String, u64)>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.live_events().await,
         }
     }
 

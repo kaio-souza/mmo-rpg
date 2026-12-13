@@ -43,7 +43,9 @@ An option shows only when its `when` holds; choosing it runs its `effects` in or
 | `Karma(n)` at least (`Not(Karma(n))`: below) | `Karma(n)` adds to it (hidden from the player) |
 | | `ReadLore("old_road")`: opens a piece of [lore](lore.md) to read and adds it to the journal (a sage, a sign) |
 | | `SetHairStyle("long")`, `SetHairColor("red")`: a barber; `SetPart("clothes", "clothes_a")`, `SetPartColor("body", "skin_2")`: any part (ids of `appearance.ron`) |
-| `Offered(quest)` a [world quest](#world-quests) is on offer now | |
+| `Offered(quest)` a [world quest](#world-quests) is on offer now | `Donate(coins)`: coins to the treasury of the town that holds the NPC's zone |
+| `LegitimacyBelow(n)` the town's legitimacy is below `n` (a guard says other things when the people trust it less) | |
+| `EventActive(id)` an [event](items-and-economy.md#laws-and-events) is running | |
 | `GoalDone(id)` a [server goal](characters.md#server-goals) was reached | `Teleport((x: 300, y: 12))`: to a tile of the world; ends the dialogue |
 | `All([...])`, `Any([...])`, `Not(...)` | |
 

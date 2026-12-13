@@ -8,6 +8,10 @@ use super::*;
 const LIVE_KICK: &str = "live_kick";
 const LIVE_WHO: &str = "live_who";
 const LIVE_REPLAY: &str = "live_replay";
+/// `target`: the town; `args`: `<law>|on` or `<law>|off`.
+const LIVE_LAW: &str = "live_law";
+/// `target`: the event; `args`: `start` or `stop`.
+const LIVE_EVENT: &str = "live_event";
 /// Written back with the answer of `live_who`: `args` is `account|zone|x|y`,
 /// or `offline`.
 const WHO_RESULT: &str = "who_result";
@@ -86,6 +90,16 @@ impl Gateway {
         for row in admin {
             if row.action == MAINTENANCE_ACTION {
                 self.on_maintenance_row(&row);
+                continue;
+            }
+            if row.action == LIVE_LAW {
+                if let Some((law, on)) = row.args.split_once('|') {
+                    self.live_law(&row.target, law, on == "on");
+                }
+                continue;
+            }
+            if row.action == LIVE_EVENT {
+                self.live_event(&row.target, row.args == "start");
                 continue;
             }
             if matches!(row.action.as_str(), LIVE_KICK | LIVE_WHO | LIVE_REPLAY) {

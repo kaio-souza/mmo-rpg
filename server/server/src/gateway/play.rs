@@ -28,7 +28,7 @@ impl Gateway {
                 self.send_taken_items(Some(zone));
                 self.send_goals_done(Some(zone));
                 self.send_world_quests(Some(zone));
-                self.send_evasion(Some(zone));
+                self.send_towns(Some(zone));
                 self.on_instance_up(zone);
                 self.pump_queue();
             }

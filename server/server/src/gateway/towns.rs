@@ -18,6 +18,41 @@ impl Gateway {
                 .or_default()
                 .push((kind.name().to_owned(), amount));
         }
+        // Donations make the people trust the town more.
+        for (town, taxes) in &by_town {
+            let given: u64 = taxes
+                .iter()
+                .filter(|(flow, _)| flow == sim::TaxKind::Donation.name())
+                .map(|(_, n)| *n)
+                .sum();
+            let legit = content
+                .catalog
+                .towns()
+                .iter()
+                .find(|t| t.id == *town)
+                .and_then(|t| t.legitimacy);
+            if let Some(l) = legit
+                && l.donation_unit > 0
+                && l.donation_gain > 0
+                && given > 0
+            {
+                let gain = given / u64::from(l.donation_unit) * u64::from(l.donation_gain);
+                let delta = i32::try_from(gain).unwrap_or(i32::MAX);
+                let (repo, done, id) = (self.repo.clone(), self.done_tx.clone(), town.clone());
+                tokio::spawn(async move {
+                    if let Ok(now_legit) = repo
+                        .town_legitimacy_add(at, id.clone(), delta, l.start, false)
+                        .await
+                    {
+                        let _ = done.send(Done::World(WorldDone::Legitimacy {
+                            town: id,
+                            legitimacy: now_legit,
+                            guards_paid: None,
+                        }));
+                    }
+                });
+            }
+        }
         for (town, taxes) in by_town {
             let Some(def) = content.catalog.towns().iter().find(|t| t.id == town) else {
                 // Content changed under the report: the town is gone.
@@ -42,6 +77,8 @@ impl Gateway {
 pub(crate) struct TownRun {
     /// `None` until read from the database or first needed.
     pub(crate) legitimacy: Option<u16>,
+    /// Guards the last pay covered (`None`: all).
+    pub(crate) guards_paid: Option<u16>,
     /// Unix second of the last guards' pay and of the last window (0: not
     /// started: the timer starts at the first second the town is seen).
     wage_at: u64,
@@ -52,8 +89,12 @@ pub(crate) struct TownRun {
 pub(crate) struct TownsLive {
     pub(crate) states: BTreeMap<String, TownRun>,
     pub(crate) treasuries: BTreeMap<String, u64>,
-    /// The evasion last sent to the zones, by town.
-    sent: BTreeMap<String, u16>,
+    /// What was last sent to the zones.
+    sent: (Vec<sim::TownNow>, Vec<String>),
+    /// Laws the designer switched live: `(town, law)` -> on.
+    pub(crate) law_switch: BTreeMap<(String, String), bool>,
+    /// Events running, by the unix second each ends.
+    pub(crate) events: BTreeMap<String, u64>,
     next_read: u64,
 }
 
@@ -77,6 +118,7 @@ impl Gateway {
                     t.legitimacy = Some(r.legitimacy);
                     t.wage_at = r.wage_at;
                     t.window_at = r.window_at;
+                    t.guards_paid = r.guards_paid;
                 }
             }
             Err(e) => warn!(error = %e, "cannot read the towns' legitimacy"),
@@ -84,41 +126,216 @@ impl Gateway {
         if let Ok(rows) = self.repo.town_treasuries().await {
             self.towns.treasuries = rows.into_iter().collect();
         }
+        match self.repo.town_laws().await {
+            Ok(rows) => {
+                self.towns.law_switch = rows.into_iter().map(|(t, l, on)| ((t, l), on)).collect();
+            }
+            Err(e) => warn!(error = %e, "cannot read the live laws"),
+        }
+        match self.repo.live_events().await {
+            Ok(rows) => self.towns.events = rows.into_iter().collect(),
+            Err(e) => warn!(error = %e, "cannot read the running events"),
+        }
     }
 
-    /// Thousandths of tax each town's people evade now, to one zone (or all).
-    pub(super) fn send_evasion(&mut self, zone: Option<base::ZoneId>) {
+    /// The laws in force in a town: its file's list, the designer's live
+    /// switches over it, and the laws of the events running.
+    fn laws_in(&self, town: &defs::TownDef, cat: &defs::ValidatedCatalog) -> Vec<String> {
+        let mut on: std::collections::BTreeSet<String> = town.laws.iter().cloned().collect();
+        for ((t, law), set) in &self.towns.law_switch {
+            if *t == town.id {
+                if *set {
+                    on.insert(law.clone());
+                } else {
+                    on.remove(law);
+                }
+            }
+        }
+        for ev in cat
+            .events()
+            .iter()
+            .filter(|e| self.towns.events.contains_key(&e.id))
+        {
+            for effect in &ev.effects {
+                if let defs::EventEffect::Law { town: t, law } = effect
+                    && *t == town.id
+                {
+                    on.insert(law.clone());
+                }
+            }
+        }
+        on.into_iter().collect()
+    }
+
+    /// How each town stands (legitimacy, evasion, guards paid, laws) and the
+    /// events running, to one zone (or to all when it changed since last told).
+    pub(super) fn send_towns(&mut self, zone: Option<base::ZoneId>) {
         let content = crate::content::slot_get(&self.cfg.slot);
-        let rows: Vec<(String, u16)> = content
+        let rows: Vec<sim::TownNow> = content
             .catalog
             .towns()
             .iter()
-            .filter_map(|t| {
-                let legit = self.towns.states.get(&t.id)?.legitimacy?;
-                let e = t.evasion_at(legit);
-                (e > 0).then(|| (t.id.clone(), e))
+            .map(|t| {
+                let run = self.towns.states.get(&t.id);
+                let legitimacy = run
+                    .and_then(|r| r.legitimacy)
+                    .unwrap_or_else(|| t.legitimacy.map_or(defs::MAX_LEGITIMACY, |l| l.start));
+                sim::TownNow {
+                    town: t.id.clone(),
+                    legitimacy,
+                    evasion: t.evasion_at(legitimacy),
+                    guards_paid: run
+                        .and_then(|r| r.guards_paid)
+                        .unwrap_or_else(|| t.guards.as_ref().map_or(0, |g| g.wanted)),
+                    laws: self.laws_in(t, &content.catalog),
+                }
             })
             .collect();
-        let current: BTreeMap<String, u16> = rows.iter().cloned().collect();
-        let cmd = || crate::zone_link::ToZone::Command(sim::Command::TownEvasion { rows: rows.clone() });
+        let events: Vec<String> = self.towns.events.keys().cloned().collect();
+        let cmd = || {
+            crate::zone_link::ToZone::Command(sim::Command::Towns {
+                rows: rows.clone(),
+                events: events.clone(),
+            })
+        };
         match zone {
             Some(z) => self.to_zone(z, cmd()),
-            None if current != self.towns.sent => {
+            None if (&rows, &events) != (&self.towns.sent.0, &self.towns.sent.1) => {
                 for z in self.zones.keys() {
                     self.to_zone(*z, cmd());
                 }
             }
             None => {}
         }
-        self.towns.sent = current;
+        self.towns.sent = (rows, events);
+    }
+
+    /// The designer turns a law on or off in a town, live.
+    pub(super) fn live_law(&mut self, town: &str, law: &str, on: bool) {
+        let content = crate::content::slot_get(&self.cfg.slot);
+        let cat = &content.catalog;
+        let (Some(t), Some(l)) = (
+            cat.towns().iter().find(|t| t.id == town),
+            cat.laws().iter().find(|l| l.id == law),
+        ) else {
+            warn!(
+                town,
+                law, "a live law of a town or law that does not exist: ignored"
+            );
+            return;
+        };
+        let was = self.laws_in(t, cat).iter().any(|x| x == law);
+        self.towns
+            .law_switch
+            .insert((town.to_owned(), law.to_owned()), on);
+        let repo = self.repo.clone();
+        let (tn, ln) = (town.to_owned(), law.to_owned());
+        tokio::spawn(async move {
+            if let Err(e) = repo.town_law_set(tn, ln, on).await {
+                warn!(error = %e, "a live law was not saved");
+            }
+        });
+        info!(town, law, on, "a law was switched");
+        if was != on {
+            let key = if on { "system.law_on" } else { "system.law_off" };
+            self.tell_everyone(
+                key,
+                vec![
+                    Arg::Ref(Box::new(TextRef::new(l.name))),
+                    Arg::Ref(Box::new(TextRef::new(t.name))),
+                ],
+            );
+        }
+        self.send_towns(None);
+    }
+
+    /// The designer starts or stops an event, live.
+    pub(super) fn live_event(&mut self, event: &str, start: bool) {
+        let content = crate::content::slot_get(&self.cfg.slot);
+        let cat = &content.catalog;
+        let Some(ev) = cat.events().iter().find(|e| e.id == event) else {
+            warn!(event, "a live event that does not exist: ignored");
+            return;
+        };
+        let now = login::now_unix();
+        let running = self.towns.events.contains_key(event);
+        let repo = self.repo.clone();
+        let name = Arg::Ref(Box::new(TextRef::new(ev.name)));
+        if start {
+            let ends = now.saturating_add(u64::from(ev.duration_secs));
+            self.towns.events.insert(event.to_owned(), ends);
+            let (r, e) = (repo.clone(), event.to_owned());
+            tokio::spawn(async move {
+                if let Err(err) = r.live_event_set(e, Some(ends)).await {
+                    warn!(error = %err, "an event was not saved");
+                }
+            });
+            if !running {
+                self.tell_everyone("system.event_on", vec![name]);
+                // What an event does once, when it starts.
+                for effect in &ev.effects {
+                    if let defs::EventEffect::Legitimacy { town, delta } = effect {
+                        self.move_legitimacy(town, i32::from(*delta), now);
+                    }
+                }
+            }
+        } else if running {
+            self.towns.events.remove(event);
+            let e = event.to_owned();
+            tokio::spawn(async move {
+                if let Err(err) = repo.live_event_set(e, None).await {
+                    warn!(error = %err, "an event was not saved");
+                }
+            });
+            self.tell_everyone("system.event_off", vec![name]);
+        }
+        info!(event, start, "an event was switched");
+        self.send_towns(None);
+    }
+
+    /// Moves a town's legitimacy (an event's start).
+    fn move_legitimacy(&self, town: &str, delta: i32, at: u64) {
+        let content = crate::content::slot_get(&self.cfg.slot);
+        let Some(legit) = content
+            .catalog
+            .towns()
+            .iter()
+            .find(|t| t.id == town)
+            .and_then(|t| t.legitimacy)
+        else {
+            return;
+        };
+        let (repo, done, id) = (self.repo.clone(), self.done_tx.clone(), town.to_owned());
+        tokio::spawn(async move {
+            if let Ok(l) = repo
+                .town_legitimacy_add(at, id.clone(), delta, legit.start, false)
+                .await
+            {
+                let _ = done.send(Done::World(WorldDone::Legitimacy {
+                    town: id,
+                    legitimacy: l,
+                    guards_paid: None,
+                }));
+            }
+        });
     }
 
     /// Once a second: the guards' pay, the windows of legitimacy, and the
     /// treasuries the signals read.
     pub(super) fn towns_second(&mut self, now: u64) {
         let content = crate::content::slot_get(&self.cfg.slot);
+        let over: Vec<String> = self
+            .towns
+            .events
+            .iter()
+            .filter(|(_, ends)| now >= **ends)
+            .map(|(e, _)| e.clone())
+            .collect();
+        for event in over {
+            self.live_event(&event, false);
+        }
         for town in content.catalog.towns() {
-            let (Some(legit), guards) = (town.legitimacy, town.guards) else {
+            let (Some(legit), guards) = (town.legitimacy, town.guards.clone()) else {
                 continue;
             };
             let run = self.towns.states.entry(town.id.clone()).or_default();
@@ -144,6 +361,7 @@ impl Gateway {
                             let _ = done.send(Done::World(WorldDone::Legitimacy {
                                 town: id,
                                 legitimacy: l,
+                                guards_paid: None,
                             }));
                         }
                     });
@@ -176,6 +394,7 @@ impl Gateway {
                             let _ = done.send(Done::World(WorldDone::Legitimacy {
                                 town: id,
                                 legitimacy: l,
+                                guards_paid: Some(paid),
                             }));
                         }
                         Err(e) => warn!(town = %id, error = %e, "guards not paid"),

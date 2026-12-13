@@ -14,7 +14,7 @@ const P1: PlayerId = PlayerId::new(1);
 /// to the smith, and a dialogue that offers it only while it is on offer.
 fn content() -> Arc<Content> {
     let texts = "{ \"quest.bounty.name\": \"b\", \"quest.bounty.desc\": \"b\", \"quest.walk.name\": \"w\", \
-        \"quest.walk.desc\": \"w\", \"d.hello\": \"h\", \"d.take\": \"t\", \"d.done\": \"d\", \"d.bye\": \"b\" }";
+        \"quest.walk.desc\": \"w\", \"d.hello\": \"h\", \"d.take\": \"t\", \"d.done\": \"d\", \"d.bye\": \"b\", \"d.give\": \"g\", \"d.grumble\": \"m\", \"d.event\": \"e\", \"law.levy.name\": \"l\", \"law.levy.desc\": \"l\", \"law.dry.name\": \"d\", \"law.dry.desc\": \"d\", \"event.fair.name\": \"f\" }";
     content_build(
         "(level: 1, hp: 100000, damage: (0, 0), xp: 1, aggro_radius: 0, leash: 30, respawn_ticks: 5)",
         "(proficiency: \"mining\", cooldown_ticks: 30, loot: \"vein\", xp: 5)",
@@ -22,7 +22,11 @@ fn content() -> Arc<Content> {
             ("text/en/b.ron", texts),
             (
                 "towns/hollow.ron",
-                "(zones: [\"f\"], treasury: 1000, ceiling: 1000)",
+                "(zones: [\"f\"], treasury: 1000, ceiling: 1000, guards: Some((npc: Some(\"smith\"), wanted: 4, wage: 1, pay_every_secs: 60)), legitimacy: Some((start: 700, unpaid_guard: -10, window_secs: 60)))",
+            ),
+            (
+                "zones/f/npcs.ron",
+                "[(npc: \"smith\", pos: (x: 2, y: 1)), (npc: \"smith\", pos: (x: 3, y: 1)), (npc: \"smith\", pos: (x: 2, y: 2)), (npc: \"smith\", pos: (x: 3, y: 2))]",
             ),
             (
                 "signals/crowd.ron",
@@ -36,12 +40,21 @@ fn content() -> Arc<Content> {
                 "quests/walk.ron",
                 "(objectives: [Patrol(points: [(x: 2, y: 2), (x: 7, y: 3)], radius: 1)], rewards: [Coins(10)])",
             ),
+            ("laws/levy.ron", "(effects: [TaxRate(kind: Shop, permille: 100)])"),
+            ("laws/dry.ron", "(effects: [BanItem(\"bread\"), ForbidPvp])"),
+            (
+                "events/fair.ron",
+                "(duration_secs: 600, effects: [Law(town: \"hollow\", law: \"levy\"), Legitimacy(town: \"hollow\", delta: 20)])",
+            ),
             ("npcs/smith.ron", "(shop: \"forge\", dialogue: \"talk\")"),
             (
                 "npcs/dialogues/talk.ron",
                 r#"(start: "g", nodes: { "g": (text: "d.hello", options: [
                     (text: "d.take", when: All([Offered("bounty"), Quest(quest: "bounty", state: NotStarted)]), effects: [StartQuest("bounty")]),
                     (text: "d.done", when: QuestReady("bounty"), effects: [CompleteQuest("bounty")]),
+                    (text: "d.grumble", when: LegitimacyBelow(400)),
+                    (text: "d.event", when: EventActive("fair")),
+                    (text: "d.give", when: Coins(50), effects: [Donate(50)]),
                     (text: "d.bye"),
                 ]) })"#,
             ),
@@ -56,11 +69,16 @@ struct Run {
 
 impl Run {
     fn new() -> Run {
+        Run::with_coins(0)
+    }
+
+    fn with_coins(coins: u64) -> Run {
         let mut r = Run {
             zone: Zone::new(content(), ZoneId::new(0), 11).unwrap(),
             out: TickOutput::default(),
         };
-        let sheet = CharacterSheet::new(CharacterName::try_from("hero").unwrap());
+        let mut sheet = CharacterSheet::new(CharacterName::try_from("hero").unwrap());
+        sheet.coins = coins;
         r.tick(&[
             Command::Enter {
                 player: P1,
@@ -184,4 +202,113 @@ fn a_patrol_needs_every_point_in_any_order_and_survives_a_save() {
     assert!(!p.ready(cat, walk), "one of two");
     assert!(p.deed(cat, Deed::At(TilePos::new(2, 2))));
     assert!(p.ready(cat, walk));
+}
+
+fn town(legitimacy: u16, guards_paid: u16) -> Command {
+    Command::Towns {
+        rows: vec![crate::TownNow {
+            town: "hollow".to_owned(),
+            legitimacy,
+            evasion: 0,
+            guards_paid,
+            laws: Vec::new(),
+        }],
+        events: Vec::new(),
+    }
+}
+
+#[test]
+fn guards_leave_their_post_when_the_town_cannot_pay_them_and_come_back() {
+    let mut r = Run::new();
+    let standing = |r: &Run| {
+        r.zone
+            .by_id
+            .values()
+            .filter(|h| r.zone.world.get::<&crate::zone::NpcComp>(**h).is_ok())
+            .count()
+    };
+    assert_eq!(standing(&r), 4, "all of them until the town says otherwise");
+    r.tick(&[town(500, 2)]);
+    assert_eq!(standing(&r), 2);
+    assert!(r.zone.index_error().is_none());
+    r.tick(&[town(300, 0)]);
+    assert_eq!(standing(&r), 0);
+    r.tick(&[town(700, 4)]);
+    assert_eq!(standing(&r), 4);
+    // Three of four paid: the share rounds to the nearest (3 of 4 places).
+    r.tick(&[town(600, 3)]);
+    assert_eq!(standing(&r), 3);
+}
+
+#[test]
+fn a_donation_goes_to_the_town_and_the_guard_talks_by_legitimacy() {
+    use crate::TaxKind;
+    let mut r = Run::with_coins(100);
+    r.tick(&[town(700, 4)]);
+    assert_eq!(r.options(), 2, "the donation and the goodbye");
+    r.tick(&[town(300, 4)]);
+    assert_eq!(r.options(), 3, "the grumble, the donation and the goodbye");
+    r.choose(1);
+    assert_eq!(r.out.taxes, vec![("hollow".to_owned(), TaxKind::Donation, 50)]);
+    assert_eq!(r.coins(), 50);
+    assert!(r.out.coins.is_empty(), "the coins are the town's, not destroyed");
+    // Without the coins the option is not offered.
+    let mut poor = Run::with_coins(10);
+    poor.tick(&[town(700, 4)]);
+    assert_eq!(poor.options(), 1);
+}
+
+fn laws(laws: &[&str], events: &[&str]) -> Command {
+    Command::Towns {
+        rows: vec![crate::TownNow {
+            town: "hollow".to_owned(),
+            legitimacy: 700,
+            guards_paid: 4,
+            laws: laws.iter().map(|l| (*l).to_owned()).collect(),
+            ..crate::TownNow::default()
+        }],
+        events: events.iter().map(|e| (*e).to_owned()).collect(),
+    }
+}
+
+#[test]
+fn laws_set_the_tax_and_ban_items_and_an_event_shows_in_dialogue() {
+    use crate::TaxKind;
+    use crate::types::Refusal;
+    let mut r = Run::with_coins(1_000);
+    let smith = r.smith();
+    r.tick(&[Command::OpenShop {
+        player: P1,
+        target: smith,
+    }]);
+    let buy = |r: &mut Run| {
+        r.tick(&[Command::Buy {
+            player: P1,
+            index: 0,
+            qty: 5,
+        }])
+    };
+    // No law: the town's own rate is 0.
+    buy(&mut r);
+    assert!(r.out.taxes.is_empty(), "{:?}", r.out.taxes);
+    // A law sets the shop tax: 10% of 5 breads at 10 = 5.
+    r.tick(&[laws(&["levy"], &[])]);
+    buy(&mut r);
+    assert_eq!(r.out.taxes, vec![("hollow".to_owned(), TaxKind::Shop, 5)]);
+    // A law bans the item: the shop neither sells nor buys it.
+    r.tick(&[laws(&["dry"], &[])]);
+    buy(&mut r);
+    assert_eq!(
+        r.out.refused.iter().map(|(_, x)| *x).collect::<Vec<_>>(),
+        vec![Refusal::NotTraded]
+    );
+    // Lifted: it sells again.
+    r.tick(&[laws(&[], &[])]);
+    buy(&mut r);
+    assert!(r.out.refused.is_empty());
+    // An event running is a condition of dialogues.
+    r.tick(&[Command::CloseShop { player: P1 }]);
+    assert_eq!(r.options(), 2, "no event: the donation and the goodbye");
+    r.tick(&[laws(&[], &["fair"])]);
+    assert_eq!(r.options(), 3, "the event option too");
 }

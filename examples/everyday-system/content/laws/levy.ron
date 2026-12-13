@@ -1,0 +1,2 @@
+// A heavy levy: 15% of every shop purchase and 5% of the coins in trades go to the treasury.
+(effects: [TaxRate(kind: Shop, permille: 150), TaxRate(kind: Trade, permille: 50)])

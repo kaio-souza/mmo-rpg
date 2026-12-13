@@ -20,7 +20,7 @@
 //! legitimacy falls, taxes are evaded, less is collected ([D115](../../../docs/decisions.md)).
 //!
 //! ```ron
-//!     guards: Some((wanted: 4, wage: 20, pay_every_secs: 3600)),
+//!     guards: Some((npc: Some("guard"), wanted: 4, wage: 20, pay_every_secs: 3600)),
 //!     legitimacy: Some((start: 700, unpaid_guard: -15, quest_completed: 5, recover_per_window: 1, window_secs: 600)),
 //!     evasion: [(below: 400, permille: 300), (below: 200, permille: 700)],
 //! ```
@@ -43,12 +43,17 @@ pub struct Taxes {
     pub trade_permille: u16,
 }
 
-/// Guards the town pays out of its treasury: they are paid for, not placed
-/// (the NPCs that stand for them are content like any other).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+/// Guards the town pays out of its treasury. The NPC that stands for them
+/// (`npc`, placed in the town's zones like any NPC) is on duty in the share
+/// of its places that the pay covers.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Guards {
+    /// The NPC that stands for a guard (none: only paid, never seen).
+    #[serde(default)]
+    #[cfg_attr(feature = "editor", schemars(with = "Option<crate::editor::NpcRef>"))]
+    pub npc: Option<String>,
     /// How many it pays.
     pub wanted: u16,
     /// Coins per guard per pay.
@@ -74,6 +79,12 @@ pub struct Legitimacy {
     pub recover_per_window: u16,
     /// Seconds per window.
     pub window_secs: u32,
+    /// Every `donation_unit` coins donated to the town (`Donate`) add
+    /// `donation_gain` (0: a donation only fills the treasury).
+    #[serde(default)]
+    pub donation_unit: u32,
+    #[serde(default)]
+    pub donation_gain: u16,
 }
 
 /// Taxes not collected while legitimacy is below `below`: the share goes
@@ -105,6 +116,8 @@ pub struct TownDef {
     pub legitimacy: Option<Legitimacy>,
     /// By `below`, ascending.
     pub evasion: Vec<Evasion>,
+    /// The laws it starts with (the designer turns them on and off live).
+    pub laws: Vec<String>,
 }
 
 impl TownDef {
@@ -147,6 +160,10 @@ pub(crate) struct TownFile {
     /// Taxes evaded at low legitimacy.
     #[serde(default)]
     pub evasion: Vec<Evasion>,
+    /// Laws in force from the start.
+    #[serde(default)]
+    #[cfg_attr(feature = "editor", schemars(with = "Vec<crate::editor::LawRef>"))]
+    pub laws: Vec<String>,
 }
 
 pub fn town_name_key(id: &str) -> String {
@@ -211,6 +228,8 @@ pub(crate) fn validate_towns(
     files: &BTreeMap<String, String>,
     keys: &i18n::KeyTable,
     zone_id: impl Fn(&str) -> Option<ZoneId>,
+    npc_exists: impl Fn(&str) -> bool,
+    law_exists: impl Fn(&str) -> bool,
     mut err: impl FnMut(String, String),
 ) -> Vec<TownDef> {
     let mut out: Vec<TownDef> = Vec::with_capacity(files.len());
@@ -226,6 +245,16 @@ pub(crate) fn validate_towns(
         };
         let mut zones = Vec::new();
         let mut ok = true;
+        for law in f.laws.iter().filter(|l| !law_exists(l)) {
+            err(path.clone(), format!("law `{law}` not found"));
+            ok = false;
+        }
+        if let Some(npc) = f.guards.as_ref().and_then(|g| g.npc.as_deref())
+            && !npc_exists(npc)
+        {
+            err(path.clone(), format!("guards: npc `{npc}` not found"));
+            ok = false;
+        }
         for name in &f.zones {
             let Some(z) = zone_id(name) else {
                 err(path.clone(), format!("zone `{name}` not found"));
@@ -258,6 +287,7 @@ pub(crate) fn validate_towns(
                 guards: f.guards,
                 legitimacy: f.legitimacy,
                 evasion: f.evasion,
+                laws: f.laws,
             });
         }
     }
@@ -310,6 +340,7 @@ mod tests {
             guards: f.guards,
             legitimacy: f.legitimacy,
             evasion: f.evasion,
+            laws: f.laws,
         };
         // The lowest band the town is under; none at 400 or more.
         assert_eq!(

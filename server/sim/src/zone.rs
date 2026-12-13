@@ -162,8 +162,15 @@ pub struct Zone {
     pub(crate) taken_items: std::collections::BTreeSet<base::ItemId>,
     /// Server goals reached (`Command::GoalsDone`).
     pub(crate) goals_done: std::collections::BTreeSet<String>,
-    /// Thousandths of each town's taxes evaded (`Command::TownEvasion`).
-    pub(crate) evasion: std::collections::BTreeMap<String, u16>,
+    /// How each town stands (`Command::Towns`).
+    pub(crate) towns_now: std::collections::BTreeMap<String, crate::TownNow>,
+    /// Events running now (`Command::Towns`).
+    pub(crate) events_now: std::collections::BTreeSet<String>,
+    /// The entity that stands at each entry of `npcs.ron`, by position in the
+    /// file (so a guard can leave and come back).
+    pub(crate) npc_places: std::collections::BTreeMap<usize, EntityId>,
+    /// Coins players donated this tick: `(town, coins)`.
+    pub(crate) donations: Vec<(String, u64)>,
     /// World quests on offer (`Command::WorldQuests`).
     pub(crate) offered: std::collections::BTreeSet<base::QuestId>,
     /// The same by name, kept to resolve again when content reloads (ids
@@ -226,7 +233,10 @@ impl Zone {
             lore_opened: Vec::new(),
             taken_items: std::collections::BTreeSet::new(),
             goals_done: std::collections::BTreeSet::new(),
-            evasion: std::collections::BTreeMap::new(),
+            towns_now: std::collections::BTreeMap::new(),
+            events_now: std::collections::BTreeSet::new(),
+            npc_places: std::collections::BTreeMap::new(),
+            donations: Vec::new(),
             offered: std::collections::BTreeSet::new(),
             offered_names: std::collections::BTreeSet::new(),
             world_events: Vec::new(),
@@ -481,6 +491,32 @@ impl Zone {
             out.coins.append(&mut p.data.coin_log);
         }
         out.coins.sort();
+    }
+
+    /// The laws in force in this zone's town: what the gateway last told
+    /// (content, live switches and running events), or the town's own list
+    /// before it says anything.
+    pub(crate) fn laws_in_force(&self) -> Vec<&defs::LawDef> {
+        let cat = &self.content.catalog;
+        let Some((_, town)) = cat.town_of_zone(self.zone_id) else {
+            return Vec::new();
+        };
+        let names: &[String] = self
+            .towns_now
+            .get(&town.id)
+            .map_or(town.laws.as_slice(), |t| t.laws.as_slice());
+        names
+            .iter()
+            .filter_map(|n| cat.laws().iter().find(|l| l.id == *n))
+            .collect()
+    }
+
+    /// Whether the town's shops refuse this item.
+    pub(crate) fn banned(&self, item: base::ItemId) -> bool {
+        self.laws_in_force()
+            .iter()
+            .flat_map(|l| l.effects.iter())
+            .any(|e| matches!(e, defs::LawEffect::BanItem(i) if *i == item))
     }
 
     /// The ids of the world quests on offer, from their names.

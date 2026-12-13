@@ -503,10 +503,12 @@ pub enum Command {
     GoalsDone {
         ids: Vec<String>,
     },
-    /// The thousandths of each town's taxes that are evaded now, by town id
-    /// (towns missing here: none). Set by the gateway from their legitimacy.
-    TownEvasion {
-        rows: Vec<(String, u16)>,
+    /// How each town stands now, from the gateway (towns missing here:
+    /// full guard, no evasion, legitimacy unknown).
+    Towns {
+        rows: Vec<TownNow>,
+        /// Events running now (`EventActive`).
+        events: Vec<String>,
     },
     /// The world quests on offer now (`quests/<id>.ron` ids with `offer:
     /// World`): only these may be started, and `Offered` holds for them.
@@ -608,6 +610,20 @@ pub enum CoinFlow {
     Social,
 }
 
+/// How a town stands, as the gateway tells the zones.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TownNow {
+    pub town: String,
+    /// Legitimacy, 0 to 1000.
+    pub legitimacy: u16,
+    /// Thousandths of each tax that are not collected.
+    pub evasion: u16,
+    /// Guards the last pay covered.
+    pub guards_paid: u16,
+    /// Laws in force now (content, live switches and running events).
+    pub laws: Vec<String>,
+}
+
 /// What happened to a world quest in a zone, for the gateway that holds
 /// its escrow.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -625,6 +641,8 @@ pub enum TaxKind {
     Shop,
     /// A share of the coins one side gave in a player trade.
     Trade,
+    /// Coins a player gave the town (`Donate`): all of them.
+    Donation,
 }
 
 impl TaxKind {
@@ -633,6 +651,7 @@ impl TaxKind {
         match self {
             TaxKind::Shop => "tax_shop",
             TaxKind::Trade => "tax_trade",
+            TaxKind::Donation => "donation",
         }
     }
 }

@@ -70,7 +70,7 @@ pub use types::{
     InventoryView, InviteKind, InviteOut, ItemPlace, LoadLevel, ObjectiveView, PartyView, QuestMarker,
     QuestView, Refusal, SavedCompanion, SavedFurniture, SavedItem, SavedPlot, SavedPower, SavedProgress,
     SavedQuest, SavedStack, ShopLineView, ShopView, StatsView, StorageView, TaxKind, TickInput, TickOutput,
-    TradeView, View, WorldQuestEvent,
+    TownNow, TradeView, View, WorldQuestEvent,
 };
 pub use zone::{
     BLOCKED_GIVE_UP_TICKS, MAX_MOVE_DISTANCE, PATH_MAX_NODES, STEP_TICKS, TALK_RADIUS, Zone, ZoneError,

@@ -87,6 +87,17 @@ pub enum Action {
     },
     /// The server's zones write their replay logs, as `/replay` does.
     LiveReplay,
+    /// Turns a law on or off in a town, live (`laws/<id>.ron`, W4).
+    LiveLaw {
+        town: String,
+        law: String,
+        on: bool,
+    },
+    /// Starts or stops an event, live (`events/<id>.ron`, W4).
+    LiveEvent {
+        event: String,
+        start: bool,
+    },
     /// Adds premium currency to an account (D102): only when the game turns
     /// it on in `economy/premium.ron`, and up to its `max_credit`.
     PremiumCredit {
@@ -100,6 +111,8 @@ pub enum Action {
 pub const LIVE_KICK_ACTION: &str = "live_kick";
 pub const LIVE_WHO_ACTION: &str = "live_who";
 pub const LIVE_REPLAY_ACTION: &str = "live_replay";
+pub const LIVE_LAW_ACTION: &str = "live_law";
+pub const LIVE_EVENT_ACTION: &str = "live_event";
 pub const WHO_RESULT_ACTION: &str = "who_result";
 
 /// Runs `action` as `actor` and says what was done (in English, for the
@@ -303,6 +316,37 @@ pub async fn apply(
             live_row(repo, actor, now, LIVE_WHO_ACTION, &character, String::new()).await?;
             Ok(format!(
                 "where `{character}` is: the server answers within 30 s, in the log"
+            ))
+        }
+        Action::LiveLaw { town, law, on } => {
+            let valid = |s: &str| {
+                !s.is_empty()
+                    && s.chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+            };
+            if !valid(&town) || !valid(&law) {
+                return Err("town and law ids are [a-z0-9_]".to_owned());
+            }
+            let args = format!("{law}|{}", if on { "on" } else { "off" });
+            live_row(repo, actor, now, LIVE_LAW_ACTION, &town, args).await?;
+            Ok(format!(
+                "law `{law}` is {} in `{town}` (the server reads it within 30 s)",
+                if on { "on" } else { "off" }
+            ))
+        }
+        Action::LiveEvent { event, start } => {
+            if event.is_empty()
+                || !event
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+            {
+                return Err("an event id is [a-z0-9_]".to_owned());
+            }
+            let args = if start { "start" } else { "stop" }.to_owned();
+            live_row(repo, actor, now, LIVE_EVENT_ACTION, &event, args).await?;
+            Ok(format!(
+                "event `{event}` {} (the server reads it within 30 s)",
+                if start { "starts" } else { "stops" }
             ))
         }
         Action::LiveReplay => {

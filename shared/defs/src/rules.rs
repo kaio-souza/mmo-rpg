@@ -53,6 +53,11 @@ pub enum Condition {
     /// The quest is on offer: a quest with `offer: Always` always is; a
     /// world quest only while the world asks for it.
     Offered(QuestId),
+    /// The legitimacy of the town that holds the NPC's zone is below this
+    /// (false where there is no town or it has no legitimacy).
+    LegitimacyBelow(u16),
+    /// This event (`events/<id>.ron`) is running.
+    EventActive(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,6 +72,9 @@ pub enum Effect {
     },
     GiveCoins(u64),
     TakeCoins(u64),
+    /// Coins to the treasury of the town that holds the NPC's zone (the
+    /// town's legitimacy may rise with them).
+    Donate(u64),
     StartQuest(QuestId),
     CompleteQuest(QuestId),
     /// Added to the affinity with the NPC of the dialogue.
@@ -127,6 +135,8 @@ pub(crate) enum ConditionFile {
     GoalDone(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::GoalRef"))] String),
     Moment(crate::Moment),
     Offered(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::QuestRef"))] String),
+    LegitimacyBelow(u16),
+    EventActive(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::EventRef"))] String),
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -144,6 +154,7 @@ pub(crate) enum EffectFile {
     },
     GiveCoins(u64),
     TakeCoins(u64),
+    Donate(u64),
     StartQuest(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::QuestRef"))] String),
     CompleteQuest(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::QuestRef"))] String),
     Affinity(i32),
@@ -227,6 +238,14 @@ pub(crate) fn condition(
         },
         ConditionFile::QuestReady(q) => Condition::QuestReady(quest(names, problems, q)?),
         ConditionFile::Offered(q) => Condition::Offered(quest(names, problems, q)?),
+        ConditionFile::LegitimacyBelow(n) => Condition::LegitimacyBelow(*n),
+        ConditionFile::EventActive(e) => {
+            if !names.events.contains(e) {
+                problems.push(format!("event `{e}` not found"));
+                return None;
+            }
+            Condition::EventActive(e.clone())
+        }
         ConditionFile::Affinity(v) => {
             affinity(problems, *v);
             Condition::Affinity(*v)
@@ -275,6 +294,7 @@ pub(crate) fn effect(names: &Names<'_>, problems: &mut Vec<String>, file: &Effec
         },
         EffectFile::GiveCoins(n) => Effect::GiveCoins(*n),
         EffectFile::TakeCoins(n) => Effect::TakeCoins(*n),
+        EffectFile::Donate(n) => Effect::Donate(*n),
         EffectFile::StartQuest(q) => Effect::StartQuest(quest(names, problems, q)?),
         EffectFile::CompleteQuest(q) => Effect::CompleteQuest(quest(names, problems, q)?),
         EffectFile::Affinity(v) => {

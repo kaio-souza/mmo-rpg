@@ -1,0 +1,5 @@
+// The designer starts it from the editor: for an hour the meadow's taxes are lifted and its people trust the town a little more.
+(
+    duration_secs: 3600,
+    effects: [Law(town: "meadow_town", law: "tax_holiday"), Legitimacy(town: "meadow_town", delta: 30)],
+)

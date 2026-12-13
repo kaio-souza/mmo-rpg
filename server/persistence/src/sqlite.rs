@@ -310,6 +310,20 @@ const MIGRATIONS: &[&str] = &[
         wage_at INTEGER NOT NULL,
         window_at INTEGER NOT NULL
     );",
+    // W3: the guards the last pay covered (-1: not paid yet, all stand).
+    "ALTER TABLE town_state ADD COLUMN guards_paid INTEGER NOT NULL DEFAULT -1;",
+    // W4: laws the designer turned on or off live (over the town's file) and
+    // the events running, with the unix second each ends.
+    "CREATE TABLE town_laws (
+        town TEXT NOT NULL,
+        law TEXT NOT NULL,
+        on_ INTEGER NOT NULL,
+        PRIMARY KEY (town, law)
+    );
+    CREATE TABLE live_events (
+        event TEXT PRIMARY KEY,
+        ends_at INTEGER NOT NULL
+    );",
 ];
 
 /// Moves a town's legitimacy by `delta` inside `tx` (the row starts at
@@ -1454,8 +1468,8 @@ impl SqliteRepo {
             let unpaid = i32::from(wanted - paid);
             let legitimacy = legit_move(&tx, &town, legit_start, unpaid * i32::from(unpaid_guard))?;
             tx.execute(
-                "UPDATE town_state SET wage_at = ?2 WHERE town = ?1",
-                params![town, at as i64],
+                "UPDATE town_state SET wage_at = ?2, guards_paid = ?3 WHERE town = ?1",
+                params![town, at as i64, i64::from(paid)],
             )
             .map_err(db)?;
             tx.commit().map_err(db)?;
@@ -1494,7 +1508,9 @@ impl SqliteRepo {
     pub async fn town_states(&self) -> Result<Vec<crate::TownState>, RepoError> {
         self.run(|c| {
             let mut st = c
-                .prepare("SELECT town, legitimacy, wage_at, window_at FROM town_state ORDER BY town")
+                .prepare(
+                    "SELECT town, legitimacy, wage_at, window_at, guards_paid FROM town_state ORDER BY town",
+                )
                 .map_err(db)?;
             let rows = st
                 .query_map([], |r| {
@@ -1503,8 +1519,72 @@ impl SqliteRepo {
                         legitimacy: u16::try_from(r.get::<_, i64>(1)?.clamp(0, 1000)).unwrap_or(0),
                         wage_at: r.get::<_, i64>(2)?.max(0) as u64,
                         window_at: r.get::<_, i64>(3)?.max(0) as u64,
+                        guards_paid: u16::try_from(r.get::<_, i64>(4)?).ok(),
                     })
                 })
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok(rows)
+        })
+        .await
+    }
+
+    /// Turns a law on or off in a town, over what the town's file says.
+    pub async fn town_law_set(&self, town: String, law: String, on: bool) -> Result<(), RepoError> {
+        self.run(move |c| {
+            c.execute(
+                "INSERT INTO town_laws (town, law, on_) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(town, law) DO UPDATE SET on_ = ?3",
+                params![town, law, i64::from(on)],
+            )
+            .map_err(db)?;
+            Ok(())
+        })
+        .await
+    }
+
+    /// The live switches of laws: `(town, law, on)`.
+    pub async fn town_laws(&self) -> Result<Vec<(String, String, bool)>, RepoError> {
+        self.run(|c| {
+            let mut st = c
+                .prepare("SELECT town, law, on_ FROM town_laws ORDER BY town, law")
+                .map_err(db)?;
+            let rows = st
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? != 0)))
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok(rows)
+        })
+        .await
+    }
+
+    /// An event starts (it ends at `ends_at`) or stops (`None`).
+    pub async fn live_event_set(&self, event: String, ends_at: Option<u64>) -> Result<(), RepoError> {
+        self.run(move |c| {
+            match ends_at {
+                Some(at) => c.execute(
+                    "INSERT INTO live_events (event, ends_at) VALUES (?1, ?2)
+                     ON CONFLICT(event) DO UPDATE SET ends_at = ?2",
+                    params![event, at as i64],
+                ),
+                None => c.execute("DELETE FROM live_events WHERE event = ?1", params![event]),
+            }
+            .map_err(db)?;
+            Ok(())
+        })
+        .await
+    }
+
+    /// The events running: `(event, unix second it ends)`.
+    pub async fn live_events(&self) -> Result<Vec<(String, u64)>, RepoError> {
+        self.run(|c| {
+            let mut st = c
+                .prepare("SELECT event, ends_at FROM live_events ORDER BY event")
+                .map_err(db)?;
+            let rows = st
+                .query_map([], |r| Ok((r.get(0)?, r.get::<_, i64>(1)?.max(0) as u64)))
                 .map_err(db)?
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(db)?;

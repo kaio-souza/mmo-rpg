@@ -7,8 +7,24 @@
                 // Only while the town asks for it (its legitimacy is low and its treasury can pay).
                 (text: "npc.guard.option.reinforce", next: "taken", when: All([Offered("reinforce_the_guard"), Quest(quest: "reinforce_the_guard", state: NotStarted)]), effects: [StartQuest("reinforce_the_guard")]),
                 (text: "npc.guard.option.reinforce_done", next: "paid", when: QuestReady("reinforce_the_guard"), effects: [CompleteQuest("reinforce_the_guard")]),
+                // What the guard says depends on how much the people trust the town.
+                (text: "npc.guard.option.gossip", next: "grumble", when: LegitimacyBelow(400)),
+                (text: "npc.guard.option.gossip", next: "calm", when: Not(LegitimacyBelow(400))),
+                (text: "npc.guard.option.donate", next: "thanks", when: Coins(50), effects: [Donate(50)]),
                 (text: "npc.guard.option.bye"),
             ],
+        ),
+        "grumble": (
+            text: "npc.guard.grumble",
+            options: [(text: "npc.guard.option.bye")],
+        ),
+        "calm": (
+            text: "npc.guard.calm",
+            options: [(text: "npc.guard.option.bye")],
+        ),
+        "thanks": (
+            text: "npc.guard.thanks",
+            options: [(text: "npc.guard.option.bye")],
         ),
         "taken": (
             text: "npc.guard.taken",

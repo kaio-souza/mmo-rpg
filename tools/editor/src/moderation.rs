@@ -99,7 +99,24 @@ pub async fn economy(db: &Db) -> Result<Value, String> {
             json!({ "id": id, "value": value, "high": high, "calm": calm, "at": at })
         })
         .collect();
+    // Laws switched live and events running (W4).
+    let law_switches: Vec<Value> = repo
+        .town_laws()
+        .await
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|(town, law, on)| json!({ "town": town, "law": law, "on": on }))
+        .collect();
+    let events: Vec<Value> = repo
+        .live_events()
+        .await
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|(event, ends_at)| json!({ "event": event, "ends_at": ends_at }))
+        .collect();
     Ok(json!({
+        "law_switches": law_switches,
+        "events": events,
         "towns": towns,
         "world_quests": world,
         "signals": signals,
@@ -311,6 +328,16 @@ pub struct ActionBody {
     /// Premium currency to credit (`premium_credit`).
     #[serde(default)]
     amount: u32,
+    /// `live_law`: the town and the law; `live_event`: the event.
+    #[serde(default)]
+    town: String,
+    #[serde(default)]
+    law: String,
+    #[serde(default)]
+    event: String,
+    /// `live_law`: on or off; `live_event`: start or stop.
+    #[serde(default)]
+    on: bool,
 }
 
 /// Runs one action; the answer is the line the terminal tool would print
@@ -321,7 +348,13 @@ pub async fn act(db: &Db, content: &Path, who: &crate::auth::Who, b: ActionBody)
     if who.role != persistence::Role::Admin
         && matches!(
             b.action.as_str(),
-            "promote" | "demote" | "maintenance" | "live_replay" | "premium_credit"
+            "promote"
+                | "demote"
+                | "maintenance"
+                | "live_replay"
+                | "premium_credit"
+                | "live_law"
+                | "live_event"
         )
     {
         return Err(format!("your role ({}) may not do this", who.role));
@@ -369,6 +402,15 @@ pub async fn act(db: &Db, content: &Path, who: &crate::auth::Who, b: ActionBody)
             character: b.character,
         },
         "live_replay" => Action::LiveReplay,
+        "live_law" => Action::LiveLaw {
+            town: b.town,
+            law: b.law,
+            on: b.on,
+        },
+        "live_event" => Action::LiveEvent {
+            event: b.event,
+            start: b.on,
+        },
         "premium_credit" => Action::PremiumCredit {
             account: b.account,
             amount: b.amount,

@@ -166,6 +166,44 @@ function drawEconomy() {
         el("span", { class: "mono" }, new Date(x.at * 1000).toLocaleTimeString()))))
       : el("p", { class: "hint" }, t("editor.economy.no_signals"))));
 
+  // Laws and events: switched live; the server reads the order within seconds.
+  const ids = (S.content && S.content.ids) || {};
+  const switches = e.law_switches || [];
+  const lawRows = [];
+  for (const town of ids.town || []) for (const law of ids.law || []) {
+    const sw = switches.find((x) => x.town === town && x.law === law);
+    lawRows.push({ town, law, state: sw ? (sw.on ? "on" : "off") : "default" });
+  }
+  page.append(el("section", { class: "card", id: "eco-laws" },
+    el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.laws"))),
+    el("p", { class: "hint" }, t("editor.economy.laws_hint")),
+    lawRows.length ? el("div", { class: "stat-table" },
+      el("div", { class: "st-row st-head" }, el("span", {}, t("editor.economy.town")), el("span", {}, t("editor.economy.law")),
+        el("span", {}, t("editor.economy.state")), el("span", {}, "")),
+      lawRows.map((x) => el("div", { class: "st-row" },
+        el("span", { class: "mono" }, x.town), el("span", { class: "mono" }, x.law),
+        el("span", {}, t("editor.economy.law_" + x.state)),
+        el("span", {},
+          el("button", { class: "ghost small", onclick: () => confirmAct("editor.economy.law_turn_on", fmt("editor.economy.confirm_law", { law: x.law, town: x.town }), { action: "live_law", town: x.town, law: x.law, on: true }) }, t("editor.economy.law_turn_on")),
+          el("button", { class: "ghost small", onclick: () => confirmAct("editor.economy.law_turn_off", fmt("editor.economy.confirm_law", { law: x.law, town: x.town }), { action: "live_law", town: x.town, law: x.law, on: false }) }, t("editor.economy.law_turn_off"))))))
+      : el("p", { class: "hint" }, t("editor.economy.no_laws"))));
+  const running = e.events || [];
+  page.append(el("section", { class: "card", id: "eco-events" },
+    el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.events"))),
+    el("p", { class: "hint" }, t("editor.economy.events_hint")),
+    (ids.event || []).length ? el("div", { class: "stat-table" },
+      el("div", { class: "st-row st-head" }, el("span", {}, t("editor.economy.event")), el("span", {}, t("editor.economy.state")), el("span", {}, "")),
+      (ids.event || []).map((id) => {
+        const r = running.find((x) => x.event === id);
+        return el("div", { class: "st-row" },
+          el("span", { class: "mono" }, id),
+          el("span", {}, r ? fmt("editor.economy.event_until", { time: new Date(r.ends_at * 1000).toLocaleTimeString() }) : t("editor.economy.event_idle")),
+          el("span", {},
+            el("button", { class: "ghost small", onclick: () => confirmAct("editor.economy.event_start", fmt("editor.economy.confirm_event", { event: id }), { action: "live_event", event: id, on: true }) }, t("editor.economy.event_start")),
+            el("button", { class: "ghost small", onclick: () => confirmAct("editor.economy.event_stop", fmt("editor.economy.confirm_event", { event: id }), { action: "live_event", event: id, on: false }) }, t("editor.economy.event_stop"))));
+      }))
+      : el("p", { class: "hint" }, t("editor.economy.no_events"))));
+
   const items = [...e.items].sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
   page.append(el("section", { class: "card" },
     el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.items")), el("span", { class: "card-hint" }, t("editor.economy.items_hint"))),
