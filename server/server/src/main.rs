@@ -7,6 +7,7 @@
 //! accounts, TLS and saving; `--dev` keeps plain TCP and `DevLogin` on
 //! localhost.
 
+mod assets;
 mod content;
 mod gateway;
 mod login;
@@ -86,6 +87,12 @@ struct Args {
     shield_per_min: usize,
     #[arg(long, default_value = "content")]
     content: PathBuf,
+    /// The game's art and sound, offered to clients: what a client lacks or
+    /// has changed it downloads at login, and again when a file changes
+    /// (checked every 2 s), so new art needs no client release. A missing
+    /// folder offers nothing.
+    #[arg(long, default_value = "assets")]
+    assets: PathBuf,
     /// Reload content when its files change, without a restart (default: on
     /// with --dev). `--watch-content false` turns it off.
     #[arg(long, num_args = 0..=1, default_missing_value = "true")]
@@ -334,7 +341,9 @@ fn run(args: Args) -> Result<(), String> {
         if args.watch_content.unwrap_or(args.dev) {
             content::watch(args.content.clone(), args.allow_missing_text, reload_tx);
         }
+        let (asset_set, asset_rx) = assets::start(&args.assets, true);
         let cfg = gateway::GatewayConfig {
+            assets: asset_set,
             dev: args.dev,
             view_radius,
             start_zone,
@@ -346,7 +355,7 @@ fn run(args: Args) -> Result<(), String> {
             spawn_instance: Some(spawn_instance),
         };
         gateway::Gateway::new(cfg, net, events_rx, repo, passwords)
-            .run(events, reload_rx)
+            .run(events, reload_rx, asset_rx)
             .await;
         Ok::<(), String>(())
     })

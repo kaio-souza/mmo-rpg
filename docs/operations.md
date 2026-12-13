@@ -20,7 +20,7 @@ Running a public server. The files are in [`ops/`](../ops).
 `ops/install.sh` creates the user, folders, systemd units and timers; `ops/game.service` runs:
 
 ```text
-server --address 0.0.0.0:7000 --data-dir /var/lib/game --content /opt/game/current/content
+server --address 0.0.0.0:7000 --data-dir /var/lib/game --content /var/lib/game/content --assets /var/lib/game/assets
        --replay-dir /var/lib/game/replays --tls-cert ... --tls-key ...
 ```
 

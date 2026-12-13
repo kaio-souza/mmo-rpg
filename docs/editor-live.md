@@ -7,6 +7,8 @@ flowchart LR
     D[designer's browser] -- WireGuard VPN --> E[editor --live<br/>10.77.0.1:7878]
     E -- login: game account + role --> DB[(game.db)]
     E -- edits --> DR[content-draft/]
+    E -- art and sound upload --> A[assets/]
+    A -- --assets, by hash --> P[players: new art in seconds]
     DR -- Publish --> C[content/]
     C -- --watch-content --> S[server: reloads in seconds]
     DR -- each publish --> H[content-history/n/]
@@ -20,7 +22,7 @@ flowchart LR
 | E3 Draft and publish | edits go to `content-draft/`, checked as typed; **Publish** lists the changes in plain words ("changed item `herb`") and writes them over the running content, which the server reloads |
 | E4 History and restore | every publish is `content-history/<n>/` (who, when, note, the changes); version 0 is what ran before the first. **Restore** makes a version the draft; publishing runs it |
 | E5 Guards | published content is never removed (ids are forever): a draft without a file cannot be published. A map of another size or a new zone asks to **schedule a restart** (maintenance with a countdown) |
-| E6 Live art and sound | ⚠ Open: new images and sounds still reach players with the next client package |
+| E6 Live art and sound | the server offers `--assets` (`/var/lib/game/assets`, the folder the editor writes) to clients by file hash; a new image or sound reaches players logged in within seconds, and the next login downloads only what changed ([assets](assets.md#live-art-and-sound), [D112](decisions.md)) |
 | E7 Test world | the draft in a server of its own (`test-world/`, own database), played in the browser from the editor's address (`/test/`); **Start over** gives a fresh world |
 
 ## Running it

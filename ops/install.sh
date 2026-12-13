@@ -13,6 +13,9 @@ ln -sfn "/opt/game/$version" /opt/game/current
 # The content belongs to the game from now on: the editor publishes into
 # it and kit updates upgrade it (deploy.sh); a release never overwrites it.
 [ -d /var/lib/game/content ] || cp -a "$release/content" /var/lib/game/content
+# The same for the art and sound: the editor writes them here and the server
+# offers them to clients, who download what is new (no client release).
+if [ ! -d /var/lib/game/assets ] && [ -d "$release/assets" ]; then cp -a "$release/assets" /var/lib/game/assets; fi
 chown -R game:game /var/lib/game
 chown root:game /etc/game/tls
 chmod 750 /etc/game/tls

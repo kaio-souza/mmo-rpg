@@ -83,6 +83,29 @@ The kit carries what every game starts with, built into the client, the editor a
 - The CJK font (`zh`, `ja`, `ko`) is too big to embed: `shared/kit/fetch-cjk.sh <game>/assets/fonts` downloads it into the game.
 - Interface sounds are planned here too (CC0, with credits; [D49](decisions.md)); the kit has none yet.
 
+## Live art and sound
+
+A client does not need a new package for new art. After login the server sends the list of its `assets/` files (PNG, Ogg and RON, but not `text/` or `fonts/`) with a hash of each; the client keeps what already matches (its own folder or its cache), asks for the rest in small batches, checks every file against the list and lays it over its folder. The usual hot reload of sprites, icons, sounds, effects and the theme then shows it, within a second; until a file arrives the game draws what it had, or the generic shape ([D112](decisions.md)).
+
+```mermaid
+sequenceDiagram
+    participant E as editor (live)
+    participant S as server
+    participant C as client
+    E->>S: writes assets/sprites/creatures/boar.png
+    S->>S: watcher (2 s): new list and hash
+    S->>C: AssetManifest (to everyone logged in)
+    C->>C: compares with its folder and cache
+    C->>S: RequestAssets (the files it lacks)
+    S->>C: AssetFile (parts, checked by hash)
+    C->>C: lays them over assets/, caches them, reloads
+```
+
+- The server reads the folder named by `--assets` (default `assets`; a missing folder offers nothing). On a published server it is `/var/lib/game/assets`, the same folder the live editor writes to ([editor live](editor-live.md)).
+- The client keeps downloads in its cache folder, one file per hash, and forgets the ones no list names; the browser keeps them in memory only. Nothing is written over the game's own `assets/`.
+- Limits: a file up to 16 MiB, 8192 files per list, 128 files per request, 512 MiB per connection. A path is relative, with no `..`, hidden file or `\`, and a hash that does not match drops the file.
+- The kit's [defaults](#kit-defaults) are built into the client and are not sent.
+
 ## Light
 
 `light.ron` holds the ambient colour across one world day and the light around every player. Tiles (`light` in `tiles.ron`), sprites (`lights` in `sprites.ron`) and equipped items (`light` on the item) add their own. Light is only picture: no rule reads it.

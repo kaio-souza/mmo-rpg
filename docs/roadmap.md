@@ -31,7 +31,7 @@ A designer who does not program manages the live game from the editor: content (
 | E3 | ✅ **Done: draft and publish**: edits go to a draft that is checked as you type; **Publish** applies it to the running game in seconds (hot reload); a plain-language list of what changes | changing a quest never needs a restart or a file |
 | E4 | ✅ **Done: history and restore**: every publish is a version with who, when and what; **Restore** puts an older one back | a mistake is undone with one click |
 | E5 | ✅ **Done: plain-language guards** (removal refused; retiring content is next): content in use cannot be deleted (it is retired instead); a map that grows asks to **schedule a restart** (maintenance with countdown) | the designer never breaks the live game |
-| E6 | **Live art and sound**: images and sounds uploaded in the editor reach players' clients without a new client release | a new monster sprite shows up for everyone |
+| E6 | ✅ **Done: live art and sound** ([assets](assets.md#live-art-and-sound), [D112](decisions.md)): images and sounds uploaded in the editor reach players' clients without a new client release. *Next: a draft for art, so a batch of art goes live together with the content that uses it* | a new monster sprite shows up for everyone |
 | E7 | ✅ **Done: test before publishing**: a test world (same content draft, separate database) the designer can enter from the editor | big changes are tried before players see them |
 
 After these, mechanics from the [possible list](mechanics.md#possible-mechanics-not-in-the-engine) enter one at a time, each as a generic engine type plus its editor form.
@@ -115,6 +115,5 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 
 | Question | Blocks |
 |---|---|
-| ⚠ Open: how new art and sounds reach running clients without a new client package (E6, [editor live](editor-live.md)) | E6 |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
 | ⚠ Open: whether home furniture moves to the objects layer, and objects a player can toggle (an open gate) ([scenery](scenery.md)) | V2 follow-up |

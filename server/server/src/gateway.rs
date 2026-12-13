@@ -12,6 +12,7 @@
 
 mod account;
 mod admin;
+mod asset_serving;
 mod chat;
 mod chunks;
 mod dungeon;
@@ -91,6 +92,8 @@ pub struct GatewayConfig {
     pub shield_per_min: usize,
     /// Makes instance copies in this process (`None`: no instances).
     pub spawn_instance: Option<InstanceSpawner>,
+    /// The game's art and sound clients may fetch ([D112](../../../docs/decisions.md)).
+    pub assets: crate::assets::AssetSet,
 }
 
 enum Phase {
@@ -118,6 +121,11 @@ struct Conn {
     queue_sent: Option<(u32, u32)>,
     /// Text packs already sent: each locale once per connection and content.
     packs_sent: BTreeSet<Locale>,
+    /// The client asked for the asset manifest: it hears of every change.
+    wants_assets: bool,
+    /// Bytes of asset files sent on this connection (capped: a client that
+    /// keeps asking is not served forever).
+    asset_bytes: u64,
     /// From the account row at login (phase 5): admin commands, audit name.
     role: Role,
     account_name: String,
@@ -390,6 +398,7 @@ impl Gateway {
         mut self,
         mut events: mpsc::Receiver<NetEvent>,
         mut reloads: mpsc::UnboundedReceiver<Reloaded>,
+        mut assets: Option<mpsc::UnboundedReceiver<crate::assets::AssetSet>>,
     ) {
         // The waits after wrong passwords survive a restart.
         match self.repo.login_blocks().await {
@@ -409,6 +418,12 @@ impl Gateway {
                 Some(ev) = self.zone_rx.recv() => self.on_zone_event(ev),
                 Some(done) = self.done_rx.recv() => self.on_done(done),
                 Some(r) = reloads.recv() => self.on_reload(r),
+                Some(set) = async {
+                    match assets.as_mut() {
+                        Some(rx) => rx.recv().await,
+                        None => std::future::pending().await,
+                    }
+                } => self.on_assets_changed(set),
                 _ = second.tick() => if self.every_second() {
                     info!("stopping for the announced restart: saving every player");
                     break;
@@ -553,6 +568,8 @@ impl Gateway {
                         sent_chunks: BTreeSet::new(),
                         queue_sent: None,
                         packs_sent: BTreeSet::new(),
+                        wants_assets: false,
+                        asset_bytes: 0,
                         role: Role::Player,
                         account_name: String::new(),
                         muted_until: None,
@@ -623,10 +640,13 @@ impl Gateway {
         // nothing but a ping is answered. The text pack is the exception, so
         // a client waiting in the queue can already fetch it.
         if matches!(conn.phase, Phase::Busy | Phase::Queued | Phase::Entering(_)) {
-            if let ClientMsg::RequestTextPack { locale } = msg
-                && !matches!(conn.phase, Phase::Busy)
-            {
-                self.send_text_pack(c, locale);
+            if !matches!(conn.phase, Phase::Busy) {
+                match msg {
+                    ClientMsg::RequestTextPack { locale } => self.send_text_pack(c, locale),
+                    ClientMsg::RequestAssetManifest => self.send_asset_manifest(c),
+                    ClientMsg::RequestAssets { hash, indexes } => self.send_assets(c, hash, &indexes),
+                    _ => {}
+                }
             }
             return;
         }
@@ -658,6 +678,15 @@ impl Gateway {
                     self.send_text_pack(c, locale);
                 } else {
                     self.fail(c, ErrorCode::InvalidMessage);
+                }
+            }
+            ClientMsg::RequestAssetManifest | ClientMsg::RequestAssets { .. } => {
+                if !matches!(conn.phase, Phase::Authenticated | Phase::InZone(_)) {
+                    self.fail(c, ErrorCode::InvalidMessage);
+                } else if let ClientMsg::RequestAssets { hash, indexes } = msg {
+                    self.send_assets(c, hash, &indexes);
+                } else {
+                    self.send_asset_manifest(c);
                 }
             }
             _ => self.on_play_msg(c, msg),

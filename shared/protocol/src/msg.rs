@@ -283,6 +283,17 @@ pub enum ClientMsg {
     PickUp {
         target: EntityId,
     },
+    /// Protocol 45: asks for the list of the game's art and sound files
+    /// (answered with `AssetManifest`); sent after login.
+    RequestAssetManifest,
+    /// Protocol 45: asks for files of the manifest with this `hash`, by their
+    /// position in it (at most `MAX_ASSET_REQUEST`); each comes as an
+    /// `AssetFile`. A hash that is no longer the current one is ignored: the
+    /// client gets the new manifest instead.
+    RequestAssets {
+        hash: u64,
+        indexes: Vec<u16>,
+    },
 }
 
 /// Id of a ranking of `content/rankings/` (`hunters`).
@@ -590,6 +601,36 @@ pub enum ServerMsg {
         cy: i32,
         objects: Vec<ChunkObject>,
     },
+    /// Protocol 45: the game's art and sound files (`assets/` but `text/`
+    /// and `fonts/`) with a hash of each, in `parts` messages of at most
+    /// `ASSET_MANIFEST_PART` entries, in order. `hash` names the whole list;
+    /// it is sent again, whole, when a file changes. The client keeps what
+    /// it has and asks for the rest ([assets](../../../docs/assets.md#live-art-and-sound)).
+    AssetManifest {
+        hash: u64,
+        part: u16,
+        parts: u16,
+        files: Vec<AssetEntry>,
+    },
+    /// Protocol 45: one file the client asked for, in `parts` messages of at
+    /// most `ASSET_FILE_PART` bytes, in order. `index` is its place in the
+    /// manifest `hash`.
+    AssetFile {
+        hash: u64,
+        index: u16,
+        part: u16,
+        parts: u16,
+        data: Vec<u8>,
+    },
+}
+
+/// A file of the game's `assets/`: its path below it (`sprites/tiles/grass.png`),
+/// the hash of its bytes ([`crate::asset_hash`]) and its size.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AssetEntry {
+    pub path: String,
+    pub hash: u64,
+    pub size: u32,
 }
 
 /// An object of several tiles standing in the world ([scenery](../../../docs/scenery.md)).

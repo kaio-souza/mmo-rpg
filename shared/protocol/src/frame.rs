@@ -274,6 +274,13 @@ mod tests {
                 channel: crate::ChatChannel::Guild,
                 text: base::ChatText::try_from("hi").unwrap(),
             },
+            ClientMsg::RequestAssetManifest,
+            ClientMsg::RequestAssets {
+                hash: u64::MAX,
+                indexes: (0..crate::MAX_ASSET_REQUEST as u16)
+                    .map(|i| u16::MAX - i)
+                    .collect(),
+            },
         ] {
             roundtrip(m, MAX_CLIENT_FRAME);
         }
@@ -390,6 +397,23 @@ mod tests {
                 estimate_secs: 90,
             },
             ServerMsg::TextPackChanged { content_hash: 5 },
+            ServerMsg::AssetManifest {
+                hash: 9,
+                part: 0,
+                parts: 1,
+                files: vec![crate::AssetEntry {
+                    path: "icons/wolf.png".into(),
+                    hash: u64::MAX,
+                    size: 1200,
+                }],
+            },
+            ServerMsg::AssetFile {
+                hash: 9,
+                index: 3,
+                part: 0,
+                parts: 2,
+                data: vec![1, 2, 3],
+            },
             ServerMsg::Definitions {
                 content_hash: 5,
                 items: vec![crate::ItemInfo {
@@ -508,6 +532,36 @@ mod tests {
             },
         ] {
             roundtrip(m, MAX_SERVER_FRAME);
+        }
+    }
+
+    #[test]
+    fn asset_parts_fit_a_frame_and_hash_is_stable() {
+        let files: Vec<crate::AssetEntry> = (0..450)
+            .map(|i| crate::AssetEntry {
+                path: format!("sprites/creatures/{}_{i}.png", "x".repeat(60)),
+                hash: u64::MAX - i,
+                size: 70_000,
+            })
+            .collect();
+        let parts = crate::asset_manifest_parts(1, &files);
+        assert_eq!(parts.len(), 3);
+        for p in &parts {
+            let mut buf = Vec::new();
+            encode(p, &mut buf).unwrap();
+            assert!(buf.len() < MAX_SERVER_FRAME);
+        }
+        let big = vec![7u8; crate::ASSET_FILE_PART * 2 + 5];
+        let file = crate::asset_file_parts(1, 0, &big);
+        assert_eq!(file.len(), 3);
+        assert_eq!(crate::asset_file_parts(1, 0, &[]).len(), 1);
+        assert_eq!(crate::asset_hash(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_ne!(crate::manifest_hash(&files), crate::manifest_hash(&files[1..]));
+        for ok in ["icons/wolf.png", "sprites/tiles/a.b.png"] {
+            assert!(crate::valid_asset_path(ok), "{ok}");
+        }
+        for bad in ["", "/a", "a//b", "../a", "a/../b", ".hidden", "a\\b", "c:x", "a/"] {
+            assert!(!crate::valid_asset_path(bad), "{bad}");
         }
     }
 

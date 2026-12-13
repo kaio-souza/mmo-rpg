@@ -11,6 +11,7 @@
 //! client --dev --server 127.0.0.1:7000                # screens over plain TCP
 //! ```
 
+mod asset_sync;
 mod chat;
 mod effects;
 mod flow;
@@ -262,6 +263,7 @@ fn start(args: Args) -> Result<(), String> {
     let graphics = graphics::Graphics::new(args.assets.clone().into());
     let mut app = App::new(flow, text::Texts::new(locale), ui, assets, config);
     app.graphics = graphics;
+    app.asset_sync = asset_sync::AssetSync::new(args.assets.clone().into());
     app.sound = sound::Sounds::open(std::path::Path::new(&args.assets));
     app.effects = effects::Effects::open(std::path::Path::new(&args.assets));
     app.shot_at_ms = args.screenshot_after.map(|s| s * 1000.0);
@@ -325,6 +327,8 @@ struct App {
     destination: Option<TilePos>,
     failure: Option<String>,
     texts: text::Texts,
+    /// New art and sound from the server.
+    asset_sync: asset_sync::AssetSync,
     /// NPC clicked from afar: `Talk` once the player is close enough.
     talk_to: Option<EntityId>,
     /// Phase 8: a node clicked from afar; gathered on arrival.
@@ -424,6 +428,7 @@ impl App {
             destination: None,
             failure: None,
             texts,
+            asset_sync: asset_sync::AssetSync::none(),
             talk_to: None,
             gather_at: None,
             use_at: None,
@@ -561,6 +566,32 @@ impl App {
     /// Messages of the connection: the login answers go to `flow`, the
     /// rest to `WorldState`.
     /// Returns how many messages arrived.
+    /// New art and sound: asks for the server's list once logged in, takes
+    /// what arrived, asks for the next batch ([`asset_sync`]).
+    fn sync_assets(&mut self) {
+        let logged_in = self.flow.conn.is_some()
+            && !matches!(
+                self.flow.stage,
+                Stage::Login | Stage::Connecting(_) | Stage::AwaitSession
+            );
+        if !logged_in {
+            self.asset_sync.reset();
+            return;
+        }
+        if let Some(m) = self.asset_sync.ask() {
+            self.send(&m);
+        }
+        if let Some(manifest) = self.state.take_asset_manifest() {
+            self.asset_sync.on_manifest(manifest);
+        }
+        for f in self.state.take_asset_files() {
+            self.asset_sync.on_file(f);
+        }
+        if let Some(m) = self.asset_sync.request() {
+            self.send(&m);
+        }
+    }
+
     fn receive(&mut self, now_ms: f64) -> usize {
         let was_in_game = self.flow.in_game();
         let mut msgs = Vec::new();
@@ -936,6 +967,7 @@ impl App {
         }
         self.flow.poll(&self.ui.text);
         let received = self.receive(now_ms);
+        self.sync_assets();
         let receive_ms = self.started.elapsed().as_secs_f64() * 1000.0 - now_ms;
         self.assets.reload_if_changed(&mut self.ui);
         self.graphics.reload_if_changed();

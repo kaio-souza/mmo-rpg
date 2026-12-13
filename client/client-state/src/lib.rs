@@ -152,6 +152,22 @@ pub struct ReceivedTextPack {
     pub data: Vec<u8>,
 }
 
+/// The server's list of art and sound files, joined from its parts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReceivedManifest {
+    pub hash: u64,
+    pub files: Vec<protocol::AssetEntry>,
+}
+
+/// One asset file as it arrived, whole: `index` is its place in the manifest
+/// `hash`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReceivedAsset {
+    pub hash: u64,
+    pub index: u16,
+    pub data: Vec<u8>,
+}
+
 #[derive(Default)]
 pub struct WorldState {
     me: Option<EntityId>,
@@ -175,6 +191,14 @@ pub struct WorldState {
     /// The dialogue opened, moved to another node or closed since the last
     /// `take_dialogue_changed`.
     dialogue_changed: bool,
+    /// The newest complete asset manifest, until taken.
+    asset_manifest: Option<ReceivedManifest>,
+    /// Manifest parts so far: `(manifest so far, next part, parts)`.
+    manifest_parts: Option<(ReceivedManifest, u16, u16)>,
+    /// Asset files received whole, until taken.
+    asset_files: Vec<ReceivedAsset>,
+    /// The asset file being joined: `(file so far, next part, parts)`.
+    file_parts: Option<(ReceivedAsset, u16, u16)>,
     text_pack: Option<ReceivedTextPack>,
     /// Text pack parts received so far: `(pack so far, next part, parts)`.
     pack_parts: Option<(ReceivedTextPack, u16, u16)>,
@@ -501,6 +525,19 @@ impl WorldState {
                 data,
             } => self.text_pack_part(locale, content_hash, part, parts, data),
             ServerMsg::TextPackChanged { content_hash } => self.content_hash = content_hash,
+            ServerMsg::AssetManifest {
+                hash,
+                part,
+                parts,
+                files,
+            } => self.asset_manifest_part(hash, part, parts, files),
+            ServerMsg::AssetFile {
+                hash,
+                index,
+                part,
+                parts,
+                data,
+            } => self.asset_file_part(hash, index, part, parts, data),
             ServerMsg::Definitions {
                 items,
                 classes,
@@ -670,6 +707,75 @@ impl WorldState {
         } else {
             self.pack_parts = Some((pack, next + 1, total));
         }
+    }
+
+    /// Joins the parts of the asset manifest; a part out of order drops it
+    /// (the server sends the whole list again on the next change).
+    fn asset_manifest_part(&mut self, hash: u64, part: u16, parts: u16, files: Vec<protocol::AssetEntry>) {
+        if part == 0 {
+            self.manifest_parts = Some((
+                ReceivedManifest {
+                    hash,
+                    files: Vec::new(),
+                },
+                0,
+                parts,
+            ));
+        }
+        let Some((mut m, next, total)) = self.manifest_parts.take() else {
+            return;
+        };
+        if part != next || parts != total || m.hash != hash {
+            return;
+        }
+        m.files.extend(files);
+        if next + 1 >= total {
+            self.asset_manifest = Some(m);
+        } else {
+            self.manifest_parts = Some((m, next + 1, total));
+        }
+    }
+
+    /// Joins the parts of one asset file, at most `MAX_ASSET_BYTES`.
+    fn asset_file_part(&mut self, hash: u64, index: u16, part: u16, parts: u16, data: Vec<u8>) {
+        if part == 0 {
+            self.file_parts = Some((
+                ReceivedAsset {
+                    hash,
+                    index,
+                    data: Vec::new(),
+                },
+                0,
+                parts,
+            ));
+        }
+        let Some((mut f, next, total)) = self.file_parts.take() else {
+            return;
+        };
+        if part != next
+            || parts != total
+            || f.hash != hash
+            || f.index != index
+            || f.data.len() + data.len() > protocol::MAX_ASSET_BYTES
+        {
+            return;
+        }
+        f.data.extend_from_slice(&data);
+        if next + 1 >= total {
+            self.asset_files.push(f);
+        } else {
+            self.file_parts = Some((f, next + 1, total));
+        }
+    }
+
+    /// The asset manifest, once, when a complete one arrived.
+    pub fn take_asset_manifest(&mut self) -> Option<ReceivedManifest> {
+        self.asset_manifest.take()
+    }
+
+    /// The asset files that arrived whole since the last call.
+    pub fn take_asset_files(&mut self) -> Vec<ReceivedAsset> {
+        std::mem::take(&mut self.asset_files)
     }
 
     pub fn stats(&self) -> Option<&StatsInfo> {
@@ -1390,6 +1496,57 @@ mod dialogue_tests {
             parts: 3,
             data,
         }
+    }
+
+    #[test]
+    fn asset_parts_join_and_are_taken_once() {
+        let mut w = WorldState::default();
+        let entry = |n: &str| protocol::AssetEntry {
+            path: n.into(),
+            hash: 1,
+            size: 2,
+        };
+        for (part, name) in [(0, "a.png"), (1, "b.png")] {
+            w.apply(
+                ServerMsg::AssetManifest {
+                    hash: 7,
+                    part,
+                    parts: 2,
+                    files: vec![entry(name)],
+                },
+                0.0,
+            );
+        }
+        let m = w.take_asset_manifest().unwrap();
+        assert_eq!((m.hash, m.files.len()), (7, 2));
+        assert!(w.take_asset_manifest().is_none());
+        // Out of order: dropped.
+        w.apply(
+            ServerMsg::AssetManifest {
+                hash: 8,
+                part: 1,
+                parts: 2,
+                files: vec![],
+            },
+            0.0,
+        );
+        assert!(w.take_asset_manifest().is_none());
+        for (part, data) in [(0, vec![1, 2]), (1, vec![3])] {
+            w.apply(
+                ServerMsg::AssetFile {
+                    hash: 7,
+                    index: 4,
+                    part,
+                    parts: 2,
+                    data,
+                },
+                0.0,
+            );
+        }
+        let files = w.take_asset_files();
+        assert_eq!(files.len(), 1);
+        assert_eq!((files[0].index, files[0].data.clone()), (4, vec![1, 2, 3]));
+        assert!(w.take_asset_files().is_empty());
     }
 
     #[test]

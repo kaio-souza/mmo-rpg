@@ -56,6 +56,10 @@ The editor and any other team tool are reachable only through the server's WireG
 
 The client's `--name` (used by `mmo play --name`) only sends that development login; it gives nothing on a real server. A server without `--dev`, or a connection that is not from the same machine, answers `DevLogin` with `NotAllowed`. The guard is in the server, because any client can be modified; `server/tests/account_flow.rs` tests both rules.
 
+## Art and sound
+
+The server offers its `assets/` files only by position in the list it sent, with the list's hash; a request for another hash is ignored, a request is at most 128 files and a connection gets at most 512 MiB. The client refuses a path with `..`, a hidden file or a separator trick, and any file whose size or hash differs from the list ([assets](assets.md#live-art-and-sound)). The hash tells files apart; the connection (TLS) is what protects them.
+
 ## Chat
 
 Messages up to 200 characters, no control characters, a rate limit per player, mute and report. Player text is never interpreted as formatting.
