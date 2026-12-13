@@ -289,6 +289,7 @@ pub(crate) fn parse_town(id: &str, text: &str) -> Result<TownFile, String> {
 
 /// Towns, checked, sorted by id. `zone_id` finds a zone by name; a zone
 /// belongs to one town at most.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn validate_towns(
     files: &BTreeMap<String, String>,
     keys: &i18n::KeyTable,
