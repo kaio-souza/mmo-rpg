@@ -31,7 +31,7 @@ pub(crate) fn ui(locale: Locale) -> Ui {
     init_game();
     let t = theme("isekai");
     let (fonts, problems) = Fonts::load(&t, locale.code(), &mut read);
-    // The CJK font is downloaded apart (fetch-cjk.sh); Latin ones are in git.
+    // The CJK font is downloaded apart (`mmo fonts`); Latin ones are in git.
     assert!(problems.iter().all(|p| p.contains("NotoSansCJK")), "{problems:?}");
     Ui::new(t, fonts, UiText::new(locale))
 }

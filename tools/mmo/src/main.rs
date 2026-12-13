@@ -8,12 +8,14 @@
 //! mmo check                      validate this game's content and assets
 //! mmo play [--name NAME]         server (--dev) and client; --name skips the login
 //! mmo play --web [--port P]      server (--dev) and the browser client at http://127.0.0.1:P/
+//! mmo fonts                      download the CJK font (zh, ja, ko) into assets/fonts/
 //! mmo upgrade                    bring this game's content to this kit's format (a copy first)
 //! mmo publish [--out DIR]        check, then copy content, assets, the binaries and web/ to DIR
 //! ```
 //!
 //! Every command but `new` runs from the game folder.
 
+mod fonts;
 mod web;
 
 use clap::{Parser, Subcommand};
@@ -56,6 +58,8 @@ enum Cmd {
     Edit,
     /// Validate this game's content and assets.
     Check,
+    /// Download the CJK font (Chinese, Japanese, Korean) into `assets/fonts/`.
+    Fonts,
     /// Bring this game's content to this kit's format; the old content is
     /// kept in `content-format<N>/`.
     Upgrade,
@@ -89,6 +93,7 @@ fn main() -> ExitCode {
         Cmd::New { folder, kit } => new_game(&folder, kit.as_deref()),
         Cmd::Edit => game_here().and_then(|()| run("editor", &[])),
         Cmd::Check => check(),
+        Cmd::Fonts => fonts::run(),
         Cmd::Upgrade => game_here().and_then(|()| run("validate", &["content", "--upgrade"])),
         Cmd::Play { name, web: false, .. } => play(name.as_deref()),
         Cmd::Play {

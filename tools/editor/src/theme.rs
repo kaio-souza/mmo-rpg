@@ -242,7 +242,7 @@ fn write(head: &str, t: &ThemeFile) -> String {
 
 /// Font files the theme names that are in neither `assets/` nor the kit (the
 /// client draws with its fallback; the CJK font is downloaded apart,
-/// `shared/kit/fetch-cjk.sh`).
+/// `mmo fonts`).
 fn missing_fonts(assets: &Path, t: &ThemeFile) -> Vec<String> {
     let sets = std::iter::once(&t.fonts).chain(t.fonts_by_locale.values());
     let mut out: Vec<String> = sets
