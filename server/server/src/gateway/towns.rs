@@ -151,7 +151,7 @@ impl Gateway {
 
     /// The laws in force in a town: its file's list, the designer's live
     /// switches over it, and the laws of the events running.
-    fn laws_in(&self, town: &defs::TownDef, cat: &defs::ValidatedCatalog) -> Vec<String> {
+    pub(super) fn laws_in(&self, town: &defs::TownDef, cat: &defs::ValidatedCatalog) -> Vec<String> {
         let mut on: std::collections::BTreeSet<String> = town.laws.iter().cloned().collect();
         // The town's own policy table: its rows that hold turn laws on.
         for (i, row) in town.policy.iter().enumerate() {
@@ -213,6 +213,7 @@ impl Gateway {
                         .and_then(|r| r.guards_paid)
                         .unwrap_or_else(|| t.guards.as_ref().map_or(0, |g| g.wanted)),
                     laws: self.laws_in(t, &content.catalog),
+                    votes: self.council.open_in(&t.id),
                 }
             })
             .collect();

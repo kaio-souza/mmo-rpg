@@ -625,6 +625,26 @@ pub struct TownNow {
     pub guards_paid: u16,
     /// Laws in force now (content, live switches and running events).
     pub laws: Vec<String>,
+    /// Motions of its council that are being voted now.
+    pub votes: Vec<String>,
+}
+
+/// What a player did at a town's council.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CouncilKind {
+    /// Put the motion to a vote.
+    Propose,
+    /// Voted yes (`true`) or no on an open motion.
+    Vote(bool),
+}
+
+/// A player's act at a council, for the gateway that holds the votes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CouncilAct {
+    pub player: PlayerId,
+    pub town: String,
+    pub proposal: String,
+    pub kind: CouncilKind,
 }
 
 /// What happened to a world quest in a zone, for the gateway that holds
@@ -797,6 +817,8 @@ pub struct TickOutput {
     pub signals: Vec<(String, u64)>,
     /// World quests taken or completed this tick, in order.
     pub world_quests: Vec<(String, WorldQuestEvent)>,
+    /// Motions put to a vote and votes cast this tick, in order.
+    pub council: Vec<CouncilAct>,
     /// Phase 9: group of each player whose group changed (`None`: left it),
     /// sorted by player.
     pub parties: Vec<(PlayerId, Option<PartyView>)>,
@@ -966,6 +988,7 @@ impl TickOutput {
         self.taxes.clear();
         self.signals.clear();
         self.world_quests.clear();
+        self.council.clear();
         self.parties.clear();
         self.trades.clear();
         self.invites.clear();

@@ -305,7 +305,7 @@ async fn quest_from_content_saved_and_reloaded() {
     // He gives the first task: three wolves, then back to him.
     c.walk_next_to(GUIDE).await;
     let (_, options) = c.talk(guide).await;
-    assert_eq!(options.len(), 3, "{options:?}");
+    assert_eq!(options.len(), 4, "{options:?}");
     c.pick(&options, "What do I do first?").await;
     let log = c.quests(|q| !q.is_empty()).await;
     assert_eq!(c.say(log[0].name), "Grandpa's First Task");

@@ -267,6 +267,9 @@ impl ZoneTask {
         if !self.out.signals.is_empty() {
             let _ = tx.send(FromZone::Signals(std::mem::take(&mut self.out.signals)));
         }
+        if !self.out.council.is_empty() {
+            let _ = tx.send(FromZone::Council(std::mem::take(&mut self.out.council)));
+        }
         if !self.out.world_quests.is_empty() {
             let _ = tx.send(FromZone::WorldQuests(std::mem::take(&mut self.out.world_quests)));
         }

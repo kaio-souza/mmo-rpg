@@ -1289,6 +1289,33 @@ impl Catalog {
                 p.push(ContentProblem::File { path, message });
             })
         };
+        // Dialogues may name only motions some town's council has.
+        {
+            let known: std::collections::BTreeSet<&str> = towns
+                .iter()
+                .filter_map(|t| t.council.as_ref())
+                .flat_map(|c| c.proposals.iter().map(|p| p.id.as_str()))
+                .collect();
+            for d in &dialogues {
+                for option in d.nodes.iter().flat_map(|n| &n.options) {
+                    let mut named: Vec<&str> = Vec::new();
+                    if let Some(c) = &option.when {
+                        crate::rules::condition_proposals(c, &mut named);
+                    }
+                    for e in &option.effects {
+                        if let crate::Effect::Propose(p) | crate::Effect::Vote { proposal: p, .. } = e {
+                            named.push(p);
+                        }
+                    }
+                    for p in named.into_iter().filter(|p| !known.contains(p)) {
+                        problems.push(ContentProblem::File {
+                            path: format!("npcs/dialogues/{}.ron", d.id),
+                            message: format!("motion `{p}` is in no town's council"),
+                        });
+                    }
+                }
+            }
+        }
         let events = {
             let p = &mut problems;
             let (town_defs, law_defs) = (&towns, &laws);

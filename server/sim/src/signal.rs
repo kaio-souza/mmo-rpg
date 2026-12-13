@@ -27,6 +27,7 @@ pub(crate) fn note_death(z: &mut Zone) {
 /// quest events of the tick to the output.
 pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
     out.world_quests.append(&mut z.world_events);
+    out.council.append(&mut z.council_acts);
     for (town, coins) in z.donations.drain(..) {
         out.taxes.push((town, crate::TaxKind::Donation, coins));
     }

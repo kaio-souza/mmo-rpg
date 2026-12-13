@@ -331,6 +331,23 @@ const MIGRATIONS: &[&str] = &[
         on_ INTEGER NOT NULL,
         PRIMARY KEY (town, row_)
     );",
+    // W5 (P3): the votes of the towns' councils: the open ones, and when a
+    // motion may be put again.
+    "CREATE TABLE council_votes (
+        town TEXT NOT NULL,
+        proposal TEXT NOT NULL,
+        ends_at INTEGER NOT NULL,
+        yes INTEGER NOT NULL,
+        no INTEGER NOT NULL,
+        voters TEXT NOT NULL,
+        PRIMARY KEY (town, proposal)
+    );
+    CREATE TABLE council_cooldown (
+        town TEXT NOT NULL,
+        proposal TEXT NOT NULL,
+        until INTEGER NOT NULL,
+        PRIMARY KEY (town, proposal)
+    );",
 ];
 
 /// Moves a town's legitimacy by `delta` inside `tx` (the row starts at
@@ -1533,6 +1550,90 @@ impl SqliteRepo {
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(db)?;
             Ok(rows)
+        })
+        .await
+    }
+
+    /// Writes an open vote of a council (`voters`: who voted, comma separated).
+    pub async fn council_vote_save(&self, row: crate::CouncilVoteRow) -> Result<(), RepoError> {
+        self.run(move |c| {
+            c.execute(
+                "INSERT INTO council_votes (town, proposal, ends_at, yes, no, voters)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                 ON CONFLICT(town, proposal) DO UPDATE SET ends_at = ?3, yes = ?4, no = ?5, voters = ?6",
+                params![
+                    row.town,
+                    row.proposal,
+                    row.ends_at as i64,
+                    i64::from(row.yes),
+                    i64::from(row.no),
+                    row.voters
+                ],
+            )
+            .map_err(db)?;
+            Ok(())
+        })
+        .await
+    }
+
+    /// A vote ended: it is gone, and the motion may be put again at `until`.
+    pub async fn council_vote_end(
+        &self,
+        town: String,
+        proposal: String,
+        until: u64,
+    ) -> Result<(), RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            tx.execute(
+                "DELETE FROM council_votes WHERE town = ?1 AND proposal = ?2",
+                params![town, proposal],
+            )
+            .map_err(db)?;
+            tx.execute(
+                "INSERT INTO council_cooldown (town, proposal, until) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(town, proposal) DO UPDATE SET until = ?3",
+                params![town, proposal, until as i64],
+            )
+            .map_err(db)?;
+            tx.commit().map_err(db)?;
+            Ok(())
+        })
+        .await
+    }
+
+    /// The open votes and the motions that wait to be put again:
+    /// `(town, proposal, until)`.
+    pub async fn council_state(
+        &self,
+    ) -> Result<(Vec<crate::CouncilVoteRow>, Vec<(String, String, u64)>), RepoError> {
+        self.run(|c| {
+            let mut st = c
+                .prepare("SELECT town, proposal, ends_at, yes, no, voters FROM council_votes ORDER BY town, proposal")
+                .map_err(db)?;
+            let votes = st
+                .query_map([], |r| {
+                    Ok(crate::CouncilVoteRow {
+                        town: r.get(0)?,
+                        proposal: r.get(1)?,
+                        ends_at: r.get::<_, i64>(2)?.max(0) as u64,
+                        yes: u32::try_from(r.get::<_, i64>(3)?).unwrap_or(0),
+                        no: u32::try_from(r.get::<_, i64>(4)?).unwrap_or(0),
+                        voters: r.get(5)?,
+                    })
+                })
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            let mut st = c
+                .prepare("SELECT town, proposal, until FROM council_cooldown ORDER BY town, proposal")
+                .map_err(db)?;
+            let waits = st
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)?.max(0) as u64)))
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok((votes, waits))
         })
         .await
     }

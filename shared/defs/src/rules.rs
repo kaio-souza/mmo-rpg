@@ -63,6 +63,9 @@ pub enum Condition {
         faction: String,
         at_least: i32,
     },
+    /// The vote on this motion (`council` of the town that holds the NPC's
+    /// zone) is open now.
+    VoteOpen(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,6 +83,13 @@ pub enum Effect {
     /// Coins to the treasury of the town that holds the NPC's zone (the
     /// town's legitimacy may rise with them).
     Donate(u64),
+    /// Puts a motion of the council of the town that holds the NPC's zone to a vote.
+    Propose(String),
+    /// Votes on an open motion of that council.
+    Vote {
+        proposal: String,
+        yes: bool,
+    },
     /// Moves the character's standing with a faction (kept within -1000 to 1000).
     FactionChange {
         faction: String,
@@ -152,6 +162,7 @@ pub(crate) enum ConditionFile {
         faction: String,
         at_least: i32,
     },
+    VoteOpen(String),
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -170,6 +181,11 @@ pub(crate) enum EffectFile {
     GiveCoins(u64),
     TakeCoins(u64),
     Donate(u64),
+    Propose(String),
+    Vote {
+        proposal: String,
+        yes: bool,
+    },
     FactionChange {
         #[cfg_attr(feature = "editor", schemars(with = "crate::editor::FactionRef"))]
         faction: String,
@@ -269,6 +285,7 @@ pub(crate) fn condition(
                 at_least: *at_least,
             }
         }
+        ConditionFile::VoteOpen(p) => Condition::VoteOpen(p.clone()),
         ConditionFile::EventActive(e) => {
             if !names.events.contains(e) {
                 problems.push(format!("event `{e}` not found"));
@@ -325,6 +342,11 @@ pub(crate) fn effect(names: &Names<'_>, problems: &mut Vec<String>, file: &Effec
         EffectFile::GiveCoins(n) => Effect::GiveCoins(*n),
         EffectFile::TakeCoins(n) => Effect::TakeCoins(*n),
         EffectFile::Donate(n) => Effect::Donate(*n),
+        EffectFile::Propose(p) => Effect::Propose(p.clone()),
+        EffectFile::Vote { proposal, yes } => Effect::Vote {
+            proposal: proposal.clone(),
+            yes: *yes,
+        },
         EffectFile::FactionChange { faction, delta } => {
             if !names.factions.contains(faction) {
                 problems.push(format!("faction `{faction}` not found"));
@@ -400,4 +422,14 @@ pub(crate) fn effect(names: &Names<'_>, problems: &mut Vec<String>, file: &Effec
             }
         },
     })
+}
+
+/// The motions a condition asks about.
+pub(crate) fn condition_proposals<'a>(c: &'a Condition, out: &mut Vec<&'a str>) {
+    match c {
+        Condition::VoteOpen(p) => out.push(p),
+        Condition::All(v) | Condition::Any(v) => v.iter().for_each(|c| condition_proposals(c, out)),
+        Condition::Not(c) => condition_proposals(c, out),
+        _ => {}
+    }
 }

@@ -8,8 +8,28 @@
                 (text: "npc.gerald.option.diary", next: "greeting", effects: [ReadLore("grandpas_diary")], when: Item(item: "grandpas_diary", qty: 1)),
                 (text: "npc.gerald.option.task", next: "offered", when: Quest(quest: "first_steps", state: NotStarted), effects: [StartQuest("first_steps")]),
                 (text: "npc.gerald.option.task_done", next: "done", when: QuestReady("first_steps"), effects: [CompleteQuest("first_steps")]),
+                (text: "npc.gerald.option.council", next: "council"),
                 (text: "npc.gerald.option.bye"),
             ],
+        ),
+        // The council: the town's players put motions to a vote here, within the list in its file.
+        "council": (
+            text: "npc.gerald.council",
+            options: [
+                (text: "npc.gerald.option.vote_holiday_yes", next: "voted", when: VoteOpen("holiday"), effects: [Vote(proposal: "holiday", yes: true)]),
+                (text: "npc.gerald.option.vote_holiday_no", next: "voted", when: VoteOpen("holiday"), effects: [Vote(proposal: "holiday", yes: false)]),
+                (text: "npc.gerald.option.propose_holiday", next: "voted", when: Not(VoteOpen("holiday")), effects: [Propose("holiday")]),
+                (text: "npc.gerald.option.vote_end_holiday_yes", next: "voted", when: VoteOpen("end_holiday"), effects: [Vote(proposal: "end_holiday", yes: true)]),
+                (text: "npc.gerald.option.vote_end_holiday_no", next: "voted", when: VoteOpen("end_holiday"), effects: [Vote(proposal: "end_holiday", yes: false)]),
+                (text: "npc.gerald.option.propose_end_holiday", next: "voted", when: Not(VoteOpen("end_holiday")), effects: [Propose("end_holiday")]),
+                (text: "npc.gerald.option.vote_levy_yes", next: "voted", when: VoteOpen("levy"), effects: [Vote(proposal: "levy", yes: true)]),
+                (text: "npc.gerald.option.vote_levy_no", next: "voted", when: VoteOpen("levy"), effects: [Vote(proposal: "levy", yes: false)]),
+                (text: "npc.gerald.option.bye"),
+            ],
+        ),
+        "voted": (
+            text: "npc.gerald.voted",
+            options: [(text: "npc.gerald.option.bye")],
         ),
         "offered": (
             text: "npc.gerald.offered",

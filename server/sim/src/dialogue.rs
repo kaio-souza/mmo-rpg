@@ -21,6 +21,8 @@ struct Who<'a> {
     goals_done: &'a std::collections::BTreeSet<String>,
     /// The legitimacy of the town of the zone, when it has one.
     legitimacy: Option<u16>,
+    /// Motions being voted in the town of the zone.
+    votes: &'a [String],
     /// Events running now.
     events: &'a std::collections::BTreeSet<String>,
     /// World quests on offer now.
@@ -45,6 +47,7 @@ fn holds(cat: &ValidatedCatalog, who: Who<'_>, npc: NpcId, c: &Condition) -> boo
         Condition::Karma(min) => who.sheet.karma >= *min,
         Condition::GoalDone(g) => who.goals_done.contains(g),
         Condition::EventActive(e) => who.events.contains(e),
+        Condition::VoteOpen(p) => who.votes.contains(p),
         Condition::FactionStanding { faction, at_least } => data.standing(cat, faction) >= *at_least,
         Condition::LegitimacyBelow(n) => who.legitimacy.is_some_and(|l| l < *n),
         Condition::Offered(q) => crate::player::quest_offered(cat, who.offered, *q),
@@ -77,6 +80,15 @@ impl Zone {
         self.towns_now.get(&town.id).map(|t| t.legitimacy)
     }
 
+    /// The motions being voted in the town of this zone.
+    fn town_votes(&self) -> Vec<String> {
+        self.content
+            .catalog
+            .town_of_zone(self.zone_id())
+            .and_then(|(_, t)| self.towns_now.get(&t.id))
+            .map_or_else(Vec::new, |t| t.votes.clone())
+    }
+
     fn npc_of(&self, entity: EntityId) -> Option<NpcId> {
         let h = *self.by_id.get(&entity)?;
         self.world.get::<&NpcComp>(h).ok().map(|n| n.npc)
@@ -87,6 +99,7 @@ impl Zone {
     pub(crate) fn talk(&mut self, player: PlayerId, target: EntityId) -> Result<DialogueOut, Refusal> {
         let moment = self.moment_now();
         let legitimacy = self.town_legitimacy();
+        let votes = self.town_votes();
         let handle = *self.by_player.get(&player).ok_or(Refusal::NoDialogue)?;
         let pos = self
             .world
@@ -125,6 +138,7 @@ impl Zone {
             now: self.now_unix,
             goals_done: &self.goals_done,
             legitimacy,
+            votes: &votes,
             events: &self.events_now,
             offered: &self.offered,
             moment,
@@ -157,6 +171,7 @@ impl Zone {
     pub(crate) fn choose(&mut self, player: PlayerId, option: u16) -> Result<DialogueOut, Refusal> {
         let moment = self.moment_now();
         let legitimacy = self.town_legitimacy();
+        let votes = self.town_votes();
         let handle = *self.by_player.get(&player).ok_or(Refusal::NoDialogue)?;
         let (target, dialogue, node, index) = self
             .world
@@ -187,6 +202,7 @@ impl Zone {
             now: self.now_unix,
             goals_done: &self.goals_done,
             legitimacy,
+            votes: &votes,
             events: &self.events_now,
             offered: &self.offered,
             moment,
@@ -203,6 +219,7 @@ impl Zone {
         // World quests taken or paid: told to the gateway once all worked.
         let mut events = Vec::new();
         let mut donations: Vec<(String, u64)> = Vec::new();
+        let mut council_acts: Vec<crate::CouncilAct> = Vec::new();
         // A barber or a tailor: `(part, option, colour)`, set once the
         // rest succeeded.
         let mut looks: Vec<(String, Option<String>, Option<String>)> = Vec::new();
@@ -229,6 +246,25 @@ impl Zone {
                         .ok_or(Refusal::RequirementsNotMet)?;
                     data.pay_tax(*n).map_err(|_| Refusal::NotEnoughCoins)?;
                     donations.push((town.id.clone(), *n));
+                }
+                Effect::Propose(p) | Effect::Vote { proposal: p, .. } => {
+                    let (_, town) = cat
+                        .town_of_zone(self.zone_id())
+                        .ok_or(Refusal::RequirementsNotMet)?;
+                    let council = town.council.as_ref().ok_or(Refusal::RequirementsNotMet)?;
+                    if !council.proposals.iter().any(|x| x.id == *p) || sheet.level < council.min_level {
+                        return Err(Refusal::RequirementsNotMet);
+                    }
+                    let kind = match effect {
+                        Effect::Vote { yes, .. } => crate::CouncilKind::Vote(*yes),
+                        _ => crate::CouncilKind::Propose,
+                    };
+                    council_acts.push(crate::CouncilAct {
+                        player,
+                        town: town.id.clone(),
+                        proposal: p.clone(),
+                        kind,
+                    });
                 }
                 Effect::StartQuest(q) => {
                     data = self.apply_effect(&content, npc, data, effect)?;
@@ -260,6 +296,7 @@ impl Zone {
         }
         self.world_events.extend(events);
         self.donations.extend(donations);
+        self.council_acts.extend(council_acts);
         for id in reads {
             let new = crate::lore::note_read(&mut p.data, &id);
             self.lore_opened.push((player, id, new));
@@ -289,6 +326,7 @@ impl Zone {
             now: self.now_unix,
             goals_done: &self.goals_done,
             legitimacy,
+            votes: &votes,
             events: &self.events_now,
             offered: &self.offered,
             moment,
@@ -324,7 +362,7 @@ impl Zone {
             Effect::TakeItem { item, qty } => data.take(*item, *qty).map_err(fail)?,
             Effect::GiveCoins(n) => data.gain_coins(CoinFlow::Gift, *n),
             // Taken by `choose`, which tells the town.
-            Effect::Donate(_) => {}
+            Effect::Donate(_) | Effect::Propose(_) | Effect::Vote { .. } => {}
             Effect::FactionChange { faction, delta } => data.change_standing(cat, faction, *delta),
             Effect::TakeCoins(n) => data
                 .spend_coins(CoinFlow::Fee, *n)

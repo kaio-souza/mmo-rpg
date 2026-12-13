@@ -39,7 +39,19 @@
 //!     ],
 //! ```
 //!
-//! Text: `town.<id>.name`.
+//! A town may be governed by its players, within limits the designer sets
+//! (a **council**, [D119](../../../docs/decisions.md)): a closed list of motions
+//! a player may put to a vote, a vote that lasts a while and needs a quorum,
+//! and the motion is carried out only if more say yes than no.
+//!
+//! ```ron
+//!     council: Some((vote_secs: 600, quorum: 3, min_level: 5, cooldown_secs: 3600, proposals: [
+//!         (id: "holiday", motion: LawOn("tax_holiday")),
+//!         (id: "end_holiday", motion: LawOff("tax_holiday")),
+//!     ])),
+//! ```
+//!
+//! Texts: `town.<id>.name`, and `town.<id>.proposal.<proposal id>` for each motion.
 
 use crate::npc::valid_id;
 use base::{TextId, ZoneId};
@@ -114,6 +126,48 @@ pub struct Evasion {
 
 /// Legitimacy range.
 pub const MAX_LEGITIMACY: u16 = 1000;
+/// Most motions a council may vote on.
+pub const MAX_PROPOSALS: usize = 8;
+/// Shortest and longest a vote may last, in seconds.
+pub const VOTE_SECS: (u32, u32) = (60, 7 * 24 * 60 * 60);
+
+/// What a motion does when it passes.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub enum Motion {
+    /// The law is switched on in the town.
+    LawOn(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::LawRef"))] String),
+    /// The law is switched off in the town.
+    LawOff(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::LawRef"))] String),
+}
+
+/// One motion players may put to a vote.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Proposal {
+    /// A name for the motion, `[a-z0-9_]`, unique in the town.
+    pub id: String,
+    pub motion: Motion,
+}
+
+/// How a town's players govern it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Council {
+    /// How long a vote stays open.
+    pub vote_secs: u32,
+    /// Votes (yes and no) a vote needs to count.
+    pub quorum: u16,
+    /// Level a character needs to propose or vote.
+    #[serde(default)]
+    pub min_level: u8,
+    /// A motion may be put again only this long after its vote ended.
+    #[serde(default)]
+    pub cooldown_secs: u32,
+    pub proposals: Vec<Proposal>,
+}
 /// Most rows of a policy table.
 pub const MAX_POLICY_ROWS: usize = 16;
 
@@ -180,6 +234,8 @@ pub struct TownDef {
     pub laws: Vec<String>,
     /// How it reacts on its own.
     pub policy: Vec<PolicyRow>,
+    /// How its players govern it.
+    pub council: Option<Council>,
 }
 
 impl TownDef {
@@ -229,6 +285,14 @@ pub(crate) struct TownFile {
     /// Rows that turn laws on and off and start events by what the town measures.
     #[serde(default)]
     pub policy: Vec<PolicyRow>,
+    /// Motions the town's players may vote on.
+    #[serde(default)]
+    pub council: Option<Council>,
+}
+
+/// `town.<town>.proposal.<proposal>`: the sentence a motion is voted by.
+pub fn proposal_key(town: &str, proposal: &str) -> String {
+    format!("town.{town}.proposal.{proposal}")
 }
 
 pub fn town_name_key(id: &str) -> String {
@@ -349,6 +413,42 @@ pub(crate) fn validate_towns(
                 _ => {}
             }
         }
+        if let Some(c) = &f.council {
+            if !(VOTE_SECS.0..=VOTE_SECS.1).contains(&c.vote_secs) || c.quorum == 0 {
+                err(
+                    path.clone(),
+                    format!(
+                        "council: vote_secs goes from {} to {}, quorum is at least 1",
+                        VOTE_SECS.0, VOTE_SECS.1
+                    ),
+                );
+                ok = false;
+            }
+            if c.proposals.is_empty() || c.proposals.len() > MAX_PROPOSALS {
+                err(path.clone(), format!("council: 1 to {MAX_PROPOSALS} proposals"));
+                ok = false;
+            }
+            let mut seen = std::collections::BTreeSet::new();
+            for p in &c.proposals {
+                if !valid_id(&p.id) || !seen.insert(p.id.as_str()) {
+                    err(
+                        path.clone(),
+                        format!("council: proposal id `{}` must be [a-z0-9_] and unique", p.id),
+                    );
+                    ok = false;
+                }
+                let (Motion::LawOn(l) | Motion::LawOff(l)) = &p.motion;
+                if !law_exists(l) {
+                    err(path.clone(), format!("council: law `{l}` not found"));
+                    ok = false;
+                }
+                let key = proposal_key(id, &p.id);
+                if keys.id(&key).is_none() {
+                    err(path.clone(), format!("text `{key}` missing"));
+                    ok = false;
+                }
+            }
+        }
         for law in f.laws.iter().filter(|l| !law_exists(l)) {
             err(path.clone(), format!("law `{law}` not found"));
             ok = false;
@@ -393,6 +493,7 @@ pub(crate) fn validate_towns(
                 evasion: f.evasion,
                 laws: f.laws,
                 policy: f.policy,
+                council: f.council,
             });
         }
     }
@@ -447,6 +548,7 @@ mod tests {
             evasion: f.evasion,
             laws: f.laws,
             policy: f.policy,
+            council: f.council,
         };
         // The lowest band the town is under; none at 400 or more.
         assert_eq!(
@@ -462,6 +564,25 @@ mod tests {
         ] {
             assert!(parse_town("hollow", bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_council_is_read_and_checked() {
+        let ok = r#"(zones: ["a"], ceiling: 100,
+            council: Some((vote_secs: 600, quorum: 3, min_level: 5, cooldown_secs: 60,
+                proposals: [(id: "holiday", motion: LawOn("tax_holiday")), (id: "end", motion: LawOff("tax_holiday"))])))"#;
+        let f = parse_town("hollow", ok).unwrap();
+        let c = f.council.unwrap();
+        assert_eq!((c.quorum, c.proposals.len()), (3, 2));
+        assert_eq!(c.proposals[1].motion, Motion::LawOff("tax_holiday".into()));
+        assert!(
+            parse_town(
+                "hollow",
+                r#"(zones: ["a"], ceiling: 100, council: Some((vote_secs: 600, quorum: 1, proposals: [(id: "x", motion: Burn("a"))])))"#
+            )
+            .is_err(),
+            "a motion outside the closed list"
+        );
     }
 
     #[test]

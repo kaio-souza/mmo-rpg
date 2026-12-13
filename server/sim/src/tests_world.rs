@@ -14,7 +14,7 @@ const P1: PlayerId = PlayerId::new(1);
 /// to the smith, and a dialogue that offers it only while it is on offer.
 fn content() -> Arc<Content> {
     let texts = "{ \"quest.bounty.name\": \"b\", \"quest.bounty.desc\": \"b\", \"quest.walk.name\": \"w\", \
-        \"quest.walk.desc\": \"w\", \"d.hello\": \"h\", \"d.take\": \"t\", \"d.done\": \"d\", \"d.bye\": \"b\", \"d.give\": \"g\", \"d.grumble\": \"m\", \"d.event\": \"e\", \"d.ally\": \"a\", \"faction.folk.name\": \"f\", \"law.levy.name\": \"l\", \"law.levy.desc\": \"l\", \"law.dry.name\": \"d\", \"law.dry.desc\": \"d\", \"event.fair.name\": \"f\" }";
+        \"quest.walk.desc\": \"w\", \"d.hello\": \"h\", \"d.take\": \"t\", \"d.done\": \"d\", \"d.bye\": \"b\", \"d.give\": \"g\", \"d.grumble\": \"m\", \"d.event\": \"e\", \"d.ally\": \"a\", \"d.propose\": \"p\", \"d.vote\": \"v\", \"town.hollow.proposal.p_levy\": \"p\", \"faction.folk.name\": \"f\", \"law.levy.name\": \"l\", \"law.levy.desc\": \"l\", \"law.dry.name\": \"d\", \"law.dry.desc\": \"d\", \"event.fair.name\": \"f\" }";
     content_build(
         "(level: 1, hp: 100000, damage: (0, 0), xp: 1, aggro_radius: 0, leash: 30, respawn_ticks: 5)",
         "(proficiency: \"mining\", cooldown_ticks: 30, loot: \"vein\", xp: 5)",
@@ -22,7 +22,7 @@ fn content() -> Arc<Content> {
             ("text/en/b.ron", texts),
             (
                 "towns/hollow.ron",
-                "(zones: [\"f\"], treasury: 1000, ceiling: 1000, guards: Some((npc: Some(\"smith\"), wanted: 4, wage: 1, pay_every_secs: 60)), legitimacy: Some((start: 700, unpaid_guard: -10, window_secs: 60)))",
+                "(zones: [\"f\"], treasury: 1000, ceiling: 1000, guards: Some((npc: Some(\"smith\"), wanted: 4, wage: 1, pay_every_secs: 60)), legitimacy: Some((start: 700, unpaid_guard: -10, window_secs: 60)), council: Some((vote_secs: 60, quorum: 2, min_level: 1, proposals: [(id: \"p_levy\", motion: LawOn(\"levy\"))])))",
             ),
             (
                 "zones/f/npcs.ron",
@@ -54,6 +54,8 @@ fn content() -> Arc<Content> {
                     (text: "d.take", when: All([Offered("bounty"), Quest(quest: "bounty", state: NotStarted)]), effects: [StartQuest("bounty")]),
                     (text: "d.done", when: QuestReady("bounty"), effects: [CompleteQuest("bounty")]),
                     (text: "d.grumble", when: LegitimacyBelow(400)),
+                    (text: "d.propose", when: All([LegitimacyBelow(1), Not(VoteOpen("p_levy"))]), effects: [Propose("p_levy")]),
+                    (text: "d.vote", when: All([LegitimacyBelow(1), VoteOpen("p_levy")]), effects: [Vote(proposal: "p_levy", yes: true)]),
                     (text: "d.event", when: EventActive("fair")),
                     (text: "d.give", when: Coins(50), effects: [Donate(50), FactionChange(faction: "folk", delta: 10)]),
                     (text: "d.ally", when: FactionStanding(faction: "folk", at_least: 10)),
@@ -214,6 +216,7 @@ fn town(legitimacy: u16, guards_paid: u16) -> Command {
             evasion: 0,
             guards_paid,
             laws: Vec::new(),
+            votes: Vec::new(),
         }],
         events: Vec::new(),
     }
@@ -329,4 +332,34 @@ fn laws_set_the_tax_and_ban_items_and_an_event_shows_in_dialogue() {
     assert_eq!(r.options(), 2, "no event: the donation and the goodbye");
     r.tick(&[laws(&[], &["fair"])]);
     assert_eq!(r.options(), 3, "the event option too");
+}
+
+#[test]
+fn a_player_puts_a_motion_to_a_vote_and_votes_on_it() {
+    use crate::{CouncilAct, CouncilKind};
+    let mut r = Run::new();
+    // No vote open: the dialogue offers to propose (and the grumble, as legitimacy is 0).
+    r.tick(&[town(0, 4)]);
+    assert_eq!(r.options(), 3, "the grumble, the proposal and the goodbye");
+    r.choose(1);
+    let act = |kind| CouncilAct {
+        player: P1,
+        town: "hollow".to_owned(),
+        proposal: "p_levy".to_owned(),
+        kind,
+    };
+    assert_eq!(r.out.council, vec![act(CouncilKind::Propose)]);
+    // The gateway opened the vote and told the zone: now the dialogue offers to vote.
+    r.tick(&[Command::Towns {
+        rows: vec![crate::TownNow {
+            town: "hollow".to_owned(),
+            votes: vec!["p_levy".to_owned()],
+            guards_paid: 4,
+            ..crate::TownNow::default()
+        }],
+        events: Vec::new(),
+    }]);
+    assert_eq!(r.options(), 3, "the grumble, the vote and the goodbye");
+    r.choose(1);
+    assert_eq!(r.out.council, vec![act(CouncilKind::Vote(true))]);
 }

@@ -799,6 +799,30 @@ async fn live_law_switches_and_running_events_are_kept() {
     assert!(r.live_events().await.unwrap().is_empty());
 }
 
+#[tokio::test]
+async fn open_votes_and_waiting_motions_are_kept() {
+    let r = repo();
+    let vote = |yes, voters: &str| crate::CouncilVoteRow {
+        town: "hollow".into(),
+        proposal: "holiday".into(),
+        ends_at: 700,
+        yes,
+        no: 1,
+        voters: voters.into(),
+    };
+    r.council_vote_save(vote(1, "7")).await.unwrap();
+    r.council_vote_save(vote(2, "7,9")).await.unwrap();
+    let (votes, waits) = r.council_state().await.unwrap();
+    assert_eq!(votes, vec![vote(2, "7,9")]);
+    assert!(waits.is_empty());
+    r.council_vote_end("hollow".into(), "holiday".into(), 4000)
+        .await
+        .unwrap();
+    let (votes, waits) = r.council_state().await.unwrap();
+    assert!(votes.is_empty());
+    assert_eq!(waits, vec![("hollow".to_owned(), "holiday".to_owned(), 4000)]);
+}
+
 fn with_item(id: u64) -> SavedSheet {
     SavedSheet {
         items: vec![SavedItem {

@@ -159,6 +159,7 @@ impl Gateway {
             FromZone::Taxes(rows) => self.collect_taxes(rows),
             FromZone::Signals(rows) => self.on_signals(zone, rows),
             FromZone::WorldQuests(events) => self.on_world_quest_events(events),
+            FromZone::Council(acts) => self.on_council_acts(acts),
             FromZone::Load(level) => {
                 if let Some(z) = self.zones.get_mut(&zone) {
                     z.load = level;

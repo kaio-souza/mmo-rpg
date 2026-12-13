@@ -134,6 +134,8 @@ pub enum FromZone {
     Signals(Vec<(String, u64)>),
     /// World quests taken or completed here: `(quest id, what happened)`.
     WorldQuests(Vec<(String, sim::WorldQuestEvent)>),
+    /// Motions put to a vote and votes cast in this zone.
+    Council(Vec<sim::CouncilAct>),
 }
 
 pub struct GatewayEnd {

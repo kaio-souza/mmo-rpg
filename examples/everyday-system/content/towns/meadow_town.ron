@@ -13,6 +13,14 @@
     evasion: [(below: 200, permille: 700), (below: 400, permille: 300)],
     // How the town reacts on its own: a poor treasury raises the levy until it recovers, and when the
     // people lose trust the town holds a fair (the designer's own law and event; nothing else).
+    // The meadow's players govern it within these limits: they may put these motions to a vote at
+    // Grandpa Gerald (level 3 or more); 3 votes make a quorum and more yes than no carries it.
+    council: Some((vote_secs: 600, quorum: 3, min_level: 3, cooldown_secs: 3600, proposals: [
+        (id: "holiday", motion: LawOn("tax_holiday")),
+        (id: "end_holiday", motion: LawOff("tax_holiday")),
+        (id: "levy", motion: LawOn("levy")),
+        (id: "end_levy", motion: LawOff("levy")),
+    ])),
     policy: [
         (on: TreasuryBelow(300), off: Some(TreasuryAbove(800)), then: Law("levy")),
         (on: LegitimacyBelow(250), then: Event("harvest_fair")),

@@ -15,6 +15,7 @@ mod admin;
 mod asset_serving;
 mod chat;
 mod chunks;
+mod council;
 mod dungeon;
 mod escrow;
 mod feats;
@@ -326,6 +327,8 @@ pub struct Gateway {
     world: world_quests::WorldQuests,
     /// What the gateway keeps about each town: legitimacy, treasury seen.
     towns: towns::TownsLive,
+    /// Votes of the towns' councils.
+    council: council::CouncilLive,
     /// Instance copies in use.
     instances: instance::Instances,
     /// Dungeon lockouts running: `(character, dungeon)` → unix second.
@@ -394,6 +397,7 @@ impl Gateway {
             goals: goals::Goals::default(),
             world: world_quests::WorldQuests::default(),
             towns: towns::TownsLive::default(),
+            council: council::CouncilLive::default(),
             instances: instance::Instances::default(),
             lockouts: BTreeMap::new(),
             next_heir_check: 0,
@@ -419,6 +423,7 @@ impl Gateway {
         self.load_goals().await;
         self.load_world_quests().await;
         self.load_towns().await;
+        self.load_council().await;
         self.load_lockouts().await;
         let mut second = tokio::time::interval(Duration::from_secs(1));
         loop {
@@ -735,6 +740,7 @@ impl Gateway {
         self.save_login_blocks();
         self.save_goals();
         self.towns_second(unix);
+        self.council_second(unix);
         self.world_quests_second(unix);
         self.registrations.forget_old(now);
         self.social_second(unix);

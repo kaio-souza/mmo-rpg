@@ -369,6 +369,19 @@ pub struct TownState {
     pub guards_paid: Option<u16>,
 }
 
+/// An open vote of a town's council.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CouncilVoteRow {
+    pub town: String,
+    pub proposal: String,
+    /// Unix second the vote ends.
+    pub ends_at: u64,
+    pub yes: u32,
+    pub no: u32,
+    /// Who voted (an account or a character), comma separated.
+    pub voters: String,
+}
+
 /// Telemetry samples older than this are deleted on save: 7 days.
 pub const TELEMETRY_KEEP_SECS: u64 = 7 * 24 * 60 * 60;
 
@@ -774,6 +787,34 @@ impl Repository {
     ) -> Result<u16, RepoError> {
         match self {
             Repository::Sqlite(r) => r.town_legitimacy_add(at, town, delta, legit_start, window).await,
+        }
+    }
+
+    /// Writes an open vote of a council.
+    pub async fn council_vote_save(&self, row: CouncilVoteRow) -> Result<(), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.council_vote_save(row).await,
+        }
+    }
+
+    /// A vote ended; the motion may be put again at `until`.
+    pub async fn council_vote_end(
+        &self,
+        town: String,
+        proposal: String,
+        until: u64,
+    ) -> Result<(), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.council_vote_end(town, proposal, until).await,
+        }
+    }
+
+    /// The open votes and `(town, proposal, until)` of the motions that wait.
+    pub async fn council_state(
+        &self,
+    ) -> Result<(Vec<CouncilVoteRow>, Vec<(String, String, u64)>), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.council_state().await,
         }
     }
 

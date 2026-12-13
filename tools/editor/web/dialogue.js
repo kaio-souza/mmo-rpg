@@ -29,6 +29,7 @@ function condText(c) {
     case "LegitimacyBelow": return fmt("editor.dlg.c.legitimacy_below", { n: v });
     case "EventActive": return fmt("editor.dlg.c.event_active", { event: dref("event", v) });
     case "FactionStanding": return fmt("editor.dlg.c.faction_standing", { faction: dref("faction", v.faction), n: v.at_least });
+    case "VoteOpen": return fmt("editor.dlg.c.vote_open", { motion: v });
     case "Offered": return fmt("editor.dlg.c.offered", { quest: dref("quest", v) });
     case "Moment": return fmt("editor.dlg.c.moment", { moment: vlabel(v) });
     case "All": return (v || []).map(condText).map((s) => (v.length > 1 ? `(${s})` : s)).join(` ${t("editor.dlg.and")} `);
@@ -48,6 +49,8 @@ function effectText(e) {
     case "GiveCoins": return fmt("editor.dlg.e.give_coins", { n: v });
     case "TakeCoins": return fmt("editor.dlg.e.take_coins", { n: v });
     case "FactionChange": return fmt("editor.dlg.e.faction_change", { faction: dref("faction", v.faction), n: v.delta });
+    case "Propose": return fmt("editor.dlg.e.propose", { motion: v });
+    case "Vote": return fmt("editor.dlg.e." + (v.yes ? "vote_yes" : "vote_no"), { motion: v.proposal });
     case "Donate": return fmt("editor.dlg.e.donate", { n: v });
     case "StartQuest": return fmt("editor.dlg.e.start_quest", { quest: dref("quest", v) });
     case "CompleteQuest": return fmt("editor.dlg.e.complete_quest", { quest: dref("quest", v) });

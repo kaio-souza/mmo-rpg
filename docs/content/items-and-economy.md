@@ -134,6 +134,22 @@ policy: [
 - `then: Law(id)`: the law is on while the row holds. `then: Event(id)`: the event starts when the row begins to hold, and may start again only after it stopped holding.
 - It uses only the laws, events and signals the designer wrote (a missing one is a validation error), and the designer's live switches win over a row. Everyone hears of a law that turns on or off, as for a live switch. At most 16 rows. The Economy screen shows which rows hold.
 
+### Council
+
+`council` in a town's file lets its players govern it within limits ([D119](../decisions.md)). Everything is dialogue, so no window is needed:
+
+```ron
+council: Some((vote_secs: 600, quorum: 3, min_level: 3, cooldown_secs: 3600, proposals: [
+    (id: "holiday", motion: LawOn("tax_holiday")),
+    (id: "end_holiday", motion: LawOff("tax_holiday")),
+])),
+```
+
+- A motion is only `LawOn(law)` or `LawOff(law)` of a law the designer wrote; a town has 1 to 8. Its sentence is the text `town.<town>.proposal.<id>`.
+- An NPC of the town offers `Propose("holiday")` and `Vote(proposal: "holiday", yes: true)` as effects, and `VoteOpen("holiday")` as the condition that tells which to show ([dialogues](npcs-and-quests.md#dialogues)). A motion named in a dialogue must be in some town's council.
+- The proposer's yes is the first vote; each account votes once. When `vote_secs` pass, more yes than no with at least `quorum` votes carries it: the law is switched like a live switch and everyone hears the result. The motion waits `cooldown_secs` before it can come back. A motion that would change nothing is refused.
+- Needs the character to be `min_level`. The vote is kept across a restart.
+
 ## Economy numbers
 
 `economy/formulas.ron` (all optional): selling and buying price (`sell_permille`, `buy_permille`), repair (`repair_permille`, `repair_max_loss_permille`), `appraise_permille`, durability loss (`durability_per_hit`, `death_durability_permille`, `warn_durability_permille`), crafting (`craft_xp_permille`, `craft_quality_*`), `gather_cooldown_ticks`, per-rarity tables (`rarity_power_permille`, `rarity_durability_permille`, `rarity_value_permille`, `power_chance_permille`, `hidden_chance_permille`), `npc_buy_max`, and the maker's mastery (`mastery_divisor`, `mastery_max`).

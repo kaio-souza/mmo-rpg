@@ -8,6 +8,12 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
+/// The council the example's dialogues name: a test that writes its own town
+/// file keeps it, or the content would not load.
+const COUNCIL: &str = r#"council: Some((vote_secs: 600, quorum: 3, proposals: [
+    (id: "holiday", motion: LawOn("tax_holiday")), (id: "end_holiday", motion: LawOff("tax_holiday")),
+    (id: "levy", motion: LawOn("levy")), (id: "end_levy", motion: LawOff("levy"))]))"#;
+
 struct Server(Child);
 
 impl Drop for Server {
@@ -122,10 +128,12 @@ async fn a_town_that_cannot_pay_its_guards_loses_legitimacy() {
     copy_dir(&game.join("content"), &root.join("content"));
     std::fs::write(
         root.join("content/towns/meadow_town.ron"),
-        r#"(zones: ["meadow"], treasury: 0, ceiling: 100000,
+        format!(
+            r#"(zones: ["meadow"], treasury: 0, ceiling: 100000,
             guards: Some((wanted: 4, wage: 20, pay_every_secs: 10)),
             legitimacy: Some((start: 700, unpaid_guard: -60, window_secs: 600)),
-            evasion: [(below: 400, permille: 300)])"#,
+            evasion: [(below: 400, permille: 300)], {COUNCIL})"#
+        ),
     )
     .unwrap();
     let port = {
@@ -257,13 +265,15 @@ async fn a_town_reacts_on_its_own_by_its_policy_table() {
     copy_dir(&game.join("content"), &root.join("content"));
     std::fs::write(
         root.join("content/towns/meadow_town.ron"),
-        r#"(zones: ["meadow"], treasury: 0, ceiling: 100000,
+        format!(
+            r#"(zones: ["meadow"], treasury: 0, ceiling: 100000,
             guards: Some((wanted: 4, wage: 20, pay_every_secs: 10)),
             legitimacy: Some((start: 700, unpaid_guard: -60, window_secs: 600)),
             policy: [
                 (on: TreasuryBelow(100), off: Some(TreasuryAbove(800)), then: Law("levy")),
                 (on: LegitimacyBelow(250), then: Event("harvest_fair")),
-            ])"#,
+            ], {COUNCIL})"#
+        ),
     )
     .unwrap();
     let port = {
