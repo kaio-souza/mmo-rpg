@@ -10,7 +10,7 @@ The engine runs two games: the example (Everyday System: zones, combat, titles, 
 |---|---|---|
 | 1 | ✅ **Done: `mmo` command**: `mmo new <folder>`, `mmo edit`, `mmo play` (server and client together), `mmo check`, `mmo publish` | a new game is one command away and runs with one more |
 | 2 | ✅ **Done: one client for any game**: interface texts and game title loaded from the game's `assets/` at runtime | no rebuild per game; `MMO_GAME_DIR` gone |
-| 3 | **Prebuilt binaries** for Linux and Windows in releases, with the template | users need no Rust |
+| 3 | ✅ **Done: prebuilt kit** for Linux and Windows in releases (`.github/workflows/release.yml`): every program, `web/`, the template, the example and `ops/` in one folder, with SHA-256 sums and a smoke test (`mmo new`, `check`, `publish`) ([D110](decisions.md)) | users need no Rust |
 | 4 | **Generic release workflow**: package any game folder (server with `content/`, client with `assets/`) | publishing a game is one command |
 | 5 | ✅ **Done: content format version** and a migration path between kit versions: `content/format.ron`, `mmo upgrade` ([format](content/format.md), [D89](decisions.md)) | updating the kit never silently breaks a game |
 | 6 | ✅ **Done: editor buttons** for "New game" and "Play" (they run `mmo`; [tools](tools.md#editor)) | a designer never opens a terminal |
@@ -18,7 +18,7 @@ The engine runs two games: the example (Everyday System: zones, combat, titles, 
 | 8 | **Full world measured**: 2000 bots with combat spread over the example's zones | the targets in [performance](performance.md) are measured |
 | 9 | **`pack`**: grid and palette checks, cut CJK fonts, `assets.pak` | releases ship one checked file |
 | 10 | ✅ **Done: layered characters** ([character parts](character-parts.md), [D87](decisions.md)): a look built from parts and palettes, sheets and protocol by part, the editor's Character screen. *Next: tintable tops, trousers and shoes from `testes-arte/` as options once approved; equipment drawn on a part* | a character's look is combinations, not one sprite each |
-| 11 | ✅ **Done: browser client in releases**: `mmo publish` writes `web/` (page, `.wasm`, `game.bundle`) beside the desktop package, and `mmo play --web` plays it locally ([web](web.md)). *Next: the kit's `web/` in the prebuilt releases (item 3)* | a game is playable from a link |
+| 11 | ✅ **Done: browser client in releases**: `mmo publish` writes `web/` (page, `.wasm`, `game.bundle`) beside the desktop package, and `mmo play --web` plays it locally ([web](web.md)). The prebuilt kit carries `web/` | a game is playable from a link |
 | 12 | ✅ **Done: touch and phones** ([touch](touch.md), [D88](decisions.md)): gestures, the floating stick, touch sizes in the theme, on-screen keys, the phone's keyboard in the browser, one window at a time, interface size. *Next: windows that fill a phone's screen, minimap and log for small screens* | the template is playable on a phone in the browser |
 ### The editor on a published game
 

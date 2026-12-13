@@ -85,7 +85,7 @@ A kit for building 2D isometric, tile-based MMOs in Rust: an authoritative serve
 
 You need Rust ([rustup.rs](https://rustup.rs)); the version is pinned in `rust-toolchain.toml` and installs itself. The client needs a desktop session and a video driver (Vulkan, DirectX 12 or OpenGL).
 
-**1. Build the kit** (from this folder; the first build takes several minutes):
+**1. Build the kit** (from this folder; the first build takes several minutes). Or skip steps 1 and 2: unpack a prebuilt kit from the GitHub releases and put its folder on your `PATH`.
 
 ```sh
 cargo build --release

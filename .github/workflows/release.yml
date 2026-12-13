@@ -1,6 +1,8 @@
-# Release: a tag vX.Y.Z builds the
-# server, admin, editor and validate in the glibc container and the client for
-# Linux and Windows, then publishes them with SHA-256 sums.
+# Release: a tag vX.Y.Z builds the kit for Linux and Windows and publishes one
+# package per system with SHA-256 sums. A package is a folder with the kit's
+# programs (mmo, server, client, editor, validate, admin, bots, replay,
+# web-bundle), the browser client in web/, the new-game template, the example
+# game and ops/. `mmo` finds the rest beside itself, so nothing needs Rust.
 name: release
 
 on:
@@ -12,79 +14,116 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  PACKAGES: -p mmo -p server -p client -p editor -p validate -p admin -p bots -p replay -p client-files
 
 jobs:
-  server:
+  # The browser client is the same for every system.
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: build
+        run: ./client/client/web/build-kit.sh "$PWD/kit-web"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-web
+          path: kit-web
+
+  # Linux builds in the glibc container so it runs on older systems.
+  linux:
+    needs: web
     runs-on: ubuntu-latest
     container: rust:1.94.1-slim-bookworm
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kit-web
+          path: kit-web
       - name: build
-        run: cargo build --release --locked -p server -p admin -p editor -p validate
+        run: cargo build --release --locked $PACKAGES
       - name: package
         run: |
-          name="server-${GITHUB_REF_NAME}-linux-x86_64"
+          name="mmo-kit-${GITHUB_REF_NAME}-linux-x86_64"
           mkdir -p "dist/$name"
-          cp target/release/server target/release/admin target/release/editor target/release/validate "dist/$name/"
-          # The editor on the server needs the game's art and sounds too.
-          cp -r examples/everyday-system/content examples/everyday-system/assets ops "dist/$name/"
+          for b in mmo server client editor validate admin bots replay web-bundle; do
+            cp "target/release/$b" "dist/$name/"
+          done
+          cp -r kit-web "dist/$name/web"
+          mkdir -p "dist/$name/templates" "dist/$name/examples"
+          cp -r templates/new-game "dist/$name/templates/"
+          cp -r examples/everyday-system "dist/$name/examples/"
+          cp -r ops LICENSE README.md "dist/$name/"
+          # `mmo` must find the browser client and the template from the package.
+          "dist/$name/mmo" --help > /dev/null
           tar -C dist -czf "dist/$name.tar.gz" "$name"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: server
-          path: dist/*.tar.gz
-
-  client-linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: Swatinem/rust-cache@v2
-      - name: build
-        run: cargo build --release --locked -p client
-      - name: package
+      - name: smoke test
         run: |
-          name="client-${GITHUB_REF_NAME}-linux-x86_64"
-          mkdir -p "dist/$name"
-          cp target/release/client "dist/$name/"
-          cp -r examples/everyday-system/assets "dist/$name/"
-          # Interface texts the client reads at start: error texts and the language list.
-          mkdir -p "dist/$name/content"
-          cp -r examples/everyday-system/content/text "dist/$name/content/"
-          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          kit="$PWD/dist/mmo-kit-${GITHUB_REF_NAME}-linux-x86_64"
+          "$kit/mmo" new /tmp/smoke-game
+          cd /tmp/smoke-game
+          "$kit/mmo" check
+          "$kit/mmo" publish --out /tmp/smoke-out
+          test -f /tmp/smoke-out/web/game.bundle
       - uses: actions/upload-artifact@v4
         with:
-          name: client-linux
+          name: kit-linux
           path: dist/*.tar.gz
 
-  client-windows:
+  windows:
+    needs: web
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v4
+        with:
+          name: kit-web
+          path: kit-web
       - name: build
-        run: cargo build --release --locked -p client
+        shell: bash
+        run: cargo build --release --locked $PACKAGES
       - name: package
         shell: pwsh
         run: |
-          $name = "client-$env:GITHUB_REF_NAME-windows-x86_64"
+          $name = "mmo-kit-$env:GITHUB_REF_NAME-windows-x86_64"
           New-Item -ItemType Directory -Force "dist/$name" | Out-Null
-          Copy-Item target/release/client.exe "dist/$name/"
-          Copy-Item -Recurse examples/everyday-system/assets "dist/$name/"
-          # Interface texts the client reads at start: error texts and the language list.
-          New-Item -ItemType Directory -Force "dist/$name/content" | Out-Null
-          Copy-Item -Recurse examples/everyday-system/content/text "dist/$name/content/"
+          foreach ($b in "mmo","server","client","editor","validate","admin","bots","replay","web-bundle") {
+            Copy-Item "target/release/$b.exe" "dist/$name/"
+          }
+          Copy-Item -Recurse kit-web "dist/$name/web"
+          New-Item -ItemType Directory -Force "dist/$name/templates","dist/$name/examples" | Out-Null
+          Copy-Item -Recurse templates/new-game "dist/$name/templates/"
+          Copy-Item -Recurse examples/everyday-system "dist/$name/examples/"
+          Copy-Item -Recurse ops,LICENSE,README.md "dist/$name/"
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+      - name: smoke test
+        shell: pwsh
+        run: |
+          $kit = "$PWD/dist/mmo-kit-$env:GITHUB_REF_NAME-windows-x86_64"
+          & "$kit/mmo.exe" new "$env:RUNNER_TEMP/smoke-game"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Set-Location "$env:RUNNER_TEMP/smoke-game"
+          & "$kit/mmo.exe" check
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
-          name: client-windows
+          name: kit-windows
           path: dist/*.zip
 
   publish:
-    needs: [server, client-linux, client-windows]
+    needs: [linux, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: kit-linux
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kit-windows
           path: dist
           merge-multiple: true
       - name: checksums

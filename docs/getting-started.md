@@ -1,8 +1,10 @@
 # Getting started
 
-## 1. Build the kit once
+## 1. Get the kit
 
-Rust only: the version is pinned in `rust-toolchain.toml`, plus the default C compiler that Rust uses (SQLite and `ring` are compiled with `cc`). No system libraries.
+**Prebuilt (no Rust):** download `mmo-kit-<version>-linux-x86_64.tar.gz` or `-windows-x86_64.zip` from the project's GitHub releases page, check it against `SHA256SUMS`, unpack it and put its folder on your `PATH`. It holds every program, the browser client (`web/`), the new-game template, the example game and `ops/`; `mmo` finds them beside itself.
+
+**From source:** Rust only: the version is pinned in `rust-toolchain.toml`, plus the default C compiler that Rust uses (SQLite and `ring` are compiled with `cc`). No system libraries.
 
 ```sh
 git clone <kit repository> ~/mmo-kit
@@ -106,7 +108,7 @@ Or press **Package** in the editor's left bar: it asks a name, then writes `dist
 | `client`, `assets/` | players on the same system |
 | `web/` | a link: serve it as static files; the server takes browsers on `--ws-address` ([web](web.md)) |
 
-The programs are the kit's own, built for the system the editor or `mmo` runs on: a Windows client needs a kit built on Windows (prebuilt releases are roadmap item 3). A package is a folder; uploading it is the next step of the [roadmap](roadmap.md).
+The programs are the kit's own, built for the system the editor or `mmo` runs on: a Windows client comes from the Windows kit release (or a kit built on Windows). A package is a folder; uploading it is the next step of the [roadmap](roadmap.md).
 
 ## Run the example
 
