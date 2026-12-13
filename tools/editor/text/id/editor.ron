@@ -1433,4 +1433,12 @@
     "editor.economy.on_offer": "Ditawarkan",
     "editor.economy.paying_out": "Membayar pengambilnya",
     "editor.economy.no_world_quests": "Tidak ada misi dunia yang menahan koin sekarang.",
+    "editor.economy.signals": "Sinyal",
+    "editor.economy.signals_hint": "Jendela terakhir yang diukur tiap sinyal dan berapa jendela berturut-turut ia tinggi atau tenang. Misi dibuka saat jendela tinggi mencapai kesabarannya.",
+    "editor.economy.signal": "Sinyal",
+    "editor.economy.value": "Nilai",
+    "editor.economy.high_windows": "Tinggi berturut-turut",
+    "editor.economy.calm_windows": "Tenang",
+    "editor.economy.updated": "Diperbarui",
+    "editor.economy.no_signals": "Belum ada sinyal yang diukur.",
 }

@@ -1433,4 +1433,12 @@
     "editor.economy.on_offer": (text: "On offer", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
     "editor.economy.paying_out": (text: "Paying its takers", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
     "editor.economy.no_world_quests": (text: "No world quest holds any coins now.", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.economy.signals": (text: "Signals", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.economy.signals_hint": (text: "The last window each signal measured and how many windows in a row it was high or calm. A quest opens when the high ones reach its patience.", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.economy.signal": (text: "Signal", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.economy.value": (text: "Value", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.economy.high_windows": (text: "High in a row", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.economy.calm_windows": (text: "Calm", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.economy.updated": (text: "Updated", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.economy.no_signals": (text: "No signal has been measured yet.", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
 }

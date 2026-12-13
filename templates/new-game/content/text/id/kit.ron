@@ -112,6 +112,8 @@
     "system.first_none": "Belum ada yang pertama di server.",
     "system.goal_progress": "Target server {goal}: {percent}% selesai. Terus semangat!",
     "system.goal_done": "Seluruh server mencapai target {goal}!",
+    "system.world_quest_on": "Permintaan baru diumumkan: {quest}",
+    "system.world_quest_off": "Permintaan {quest} ditarik.",
     "system.goal_none": "Dunia ini tidak punya target server.",
     "system.goal_line": "{goal}: {progress} dari {target}.",
     "system.goal_line_done": "{goal}: tercapai!",

@@ -112,6 +112,8 @@
     "system.first_none": (text: "No server firsts yet.", note: "Answer to /firsts when no server first exists yet.", max_chars: 60),
     "system.goal_progress": (text: "Server goal {goal}: {percent}% done. Keep going!", note: "Told to the whole server when a shared server goal passes a quarter. {goal}: goal name; {percent}: 25, 50 or 75.", max_chars: 100),
     "system.goal_done": (text: "The whole server reached the goal {goal}!", note: "Told to the whole server once, when a shared server goal is reached. {goal}: goal name.", max_chars: 100),
+    "system.world_quest_on": (text: "A new request is posted: {quest}", note: "Told to everyone when a world quest is posted. {quest}: quest name.", max_chars: 100),
+    "system.world_quest_off": (text: "The request {quest} was withdrawn.", note: "Told to everyone when a world quest is withdrawn. {quest}: quest name.", max_chars: 100),
     "system.goal_none": (text: "This world has no server goals.", note: "Answer to /goals when the game has no server goals.", max_chars: 60),
     "system.goal_line": (text: "{goal}: {progress} of {target}.", note: "One line of /goals: a server goal not reached yet. {goal}: goal name; {progress}: what the whole server did so far; {target}: what it must reach.", max_chars: 80),
     "system.goal_line_done": (text: "{goal}: reached!", note: "One line of /goals: a server goal already reached. {goal}: goal name.", max_chars: 80),

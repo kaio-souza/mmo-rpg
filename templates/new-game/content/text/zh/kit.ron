@@ -112,6 +112,8 @@
     "system.first_none": "尚无全服首个记录。",
     "system.goal_progress": "服务器目标「{goal}」：已完成 {percent}%。继续加油！",
     "system.goal_done": "全服达成了目标「{goal}」！",
+    "system.world_quest_on": "发布了新委托：{quest}",
+    "system.world_quest_off": "委托「{quest}」已撤回。",
     "system.goal_none": "这个世界没有服务器目标。",
     "system.goal_line": "{goal}：{progress} / {target}",
     "system.goal_line_done": "{goal}：已达成！",

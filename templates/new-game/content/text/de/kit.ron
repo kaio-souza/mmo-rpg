@@ -112,6 +112,8 @@
     "system.first_none": "Noch keine Serverersten.",
     "system.goal_progress": "Serverziel {goal}: {percent}% geschafft. Weiter so!",
     "system.goal_done": "Der ganze Server hat das Ziel {goal} erreicht!",
+    "system.world_quest_on": "Neuer Auftrag ausgehängt: {quest}",
+    "system.world_quest_off": "Der Auftrag {quest} wurde zurückgezogen.",
     "system.goal_none": "Diese Welt hat keine Serverziele.",
     "system.goal_line": "{goal}: {progress} von {target}.",
     "system.goal_line_done": "{goal}: erreicht!",

@@ -1433,4 +1433,12 @@
     "editor.economy.on_offer": "提示中",
     "editor.economy.paying_out": "受注者へ支払い中",
     "editor.economy.no_world_quests": "今コインを確保しているワールドクエストはありません。",
+    "editor.economy.signals": "シグナル",
+    "editor.economy.signals_hint": "各シグナルが最後に測ったウィンドウと、高い／穏やかなウィンドウが何回連続したか。高い回数がクエストの待ち回数に達すると開きます。",
+    "editor.economy.signal": "シグナル",
+    "editor.economy.value": "値",
+    "editor.economy.high_windows": "連続して高い",
+    "editor.economy.calm_windows": "穏やか",
+    "editor.economy.updated": "更新",
+    "editor.economy.no_signals": "まだ測定されたシグナルはありません。",
 }

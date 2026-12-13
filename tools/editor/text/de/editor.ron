@@ -1433,4 +1433,12 @@
     "editor.economy.on_offer": "Angeboten",
     "editor.economy.paying_out": "Zahlt ihre Annehmer aus",
     "editor.economy.no_world_quests": "Keine Weltquest hält derzeit Münzen zurück.",
+    "editor.economy.signals": "Signale",
+    "editor.economy.signals_hint": "Das letzte Fenster, das jedes Signal gemessen hat, und wie viele Fenster in Folge es hoch oder ruhig war. Eine Quest öffnet, wenn die hohen ihre Geduld erreichen.",
+    "editor.economy.signal": "Signal",
+    "editor.economy.value": "Wert",
+    "editor.economy.high_windows": "Hoch in Folge",
+    "editor.economy.calm_windows": "Ruhig",
+    "editor.economy.updated": "Aktualisiert",
+    "editor.economy.no_signals": "Noch kein Signal wurde gemessen.",
 }

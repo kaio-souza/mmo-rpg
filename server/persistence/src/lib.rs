@@ -731,6 +731,34 @@ impl Repository {
         }
     }
 
+    /// Returns what a withdrawn quest still held for takers who never
+    /// finished: `(refunded, destroyed)`.
+    pub async fn world_quest_release(
+        &self,
+        at: u64,
+        quest: String,
+        start: u64,
+        ceiling: u64,
+    ) -> Result<(u64, u64), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.world_quest_release(at, quest, start, ceiling).await,
+        }
+    }
+
+    /// Writes the last value and streak of signals.
+    pub async fn signals_save(&self, at: u64, rows: Vec<(String, u64, u16, u16)>) -> Result<(), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.signals_save(at, rows).await,
+        }
+    }
+
+    /// `(signal, value, high windows, calm windows, unix second)`.
+    pub async fn signals(&self) -> Result<Vec<(String, u64, u16, u16, u64)>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.signals().await,
+        }
+    }
+
     /// Every world quest with an escrow.
     pub async fn world_quests(&self) -> Result<Vec<WorldQuestRow>, RepoError> {
         match self {

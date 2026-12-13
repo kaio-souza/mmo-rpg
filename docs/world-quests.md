@@ -14,11 +14,12 @@ Two steps are built: [server goals](content/characters.md#server-goals), one sha
 | Escrow | `Coins × max_takers` leave the town's treasury into `world_quests` when the quest opens; a withdrawal returns what no taker earned (past the ceiling it is destroyed); payouts come out of what stays held |
 | Offer | `Command::WorldQuests` to every zone: `StartQuest` of a world quest is refused unless offered, the option shows with `Offered(quest)`, the NPC's marker follows |
 | `Patrol` | every point visited in any order; one bit per point in the saved progress |
+| Messages | `system.world_quest_on` and `system.world_quest_off` (game texts, like `system.goal_done`) |
 | Telemetry | `town_flow`: `escrow`, `payout`, `refund`, `unfunded`, `overflow`; `admin report economy` and the Economy screen list each escrow |
 
 The example game's scout posts two quests while the wolves of the trail go unchallenged (`examples/everyday-system/content/signals/`).
 
-**Limits.** A zone is the finest region a signal can name. Two players who take the last slot in one tick are both paid; the second is `unfunded` (a source in the economy). A quest taken and never completed keeps its share held. Players are not told when a quest is posted; they see the NPC's marker. The rest of this page is still the plan.
+**Limits.** A zone is the finest region a signal can name. Two players who take the last slot in one tick are both paid; the second is `unfunded` (a source in the economy). A quest taken and never completed keeps its share held for 7 days after the withdrawal; then it goes back to the town. Everyone hears a line when a quest is posted or withdrawn. The Economy screen shows each signal's last value and streak. The rest of this page is still the plan.
 
 The pattern comes from the Questless study (a persistent signal → patience → a funder escrows the reward → the quest is posted with its reason → it withdraws itself when the signal is gone), applied to the world instead of production. NPC shops already restock on their own, so supply quests are **not** a goal.
 

@@ -1433,4 +1433,12 @@
     "editor.economy.on_offer": "Ofrecida",
     "editor.economy.paying_out": "Pagando a quien la aceptó",
     "editor.economy.no_world_quests": "Ninguna misión del mundo retiene monedas ahora.",
+    "editor.economy.signals": "Señales",
+    "editor.economy.signals_hint": "La última ventana que midió cada señal y cuántas ventanas seguidas estuvo alta o tranquila. Una misión se abre cuando las altas alcanzan su paciencia.",
+    "editor.economy.signal": "Señal",
+    "editor.economy.value": "Valor",
+    "editor.economy.high_windows": "Altas seguidas",
+    "editor.economy.calm_windows": "Tranquilas",
+    "editor.economy.updated": "Actualizado",
+    "editor.economy.no_signals": "Aún no se midió ninguna señal.",
 }

@@ -1433,4 +1433,12 @@
     "editor.economy.on_offer": "Предлагается",
     "editor.economy.paying_out": "Выплачивает взявшим",
     "editor.economy.no_world_quests": "Сейчас ни один квест мира не удерживает монеты.",
+    "editor.economy.signals": "Сигналы",
+    "editor.economy.signals_hint": "Последнее окно, которое измерил каждый сигнал, и сколько окон подряд он был высоким или спокойным. Квест открывается, когда число высоких достигает его терпения.",
+    "editor.economy.signal": "Сигнал",
+    "editor.economy.value": "Значение",
+    "editor.economy.high_windows": "Высоких подряд",
+    "editor.economy.calm_windows": "Спокойных",
+    "editor.economy.updated": "Обновлено",
+    "editor.economy.no_signals": "Ни один сигнал ещё не измерен.",
 }

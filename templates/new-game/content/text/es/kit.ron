@@ -112,6 +112,8 @@
     "system.first_none": "Aún no hay primeros del servidor.",
     "system.goal_progress": "Meta del servidor {goal}: {percent}% completada. ¡Seguid así!",
     "system.goal_done": "¡Todo el servidor alcanzó la meta {goal}!",
+    "system.world_quest_on": "Se ha publicado un nuevo encargo: {quest}",
+    "system.world_quest_off": "El encargo {quest} fue retirado.",
     "system.goal_none": "Este mundo no tiene metas del servidor.",
     "system.goal_line": "{goal}: {progress} de {target}.",
     "system.goal_line_done": "{goal}: ¡alcanzada!",

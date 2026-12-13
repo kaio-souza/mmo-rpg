@@ -149,6 +149,21 @@ function drawEconomy() {
         el("span", {}, t(x.open ? "editor.economy.on_offer" : "editor.economy.paying_out")))))
       : el("p", { class: "hint" }, t("editor.economy.no_world_quests"))));
 
+  // Signals: the last window each one measured, and its streak.
+  const sig = e.signals || [];
+  page.append(el("section", { class: "card", id: "eco-signals" },
+    el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.signals"))),
+    el("p", { class: "hint" }, t("editor.economy.signals_hint")),
+    sig.length ? el("div", { class: "stat-table" },
+      el("div", { class: "st-row st-head" }, el("span", {}, t("editor.economy.signal")), el("span", {}, t("editor.economy.value")),
+        el("span", {}, t("editor.economy.high_windows")), el("span", {}, t("editor.economy.calm_windows")),
+        el("span", {}, t("editor.economy.updated"))),
+      sig.map((x) => el("div", { class: "st-row" },
+        el("span", { class: "mono" }, x.id), el("span", { class: "mono" }, num(x.value)),
+        el("span", { class: "mono" }, num(x.high)), el("span", { class: "mono" }, num(x.calm)),
+        el("span", { class: "mono" }, new Date(x.at * 1000).toLocaleTimeString()))))
+      : el("p", { class: "hint" }, t("editor.economy.no_signals"))));
+
   const items = [...e.items].sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
   page.append(el("section", { class: "card" },
     el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.items")), el("span", { class: "card-hint" }, t("editor.economy.items_hint"))),

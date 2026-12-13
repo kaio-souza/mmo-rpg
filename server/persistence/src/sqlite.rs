@@ -295,6 +295,14 @@ const MIGRATIONS: &[&str] = &[
         open INTEGER NOT NULL,
         since INTEGER NOT NULL
     );",
+    // W2: the last value, streak and time of each signal, for the editor.
+    "CREATE TABLE signals (
+        signal TEXT PRIMARY KEY,
+        value INTEGER NOT NULL,
+        high INTEGER NOT NULL,
+        calm INTEGER NOT NULL,
+        at INTEGER NOT NULL
+    );",
 ];
 
 /// `name_key` of a deleted character: no valid name starts with `#`.
@@ -1268,8 +1276,8 @@ impl SqliteRepo {
                     .map_err(db)?;
             } else {
                 tx.execute(
-                    "UPDATE world_quests SET escrow = ?2, open = 0 WHERE quest = ?1",
-                    params![quest, (escrow - refund) as i64],
+                    "UPDATE world_quests SET escrow = ?2, open = 0, since = ?3 WHERE quest = ?1",
+                    params![quest, (escrow - refund) as i64, at as i64],
                 )
                 .map_err(db)?;
             }
@@ -1294,6 +1302,114 @@ impl SqliteRepo {
             }
             tx.commit().map_err(db)?;
             Ok((refund, destroyed))
+        })
+        .await
+    }
+
+    /// Gives back what a withdrawn quest still holds for takers who never
+    /// finished: its coins return to the town (past the ceiling they are
+    /// destroyed) and the row goes. Returns `(refunded, destroyed)`.
+    pub async fn world_quest_release(
+        &self,
+        at: u64,
+        quest: String,
+        start: u64,
+        ceiling: u64,
+    ) -> Result<(u64, u64), RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            let row = tx
+                .query_row(
+                    "SELECT town, escrow FROM world_quests WHERE quest = ?1 AND open = 0",
+                    params![quest],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?.max(0) as u64)),
+                )
+                .ok();
+            let Some((town, escrow)) = row else {
+                return Ok((0, 0));
+            };
+            tx.execute(
+                "INSERT OR IGNORE INTO towns (town, treasury) VALUES (?1, ?2)",
+                params![town, start.min(ceiling) as i64],
+            )
+            .map_err(db)?;
+            let have = tx
+                .query_row("SELECT treasury FROM towns WHERE town = ?1", params![town], |r| {
+                    r.get::<_, i64>(0)
+                })
+                .map_err(db)?
+                .max(0) as u64;
+            let total = have.saturating_add(escrow);
+            let kept = total.min(ceiling);
+            let destroyed = total - kept;
+            tx.execute(
+                "UPDATE towns SET treasury = ?2 WHERE town = ?1",
+                params![town, kept as i64],
+            )
+            .map_err(db)?;
+            tx.execute("DELETE FROM world_quests WHERE quest = ?1", params![quest])
+                .map_err(db)?;
+            for (flow, amount) in [("refund", escrow - destroyed), ("overflow", destroyed)] {
+                if amount > 0 {
+                    tx.execute(
+                        "INSERT INTO town_flow (at, town, flow, amount) VALUES (?1, ?2, ?3, ?4)",
+                        params![at as i64, town, flow, amount as i64],
+                    )
+                    .map_err(db)?;
+                }
+            }
+            if destroyed > 0 {
+                tx.execute(
+                    "INSERT INTO coin_flow (at, flow, created, amount) VALUES (?1, 'town_overflow', 0, ?2)",
+                    params![at as i64, destroyed as i64],
+                )
+                .map_err(db)?;
+            }
+            tx.commit().map_err(db)?;
+            Ok((escrow, destroyed))
+        })
+        .await
+    }
+
+    /// Writes the last value and streak of signals.
+    pub async fn signals_save(&self, at: u64, rows: Vec<(String, u64, u16, u16)>) -> Result<(), RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            for (signal, value, high, calm) in rows {
+                tx.execute(
+                    "INSERT INTO signals (signal, value, high, calm, at) VALUES (?1, ?2, ?3, ?4, ?5)
+                     ON CONFLICT(signal) DO UPDATE SET value = ?2, high = ?3, calm = ?4, at = ?5",
+                    params![signal, value as i64, high, calm, at as i64],
+                )
+                .map_err(db)?;
+            }
+            tx.commit().map_err(db)?;
+            Ok(())
+        })
+        .await
+    }
+
+    /// The last value, streak and time of each signal: `(signal, value,
+    /// high windows, calm windows, unix second)`.
+    pub async fn signals(&self) -> Result<Vec<(String, u64, u16, u16, u64)>, RepoError> {
+        self.run(|c| {
+            let mut st = c
+                .prepare("SELECT signal, value, high, calm, at FROM signals ORDER BY signal")
+                .map_err(db)?;
+            let rows = st
+                .query_map([], |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get::<_, i64>(1)?.max(0) as u64,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get::<_, i64>(4)?.max(0) as u64,
+                    ))
+                })
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok(rows)
         })
         .await
     }

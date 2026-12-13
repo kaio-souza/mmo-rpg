@@ -39,7 +39,15 @@ pub(crate) struct WorldQuests {
     busy: BTreeSet<String>,
     /// A quest that could not be funded is tried again after this second.
     retry: BTreeMap<String, u64>,
+    /// Unix second of the next look at withdrawn quests that still hold coins.
+    next_sweep: u64,
 }
+
+/// A withdrawn quest keeps the pay of its takers this long; then what they
+/// never finished goes back to the town.
+const HOLD_SECS: u64 = 7 * 24 * 60 * 60;
+/// How often withdrawn quests are looked at.
+const SWEEP_EVERY: u64 = 60 * 60;
 
 /// What a database task tells the gateway.
 pub enum WorldDone {
@@ -166,6 +174,7 @@ impl Gateway {
                 self.world.busy.remove(&quest);
                 if ok {
                     info!(%quest, "a world quest is on offer");
+                    self.tell_quest("system.world_quest_on", &quest);
                     self.world.offered.insert(quest, OnOffer { since: now, cycle: 0 });
                     self.send_world_quests(None);
                 } else if let Some(w) = self.cfg_catalog_world(&quest) {
@@ -182,6 +191,7 @@ impl Gateway {
                 self.world.busy.remove(&quest);
                 self.world.offered.remove(&quest);
                 info!(%quest, refunded, destroyed, "a world quest was withdrawn");
+                self.tell_quest("system.world_quest_off", &quest);
                 self.send_world_quests(None);
             }
             WorldDone::Taken { quest, cycle } => {
@@ -189,6 +199,14 @@ impl Gateway {
                     o.cycle = c;
                 }
             }
+        }
+    }
+
+    /// A line to everyone with the name of the quest.
+    fn tell_quest(&self, key: &str, quest: &str) {
+        let content = crate::content::slot_get(&self.cfg.slot);
+        if let Some((_, q)) = content.catalog.quest_by_name(quest) {
+            self.tell_everyone(key, vec![Arg::Ref(Box::new(TextRef::new(q.name)))]);
         }
     }
 
@@ -217,6 +235,7 @@ impl Gateway {
         let content = crate::content::slot_get(&self.cfg.slot);
         let cat = &content.catalog;
         // The windows that ended: one step of each signal's streak.
+        let mut measured: Vec<(String, u64, u16, u16)> = Vec::new();
         for def in cat.signals() {
             let follow = self.world.signals.entry(def.id.clone()).or_default();
             let window = u64::from(def.window_secs);
@@ -244,10 +263,52 @@ impl Gateway {
             }
             let sum = fresh.iter().fold(0u64, |a, v| a.saturating_add(*v));
             follow.streak.step(def, def.high(sum));
+            measured.push((def.id.clone(), sum, follow.streak.high, follow.streak.calm));
         }
         self.world
             .signals
             .retain(|id, _| cat.signals().iter().any(|s| s.id == *id));
+        if !measured.is_empty() {
+            let repo = self.repo.clone();
+            tokio::spawn(async move {
+                if let Err(e) = repo.signals_save(now, measured).await {
+                    warn!(error = %e, "signal values not written");
+                }
+            });
+        }
+        // Withdrawn quests whose takers never came back give their coins
+        // back to the town.
+        if now >= self.world.next_sweep {
+            self.world.next_sweep = now.saturating_add(SWEEP_EVERY);
+            let towns: BTreeMap<String, (u64, u64)> = cat
+                .towns()
+                .iter()
+                .map(|t| (t.id.clone(), (t.treasury, t.ceiling)))
+                .collect();
+            let repo = self.repo.clone();
+            tokio::spawn(async move {
+                let Ok(rows) = repo.world_quests().await else {
+                    return;
+                };
+                for w in rows
+                    .iter()
+                    .filter(|w| !w.open && w.since.saturating_add(HOLD_SECS) <= now)
+                {
+                    let (start, ceiling) = towns.get(&w.town).copied().unwrap_or((0, u64::MAX));
+                    match repo
+                        .world_quest_release(now, w.quest.clone(), start, ceiling)
+                        .await
+                    {
+                        Ok((refunded, _)) => {
+                            info!(quest = %w.quest, refunded, "the pay of takers who never finished went back to the town");
+                        }
+                        Err(e) => {
+                            warn!(quest = %w.quest, error = %e, "a withdrawn world quest was not released")
+                        }
+                    }
+                }
+            });
+        }
         // The quests.
         for q in cat.quests() {
             let Some(w) = q.world() else { continue };

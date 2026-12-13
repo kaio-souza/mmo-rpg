@@ -376,6 +376,10 @@ async fn run(args: Args) -> Result<(), String> {
             }
             // World quests: the escrow a town holds back and who took them.
             let world = repo.world_quests().await.map_err(|e| e.to_string())?;
+            println!("signals (last value, windows high in a row, calm windows):");
+            for (id, value, high, calm, _) in repo.signals().await.map_err(|e| e.to_string())? {
+                println!("  {id}: {value}, {high} high, {calm} calm");
+            }
             println!("world quests (escrow held, takers, paid):");
             for w in &world {
                 let state = if w.open { "on offer" } else { "paying out" };

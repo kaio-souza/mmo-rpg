@@ -96,6 +96,14 @@ async fn wolves_left_alone_open_the_towns_bounties() {
         got,
         vec![("trail_patrol", 300, true), ("wolf_trail_bounty", 600, true)]
     );
+    // The last value of the signal is kept for the editor: 6 wolves alive.
+    let signals = repo.signals().await.unwrap();
+    assert!(
+        signals
+            .iter()
+            .any(|(id, v, high, _, _)| id == "wolves_unchallenged" && *v == 6 && *high >= 1),
+        "{signals:?}"
+    );
     // 900 of the town's 2000 are held out of its treasury.
     let treasuries = repo.town_treasuries().await.unwrap();
     assert!(

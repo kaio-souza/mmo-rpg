@@ -87,9 +87,20 @@ pub async fn economy(db: &Db) -> Result<Value, String> {
             })
         })
         .collect();
+    // Signals: the last window each one measured.
+    let signals: Vec<Value> = repo
+        .signals()
+        .await
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|(id, value, high, calm, at)| {
+            json!({ "id": id, "value": value, "high": high, "calm": calm, "at": at })
+        })
+        .collect();
     Ok(json!({
         "towns": towns,
         "world_quests": world,
+        "signals": signals,
         "characters": e.characters,
         "coins": e.coins,
         "levels": e.levels.iter().map(|(l, n)| json!([l, n])).collect::<Vec<_>>(),

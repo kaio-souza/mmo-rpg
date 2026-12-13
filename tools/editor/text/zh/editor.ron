@@ -1433,4 +1433,12 @@
     "editor.economy.on_offer": "提供中",
     "editor.economy.paying_out": "正在向领取者支付",
     "editor.economy.no_world_quests": "目前没有世界任务扣留金币。",
+    "editor.economy.signals": "信号",
+    "editor.economy.signals_hint": "每个信号最近测量的窗口，以及连续多少个窗口为高或平静。高窗口数达到任务的耐心值时任务开启。",
+    "editor.economy.signal": "信号",
+    "editor.economy.value": "数值",
+    "editor.economy.high_windows": "连续为高",
+    "editor.economy.calm_windows": "平静",
+    "editor.economy.updated": "更新时间",
+    "editor.economy.no_signals": "尚未测量任何信号。",
 }

@@ -164,5 +164,5 @@ The world clock comes from `day_secs` in `progression/formulas.ron` (default 720
 
 - `MonstersAlive` counts the monsters of a kind alive when the window ends; `PlayerDeaths` the players who fell during it. `zone` limits it to one zone; without it every zone counts and the gateway sums them.
 - The zone counts by tick (a window is `window_secs × 20` ticks), so the count is deterministic; the gateway follows the streaks by the clock.
-- The live value of every signal is not shown yet ([roadmap](../roadmap.md)).
+- The editor's Economy screen shows each signal's last value and how many windows in a row it was high or calm.
 

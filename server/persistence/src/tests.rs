@@ -671,6 +671,49 @@ async fn a_refund_above_the_ceiling_is_destroyed() {
     assert_eq!(treasury(&r, "hollow").await, 500);
 }
 
+#[tokio::test]
+async fn takers_who_never_finish_are_released_to_the_town_and_signals_are_kept() {
+    let r = repo();
+    r.town_collect(1, "hollow".into(), 1000, 1000, Vec::new())
+        .await
+        .unwrap();
+    assert!(
+        r.world_quest_open(2, "bounty".into(), "hollow".into(), 1000, 1000, 100, 3)
+            .await
+            .unwrap()
+    );
+    r.world_quest_take("bounty".into()).await.unwrap();
+    // Not withdrawn yet: nothing to release.
+    assert_eq!(
+        r.world_quest_release(3, "bounty".into(), 1000, 1000)
+            .await
+            .unwrap(),
+        (0, 0)
+    );
+    r.world_quest_close(4, "bounty".into(), 1000, 1000).await.unwrap();
+    assert_eq!(
+        treasury(&r, "hollow").await,
+        900,
+        "200 back, 100 owed to the one taker"
+    );
+    // The taker never comes back: the 100 return to the town.
+    assert_eq!(
+        r.world_quest_release(5, "bounty".into(), 1000, 1000)
+            .await
+            .unwrap(),
+        (100, 0)
+    );
+    assert_eq!(treasury(&r, "hollow").await, 1000);
+    assert!(r.world_quests().await.unwrap().is_empty());
+
+    r.signals_save(10, vec![("crowd".into(), 6, 3, 0)]).await.unwrap();
+    r.signals_save(20, vec![("crowd".into(), 2, 0, 1)]).await.unwrap();
+    assert_eq!(
+        r.signals().await.unwrap(),
+        vec![("crowd".to_owned(), 2, 0, 1, 20)]
+    );
+}
+
 fn with_item(id: u64) -> SavedSheet {
     SavedSheet {
         items: vec![SavedItem {
