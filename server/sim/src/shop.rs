@@ -12,7 +12,7 @@
 use crate::Zone;
 use crate::gear::Gear;
 use crate::player::Slot;
-use crate::types::{CoinFlow, Refusal, ShopLineView, ShopView, TickOutput};
+use crate::types::{CoinFlow, Refusal, ShopLineView, ShopView, TaxKind, TickOutput};
 use crate::zone::{Body, NpcComp, PlayerComp, TALK_RADIUS};
 use base::{Arg, EntityId, ItemId, PlayerId, ShopId, TextRef};
 use defs::{Purse, ShopDef, ValidatedCatalog};
@@ -170,6 +170,19 @@ impl Zone {
         Ok((handle, nh, open.shop))
     }
 
+    /// What this zone's town takes of `amount` (a purchase, a trade's
+    /// coins): the town's id and the coins. `None` when the zone has no
+    /// town, the rate is zero or the share rounds to nothing.
+    pub(crate) fn tax_of(&self, kind: TaxKind, amount: u64) -> Option<(String, u64)> {
+        let (_, town) = self.content.catalog.town_of_zone(self.zone_id())?;
+        let permille = match kind {
+            TaxKind::Shop => town.taxes.shop_permille,
+            TaxKind::Trade => town.taxes.trade_permille,
+        };
+        let share = defs::TownDef::share(amount, permille);
+        (share > 0).then(|| (town.id.clone(), share))
+    }
+
     /// Buys `qty` pieces of the shop line at `index`.
     pub(crate) fn buy(
         &mut self,
@@ -227,7 +240,16 @@ impl Zone {
             .get::<&PlayerComp>(handle)
             .map(|p| p.data.clone())
             .map_err(|_| Refusal::NoShop)?;
-        if data.spend_coins(CoinFlow::ShopPurchase, total).is_err() {
+        // The town's share of the price goes to its treasury instead of
+        // being destroyed; the price is the same.
+        let tax = self.tax_of(TaxKind::Shop, total);
+        let paid = data
+            .spend_coins(
+                CoinFlow::ShopPurchase,
+                total.saturating_sub(tax.as_ref().map_or(0, |t| t.1)),
+            )
+            .and_then(|()| data.pay_tax(tax.as_ref().map_or(0, |t| t.1)));
+        if paid.is_err() {
             self.short_of_coins(out, player, total, data.coins);
             return Err(Refusal::NotEnoughCoins);
         }
@@ -240,6 +262,9 @@ impl Zone {
         if let Ok(p) = self.world.query_one_mut::<&mut PlayerComp>(handle) {
             p.data = data;
             p.dirty_bag = true;
+        }
+        if let Some((town, amount)) = tax {
+            out.taxes.push((town, TaxKind::Shop, amount));
         }
         if equipment {
             crate::fight::give_instance(self, handle, stock.item, out);

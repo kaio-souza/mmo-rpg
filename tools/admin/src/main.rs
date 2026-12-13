@@ -364,6 +364,16 @@ async fn run(args: Args) -> Result<(), String> {
             for (name, coins) in &flow.sinks {
                 println!("  {name}: {coins}");
             }
+            // Town treasuries now and the taxes of the week (D113).
+            let treasuries = repo.town_treasuries().await.map_err(|e| e.to_string())?;
+            let town_flows = repo.town_flows(since).await.map_err(|e| e.to_string())?;
+            println!("towns (treasury, then taxes and overflow of the last 7 days):");
+            for (town, coins) in &treasuries {
+                println!("  {town}: {coins}");
+                for (_, flow, n) in town_flows.iter().filter(|(t, _, _)| t == town) {
+                    println!("    {flow}: {n}");
+                }
+            }
         }
         Cmd::FailedLogins { min } => {
             let rows = repo.failed_logins(min).await.map_err(|e| e.to_string())?;

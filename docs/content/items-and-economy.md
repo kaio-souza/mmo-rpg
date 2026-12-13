@@ -72,6 +72,25 @@ A node's optional `tools` lists equipment items (weapon, armour or off-hand) of 
 
 Recipes are taught by NPC dialogue (`LearnRecipe`). Crafted equipment is signed with its maker and rolls rarity up to the maker's class `quality_cap`. Players without a production class craft only inside a `Workshop` region and earn almost no crafting XP.
 
+## Towns
+
+`towns/<id>.ron` makes part of the money circulate instead of vanishing ([towns](../towns-and-politics.md), [D113](../decisions.md)). A town holds whole zones; a tax is a share of what already changes hands there.
+
+```ron
+(
+    zones: ["meadow"],                                  // zones whose shops and trades pay this town
+    treasury: 2000,                                     // coins it starts with
+    ceiling: 100000,                                    // above it, the excess is destroyed
+    taxes: (shop_permille: 50, trade_permille: 20),     // thousandths, 0 to 1000
+)
+```
+
+- **Shop:** of each NPC purchase, `shop_permille` goes to the treasury and the rest is destroyed as before. **The price does not change.** Selling to a shop is not taxed.
+- **Trade:** of the coins each side gives, `trade_permille` goes to the treasury before the other side receives the rest.
+- Shares round down; a tax that rounds to nothing is not taken.
+- Text: `town.<id>.name`. A zone belongs to one town at most; `ceiling` is at least 1 and not below `treasury`.
+- The editor's **Economy** screen lists each town's treasury and what it collected in the last week; `admin report economy` prints the same.
+
 ## Economy numbers
 
 `economy/formulas.ron` (all optional): selling and buying price (`sell_permille`, `buy_permille`), repair (`repair_permille`, `repair_max_loss_permille`), `appraise_permille`, durability loss (`durability_per_hit`, `death_durability_permille`, `warn_durability_permille`), crafting (`craft_xp_permille`, `craft_quality_*`), `gather_cooldown_ticks`, per-rarity tables (`rarity_power_permille`, `rarity_durability_permille`, `rarity_value_permille`, `power_chance_permille`, `hidden_chance_permille`), `npc_buy_max`, and the maker's mastery (`mastery_divisor`, `mastery_max`).

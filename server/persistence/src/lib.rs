@@ -647,6 +647,35 @@ impl Repository {
         }
     }
 
+    /// Puts taxes into a town's treasury; returns the overflow the ceiling
+    /// destroyed (the SQLite store has the rules).
+    pub async fn town_collect(
+        &self,
+        at: u64,
+        town: String,
+        start: u64,
+        ceiling: u64,
+        taxes: Vec<(String, u64)>,
+    ) -> Result<u64, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_collect(at, town, start, ceiling, taxes).await,
+        }
+    }
+
+    /// The treasury of every town that has one.
+    pub async fn town_treasuries(&self) -> Result<Vec<(String, u64)>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_treasuries().await,
+        }
+    }
+
+    /// Town flows since `since`: `(town, flow, coins)`.
+    pub async fn town_flows(&self, since: u64) -> Result<Vec<(String, String, u64)>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.town_flows(since).await,
+        }
+    }
+
     /// Coin flow samples since `since`, oldest first.
     pub async fn coin_flow(&self, since: u64) -> Result<Vec<CoinFlowRow>, RepoError> {
         match self {

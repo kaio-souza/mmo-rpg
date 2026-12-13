@@ -184,6 +184,11 @@ pub const KINDS: &[Kind] = &[
         texts: &["goal.{id}.name", "goal.{id}.desc"],
     },
     Kind {
+        name: "town",
+        path: "towns/{id}.ron",
+        texts: &["town.{id}.name"],
+    },
+    Kind {
         name: "zone",
         path: "zones/{id}/zone.ron",
         texts: &[],
@@ -340,6 +345,7 @@ macro_rules! by_kind {
             "lore" => Some($f::<LoreFile>($($arg),*)),
             "ranking" => Some($f::<crate::rank::RankingFile>($($arg),*)),
             "goal" => Some($f::<crate::goal::GoalFile>($($arg),*)),
+            "town" => Some($f::<crate::town::TownFile>($($arg),*)),
             "damage_type" => Some($f::<crate::damage::DamageTypeFile>($($arg),*)),
             "dungeon" => Some($f::<crate::dungeon::DungeonFile>($($arg),*)),
             "appearance" => Some($f::<AppearanceFile>($($arg),*)),

@@ -268,6 +268,19 @@ const MIGRATIONS: &[&str] = &[
         account INTEGER PRIMARY KEY REFERENCES accounts(id),
         balance INTEGER NOT NULL DEFAULT 0
     );",
+    // D113: a town's treasury (coins taxes put there) and the flows into
+    // and out of it, for `admin report towns` and the editor.
+    "CREATE TABLE towns (
+        town TEXT PRIMARY KEY,
+        treasury INTEGER NOT NULL
+    );
+    CREATE TABLE town_flow (
+        at INTEGER NOT NULL,
+        town TEXT NOT NULL,
+        flow TEXT NOT NULL,
+        amount INTEGER NOT NULL
+    );
+    CREATE INDEX town_flow_at ON town_flow(at);",
 ];
 
 /// `name_key` of a deleted character: no valid name starts with `#`.
@@ -945,6 +958,107 @@ impl SqliteRepo {
             .map_err(db)?;
             tx.commit().map_err(db)?;
             Ok(())
+        })
+        .await
+    }
+
+    /// Puts taxes into a town's treasury, in one transaction. The town's row
+    /// is made on the first call with `start` coins. What a ceiling does not
+    /// hold is destroyed: it is returned, written as the town's `overflow`
+    /// flow and as a sink of the economy (`town_overflow`).
+    pub async fn town_collect(
+        &self,
+        at: u64,
+        town: String,
+        start: u64,
+        ceiling: u64,
+        taxes: Vec<(String, u64)>,
+    ) -> Result<u64, RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            tx.execute(
+                "INSERT OR IGNORE INTO towns (town, treasury) VALUES (?1, ?2)",
+                params![town, start.min(ceiling) as i64],
+            )
+            .map_err(db)?;
+            let have: i64 = tx
+                .query_row("SELECT treasury FROM towns WHERE town = ?1", params![town], |r| {
+                    r.get(0)
+                })
+                .map_err(db)?;
+            let paid: u64 = taxes.iter().fold(0u64, |a, (_, n)| a.saturating_add(*n));
+            let total = (have.max(0) as u64).saturating_add(paid);
+            let kept = total.min(ceiling);
+            let overflow = total - kept;
+            tx.execute(
+                "UPDATE towns SET treasury = ?2 WHERE town = ?1",
+                params![town, kept as i64],
+            )
+            .map_err(db)?;
+            for (flow, amount) in &taxes {
+                tx.execute(
+                    "INSERT INTO town_flow (at, town, flow, amount) VALUES (?1, ?2, ?3, ?4)",
+                    params![at as i64, town, flow, *amount as i64],
+                )
+                .map_err(db)?;
+            }
+            if overflow > 0 {
+                tx.execute(
+                    "INSERT INTO town_flow (at, town, flow, amount) VALUES (?1, ?2, 'overflow', ?3)",
+                    params![at as i64, town, overflow as i64],
+                )
+                .map_err(db)?;
+                tx.execute(
+                    "INSERT INTO coin_flow (at, flow, created, amount) VALUES (?1, 'town_overflow', 0, ?2)",
+                    params![at as i64, overflow as i64],
+                )
+                .map_err(db)?;
+            }
+            tx.execute(
+                "DELETE FROM town_flow WHERE at < ?1",
+                params![at.saturating_sub(crate::TELEMETRY_KEEP_SECS) as i64],
+            )
+            .map_err(db)?;
+            tx.commit().map_err(db)?;
+            Ok(overflow)
+        })
+        .await
+    }
+
+    /// The treasury of every town that has one, by id.
+    pub async fn town_treasuries(&self) -> Result<Vec<(String, u64)>, RepoError> {
+        self.run(|c| {
+            let mut st = c
+                .prepare("SELECT town, treasury FROM towns ORDER BY town")
+                .map_err(db)?;
+            let rows = st
+                .query_map([], |r| Ok((r.get(0)?, r.get::<_, i64>(1)?.max(0) as u64)))
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok(rows)
+        })
+        .await
+    }
+
+    /// Flows into (`tax_shop`, `tax_trade`) and out of (`overflow`) towns
+    /// since `since`, summed per town and flow.
+    pub async fn town_flows(&self, since: u64) -> Result<Vec<(String, String, u64)>, RepoError> {
+        self.run(move |c| {
+            let mut st = c
+                .prepare(
+                    "SELECT town, flow, SUM(amount) FROM town_flow WHERE at >= ?1
+                     GROUP BY town, flow ORDER BY town, flow",
+                )
+                .map_err(db)?;
+            let rows = st
+                .query_map(params![since as i64], |r| {
+                    Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)?.max(0) as u64))
+                })
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok(rows)
         })
         .await
     }

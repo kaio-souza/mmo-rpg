@@ -581,4 +581,5 @@
     "item.hunting_bow_tool.desc": (text: "Entalhado por alguém paciente, para alguém paciente.", note: "Text.", max_chars: 220),
     "item.apprentice_staff_tool.name": (text: "Cajado de madeira gelada", note: "Text.", max_chars: 220),
     "item.apprentice_staff_tool.desc": (text: "Frio ao toque, e continua assim.", note: "Text.", max_chars: 220),
+    "town.meadow_town.name": (text: "Cidade do Prado", note: "Name of a town.", max_chars: 40),
 }

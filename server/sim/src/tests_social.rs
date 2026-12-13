@@ -1,7 +1,8 @@
 //! Phase 9: groups, trade and group XP. Closing criterion of the phase: a
 //! trade that is cut short never duplicates or loses anything.
 
-use crate::tests_trade::content_with;
+use crate::tests_trade::{content_with, town_content};
+use crate::types::TaxKind;
 use crate::types::{Command, InviteKind, Refusal, SavedItem, SavedStack, TickInput, TickOutput};
 use crate::{CharacterSheet, ItemPlace, LoadLevel, Zone};
 use base::{CharacterName, EntityId, PlayerId, TilePos, ZoneId};
@@ -35,6 +36,14 @@ impl Run {
                 5,
             )
             .unwrap(),
+            out: TickOutput::default(),
+        }
+    }
+
+    /// A zone inside a town (10% of the coins in a trade go to its treasury).
+    fn in_town() -> Run {
+        Run {
+            zone: Zone::new(town_content(), ZoneId::new(0), 5).unwrap(),
             out: TickOutput::default(),
         }
     }
@@ -308,6 +317,41 @@ fn a_confirmed_trade_swaps_everything_and_conserves_it() {
     let bag: u32 = bob.backpack.iter().flatten().map(|s| s.qty).sum();
     assert_eq!(bag, 3);
     assert!(r.out.trades.iter().all(|(_, v)| v.is_none()), "the trade ends");
+}
+
+#[test]
+fn a_town_takes_its_share_of_the_coins_in_a_trade() {
+    let mut r = Run::in_town();
+    r.enter(P1, "ann", (1, 1), 500, 0, None);
+    r.enter(P2, "bob", (2, 2), 100, 0, None);
+    r.open_trade();
+    r.tick(&[
+        Command::TradeOffer {
+            player: P1,
+            items: vec![],
+            coins: 200,
+        },
+        Command::TradeOffer {
+            player: P2,
+            items: vec![],
+            coins: 50,
+        },
+    ]);
+    r.tick(&[Command::TradeConfirm { player: P1 }]);
+    r.tick(&[Command::TradeConfirm { player: P2 }]);
+    assert_eq!(r.refusals(), vec![]);
+    // Ann gave 200 and Bob receives 180; Bob gave 50 and Ann receives 45.
+    assert_eq!(r.sheet(P1).coins, 500 - 200 + 45);
+    assert_eq!(r.sheet(P2).coins, 100 - 50 + 180);
+    let mut taxes = r.out.taxes.clone();
+    taxes.sort();
+    assert_eq!(
+        taxes,
+        vec![
+            ("hollow".to_owned(), TaxKind::Trade, 5),
+            ("hollow".to_owned(), TaxKind::Trade, 20)
+        ]
+    );
 }
 
 #[test]

@@ -70,6 +70,8 @@ pub struct Catalog {
     pub(crate) dungeons: BTreeMap<String, String>,
     /// `goals/`: server goals.
     pub(crate) goals: BTreeMap<String, String>,
+    /// `towns/`: treasuries and taxes.
+    pub(crate) towns: BTreeMap<String, String>,
     /// `damage_types/`.
     pub(crate) damage_types: BTreeMap<String, String>,
     /// `statuses/`: what blows leave, by name.
@@ -151,6 +153,8 @@ pub struct ValidatedCatalog {
     dungeons: Vec<crate::DungeonDef>,
     /// Server goals, sorted by id.
     goals: Vec<crate::GoalDef>,
+    /// Towns, sorted by id.
+    towns: Vec<crate::TownDef>,
     /// The gifts a new character picks from; empty: none offered.
     gifts: Vec<crate::GiftDef>,
     /// Damage types, sorted by id.
@@ -1186,6 +1190,22 @@ impl Catalog {
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };
+        let towns = {
+            let p = &mut problems;
+            let zone_defs = &zones;
+            crate::town::validate_towns(
+                &self.towns,
+                &keys,
+                |name| {
+                    zone_defs
+                        .iter()
+                        .position(|z| z.name == name)
+                        .and_then(|i| u32::try_from(i).ok())
+                        .map(ZoneId::new)
+                },
+                |path, message| p.push(ContentProblem::File { path, message }),
+            )
+        };
         let gifts = {
             let p = &mut problems;
             crate::gift::validate_gifts(
@@ -1436,6 +1456,7 @@ impl Catalog {
             rankings,
             dungeons,
             goals,
+            towns,
             gifts,
             damage_types,
             statuses,
@@ -2383,6 +2404,19 @@ impl ValidatedCatalog {
     /// Server goals, sorted by id.
     pub fn goals(&self) -> &[crate::GoalDef] {
         &self.goals
+    }
+
+    /// Towns, sorted by id.
+    pub fn towns(&self) -> &[crate::TownDef] {
+        &self.towns
+    }
+
+    /// The town that holds `zone`, if any.
+    pub fn town_of_zone(&self, zone: ZoneId) -> Option<(usize, &crate::TownDef)> {
+        self.towns
+            .iter()
+            .enumerate()
+            .find(|(_, t)| t.zones.contains(&zone))
     }
 
     /// Player homes, sorted by id.

@@ -25,6 +25,7 @@ mod maintenance;
 mod play;
 mod session;
 mod social;
+mod towns;
 mod unique;
 
 use chunks::{encode_chunks, world_objects, world_words};

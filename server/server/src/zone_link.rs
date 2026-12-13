@@ -125,6 +125,10 @@ pub enum FromZone {
     Parties(Vec<(PlayerId, Option<Vec<PlayerId>>)>),
     /// Players defeated by players: `(winner, fallen)` (bounties).
     PlayerKills(Vec<(PlayerId, PlayerId)>),
+    /// Coins towns' taxes took since the last checkpoint, summed:
+    /// `(town id, kind, coins)`. They are not destroyed: the gateway puts
+    /// them in the treasuries.
+    Taxes(Vec<(String, sim::TaxKind, u64)>),
 }
 
 pub struct GatewayEnd {

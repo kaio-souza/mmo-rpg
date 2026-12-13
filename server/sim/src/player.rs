@@ -197,6 +197,13 @@ impl PlayerData {
         Ok(())
     }
 
+    /// Coins out to a town's treasury: not a flow of the telemetry (they are
+    /// not destroyed), reported apart as a tax. `Err` when short.
+    pub fn pay_tax(&mut self, n: u64) -> Result<(), Fail> {
+        self.coins = self.coins.checked_sub(n).ok_or(Fail::NotPossible)?;
+        Ok(())
+    }
+
     pub fn knows(&self, recipe: RecipeId) -> bool {
         self.recipes.binary_search(&recipe).is_ok()
     }

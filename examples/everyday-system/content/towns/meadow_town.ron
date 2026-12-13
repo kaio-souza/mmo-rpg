@@ -1,0 +1,3 @@
+// The meadow's town: 5% of each shop purchase and 2% of the coins in a trade there go to its treasury
+// (they are not destroyed); above the ceiling the excess is.
+(zones: ["meadow"], treasury: 2000, ceiling: 100000, taxes: (shop_permille: 50, trade_permille: 20))

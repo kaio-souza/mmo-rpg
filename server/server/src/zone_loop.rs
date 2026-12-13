@@ -53,6 +53,8 @@ pub struct ZoneTask {
     /// Coins by source since the last checkpoint (phase 7): one row per
     /// source every 30 s instead of a row per tick.
     coins: BTreeMap<sim::CoinFlow, u64>,
+    /// Town taxes by town and kind since the last checkpoint.
+    taxes: BTreeMap<(String, sim::TaxKind), u64>,
     /// Phase 10: the band picture last sent to each neighbor (ghosts go as
     /// differences from it).
     ghosts_sent: BTreeMap<ZoneId, Vec<sim::EntityState>>,
@@ -135,6 +137,7 @@ impl ZoneTask {
             panic_at_tick,
             stats: Stats::default(),
             coins: BTreeMap::new(),
+            taxes: BTreeMap::new(),
             ghosts_sent: BTreeMap::new(),
             closed: false,
         })
@@ -318,6 +321,10 @@ impl ZoneTask {
             let total = self.coins.entry(*flow).or_insert(0);
             *total = total.saturating_add(*amount);
         }
+        for (town, kind, amount) in &self.out.taxes {
+            let total = self.taxes.entry((town.clone(), *kind)).or_insert(0);
+            *total = total.saturating_add(*amount);
+        }
         let mut frames = translation::frames(&self.out, &fresh);
         // After the views: a dialogue may name an NPC the player just saw.
         frames.extend(translation::dialogue_frames(&self.out));
@@ -368,6 +375,13 @@ impl ZoneTask {
         if !self.coins.is_empty() {
             let rows: Vec<(sim::CoinFlow, u64)> = std::mem::take(&mut self.coins).into_iter().collect();
             let _ = self.link.tx.send(FromZone::Coins(rows));
+        }
+        if !self.taxes.is_empty() {
+            let rows = std::mem::take(&mut self.taxes)
+                .into_iter()
+                .map(|((town, kind), amount)| (town, kind, amount))
+                .collect();
+            let _ = self.link.tx.send(FromZone::Taxes(rows));
         }
     }
 

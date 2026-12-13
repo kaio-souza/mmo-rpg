@@ -18,7 +18,8 @@ pub(crate) const MAP: &str = r#####"(
     ],
 )"#####;
 
-const KEYS: [&str; 42] = [
+const KEYS: [&str; 43] = [
+    "town.hollow.name",
     "proficiency.light.name",
     "technique.heal.name",
     "technique.heal.desc",
@@ -76,7 +77,24 @@ pub(crate) fn content_with(dummy: &str) -> Arc<Content> {
     )
 }
 
+/// The test content with a town that holds the zone: 5% of shop purchases and
+/// 10% of the coins in a trade go to its treasury.
+pub(crate) fn town_content() -> Arc<Content> {
+    content_build(
+        "(level: 1, hp: 100000, damage: (0, 0), xp: 1000, aggro_radius: 0, leash: 30, respawn_ticks: 5)",
+        "(proficiency: \"mining\", cooldown_ticks: 30, loot: \"vein\", xp: 5)",
+        &[(
+            "towns/hollow.ron",
+            "(zones: [\"f\"], treasury: 0, ceiling: 1000, taxes: (shop_permille: 50, trade_permille: 100))",
+        )],
+    )
+}
+
 fn content_with_vein(dummy: &str, vein: &str) -> Arc<Content> {
+    content_build(dummy, vein, &[])
+}
+
+fn content_build(dummy: &str, vein: &str, extra: &[(&str, &str)]) -> Arc<Content> {
     let text = format!(
         "{{ {} }}",
         KEYS.iter()
@@ -167,7 +185,10 @@ fn content_with_vein(dummy: &str, vein: &str) -> Arc<Content> {
         ("nodes/vein.ron", vein),
         // A shop that pays and charges the same would be free money: keep
         // the defaults of `economy/formulas.ron` (sells at 100%, buys at 30%).
-    ] {
+    ]
+    .into_iter()
+    .chain(extra.iter().copied())
+    {
         files.push((p.into(), t.into()));
     }
     let refs: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
@@ -182,6 +203,14 @@ struct Run {
 }
 
 impl Run {
+    /// A zone inside a town.
+    fn in_town() -> Run {
+        Run {
+            zone: Zone::new(town_content(), ZoneId::new(0), 11).unwrap(),
+            out: TickOutput::default(),
+        }
+    }
+
     fn new() -> Run {
         Run {
             zone: Zone::new(content(), ZoneId::new(0), 11).unwrap(),
@@ -251,6 +280,53 @@ impl Run {
             .map(|s| s.qty)
             .sum()
     }
+}
+
+#[test]
+fn a_town_takes_its_share_of_a_purchase_and_the_price_stays() {
+    use crate::types::TaxKind;
+    let mut r = Run::in_town();
+    r.enter(3_000);
+    let smith = r.entity_of::<crate::zone::NpcComp>();
+    r.tick(&[Command::OpenShop {
+        player: P1,
+        target: smith,
+    }]);
+    // Five breads at 10: 50 copper, the same price as outside a town. 5% of
+    // it (2, rounded down) goes to the treasury; the rest is destroyed.
+    r.tick(&[Command::Buy {
+        player: P1,
+        index: 0,
+        qty: 5,
+    }]);
+    assert_eq!(r.refusals(), vec![]);
+    assert_eq!(r.sheet().coins, 2_950);
+    assert_eq!(r.out.coins, vec![(CoinFlow::ShopPurchase, 48)]);
+    assert_eq!(r.out.taxes, vec![("hollow".to_owned(), TaxKind::Shop, 2)]);
+    // Selling is not taxed.
+    r.tick(&[Command::Sell {
+        player: P1,
+        slot: slot_of(&r, "bread"),
+        qty: 2,
+    }]);
+    assert!(r.out.taxes.is_empty());
+
+    // A purchase that cannot be paid takes nothing and reports no tax.
+    let mut poor = Run::in_town();
+    poor.enter(5);
+    let smith = poor.entity_of::<crate::zone::NpcComp>();
+    poor.tick(&[Command::OpenShop {
+        player: P1,
+        target: smith,
+    }]);
+    poor.tick(&[Command::Buy {
+        player: P1,
+        index: 0,
+        qty: 1,
+    }]);
+    assert_eq!(poor.refusals(), vec![Refusal::NotEnoughCoins]);
+    assert_eq!(poor.sheet().coins, 5);
+    assert!(poor.out.taxes.is_empty() && poor.out.coins.is_empty());
 }
 
 #[test]

@@ -42,7 +42,7 @@ Quests and money that answer the state of the world, all edited in the editor ([
 
 | # | Deliverable | Done when |
 |---|---|---|
-| W1 | **Towns, treasury and taxes** in the gateway, with coin telemetry per flow | taxes reach a treasury the designer sees live |
+| W1 | ✅ **Done: towns, treasury and taxes** in the gateway, with coin telemetry per flow ([D113](decisions.md), [content](content/items-and-economy.md#towns)): `towns/<id>.ron`, shop and trade taxes, ceiling that destroys the excess, the Economy screen and `admin report economy`. *Next: a town panel for players, a teleport fee, regions named inside a zone* | taxes reach a treasury the designer sees live |
 | W2 | **Signals and world quests** (`Kill`, `Reach`, `Patrol` objectives; offer, escrow, withdraw) | the wolf quest appears when wolves crowd the trail and leaves when they are gone |
 | W3 | **Guards and legitimacy** with tax evasion | an empty treasury pulls the town into the spiral and players can pull it out |
 | W4 | **Laws, factions and events** | a designer turns a law or an event on live |
@@ -116,4 +116,5 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 | Question | Blocks |
 |---|---|
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
+| ⚠ Open: whether a town may hold named regions of a zone, not only whole zones, and which town a zone shared by two would pay (W1, [towns](towns-and-politics.md)) | W1 follow-up |
 | ⚠ Open: whether home furniture moves to the objects layer, and objects a player can toggle (an open gate) ([scenery](scenery.md)) | V2 follow-up |

@@ -119,6 +119,20 @@ function drawEconomy() {
       el("div", {}, el("h4", {}, t("editor.economy.levels")), bars(e.levels.map(([l, n]) => [fmt("editor.economy.level", { n: l }), n]), "var(--accent)")),
       el("div", {}, el("h4", {}, t("editor.economy.richest")), bars(e.richest, "var(--accent-2)")))));
 
+  // Towns: the treasury now and what taxes brought in the last week.
+  const towns = e.towns || [];
+  page.append(el("section", { class: "card", id: "eco-towns" },
+    el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.towns")), el("span", { class: "card-hint" }, t("editor.economy.last_week"))),
+    el("p", { class: "hint" }, t("editor.economy.towns_hint")),
+    towns.length ? el("div", { class: "stat-table" },
+      el("div", { class: "st-row st-head" }, el("span", {}, t("editor.economy.town")), el("span", {}, t("editor.economy.treasury")),
+        el("span", {}, t("editor.economy.tax_shop")), el("span", {}, t("editor.economy.tax_trade")), el("span", {}, t("editor.economy.overflow"))),
+      towns.map((x) => el("div", { class: "st-row" },
+        el("span", { class: "mono" }, x.id), el("span", { class: "mono" }, num(x.treasury)),
+        el("span", { class: "mono" }, num(x.flows.tax_shop || 0)), el("span", { class: "mono" }, num(x.flows.tax_trade || 0)),
+        el("span", { class: "mono" }, num(x.flows.overflow || 0)))))
+      : el("p", { class: "hint" }, t("editor.economy.no_towns"))));
+
   const items = [...e.items].sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
   page.append(el("section", { class: "card" },
     el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.items")), el("span", { class: "card-hint" }, t("editor.economy.items_hint"))),

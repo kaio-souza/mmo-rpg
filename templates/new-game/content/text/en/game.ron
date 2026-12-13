@@ -82,4 +82,5 @@
     "npc.herbalist.option.wolves": (text: "Are the wolves a problem?", note: "Dialogue option: offer to deal with the wolves (starts a quest).", max_chars: 80),
     "npc.herbalist.option.wolves_done": (text: "I dealt with the wolves.", note: "Dialogue option: report the wolves defeated (completes the quest).", max_chars: 80),
     "npc.herbalist.wolves": (text: "They scare me off the herb patches. Defeat five of them, please.", note: "Dialogue: the herbalist asks to defeat five wolves.", max_chars: 200),
+    "town.home_town.name": (text: "Home Town", note: "Name of a town.", max_chars: 40),
 }

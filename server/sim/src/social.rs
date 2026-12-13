@@ -15,7 +15,7 @@ use crate::Zone;
 use crate::fight::Fighter;
 use crate::gear::Gear;
 use crate::player::{PlayerData, Slot};
-use crate::types::{InviteKind, InviteOut, PartyView, Refusal, TickOutput, TradeView};
+use crate::types::{InviteKind, InviteOut, PartyView, Refusal, TaxKind, TickOutput, TradeView};
 use crate::zone::{Body, PlayerComp};
 use base::{Arg, EntityId, ItemId, ItemKind, PlayerId};
 use serde::{Deserialize, Serialize};
@@ -593,8 +593,21 @@ impl Zone {
         let Some(t) = self.social.trades.get(i).cloned() else {
             return Err(Refusal::NoTrade);
         };
-        match self.swap(&t) {
+        let taxes = [
+            self.tax_of(TaxKind::Trade, t.a.coins),
+            self.tax_of(TaxKind::Trade, t.b.coins),
+        ];
+        match self.swap(
+            &t,
+            [
+                taxes[0].as_ref().map_or(0, |x| x.1),
+                taxes[1].as_ref().map_or(0, |x| x.1),
+            ],
+        ) {
             Ok(()) => {
+                for (town, amount) in taxes.into_iter().flatten() {
+                    out.taxes.push((town, TaxKind::Trade, amount));
+                }
                 self.social.trades.remove(i);
                 for p in [t.a.player, t.b.player] {
                     self.tell(out, p, "system.trade_done", smallvec::smallvec![]);
@@ -632,7 +645,9 @@ impl Zone {
 
     /// Checks the whole swap on copies, then applies it. `Err` changes
     /// nothing at all.
-    fn swap(&mut self, t: &Trade) -> Result<(), Refusal> {
+    /// `tax`: what a town takes of the coins each side gives (they do not
+    /// reach the other side).
+    fn swap(&mut self, t: &Trade, tax: [u64; 2]) -> Result<(), Refusal> {
         let content = self.content.clone();
         let cat = &content.catalog;
         let ha = *self.by_player.get(&t.a.player).ok_or(Refusal::NoTrade)?;
@@ -673,8 +688,8 @@ impl Zone {
         // Out, then in: coins and stacks on the copies, a free slot picked
         // for every item with identity.
         let mut moved_held: [Vec<(u16, u16)>; 2] = [Vec::new(), Vec::new()];
-        moved_held[0] = Self::transfer(&mut da, &mut db, &t.a, cat)?;
-        moved_held[1] = Self::transfer(&mut db, &mut da, &t.b, cat)?;
+        moved_held[0] = Self::transfer(&mut da, &mut db, &t.a, tax[0], cat)?;
+        moved_held[1] = Self::transfer(&mut db, &mut da, &t.b, tax[1], cat)?;
         // Past this point nothing can fail: every instance was seen above.
         let mut inbound: [Vec<(u16, crate::gear::ItemInstance)>; 2] = [Vec::new(), Vec::new()];
         for (n, handle) in [ha, hb].into_iter().enumerate() {
@@ -709,11 +724,12 @@ impl Zone {
         from: &mut PlayerData,
         to: &mut PlayerData,
         give: &Side,
+        tax: u64,
         cat: &defs::ValidatedCatalog,
     ) -> Result<Vec<(u16, u16)>, Refusal> {
         let mut held = Vec::new();
         from.coins = from.coins.checked_sub(give.coins).ok_or(Refusal::TradeChanged)?;
-        to.coins = to.coins.saturating_add(give.coins);
+        to.coins = to.coins.saturating_add(give.coins.saturating_sub(tax));
         for o in &give.offers {
             if o.instance.is_none() {
                 from.take(o.item, o.qty).map_err(|_| Refusal::TradeChanged)?;

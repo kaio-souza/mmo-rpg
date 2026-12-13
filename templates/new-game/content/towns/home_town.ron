@@ -1,0 +1,2 @@
+// The first town: 5% of each shop purchase goes to its treasury instead of being destroyed.
+(zones: ["meadow"], treasury: 1000, ceiling: 50000, taxes: (shop_permille: 50, trade_permille: 0))

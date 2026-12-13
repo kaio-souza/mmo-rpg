@@ -60,7 +60,22 @@ pub async fn economy(db: &Db) -> Result<Value, String> {
     let since = admin::now_unix().saturating_sub(persistence::TELEMETRY_KEEP_SECS);
     let rows = repo.coin_flow(since).await.map_err(|e| e.to_string())?;
     let flow = reports::coin_flow(&rows);
+    // Towns: the treasury now and the taxes of the last week.
+    let treasuries = repo.town_treasuries().await.map_err(|e| e.to_string())?;
+    let flows = repo.town_flows(since).await.map_err(|e| e.to_string())?;
+    let towns: Vec<Value> = treasuries
+        .iter()
+        .map(|(id, coins)| {
+            let by_flow: std::collections::BTreeMap<&str, u64> = flows
+                .iter()
+                .filter(|(t, _, _)| t == id)
+                .map(|(_, f, n)| (f.as_str(), *n))
+                .collect();
+            json!({ "id": id, "treasury": coins, "flows": by_flow })
+        })
+        .collect();
     Ok(json!({
+        "towns": towns,
         "characters": e.characters,
         "coins": e.coins,
         "levels": e.levels.iter().map(|(l, n)| json!([l, n])).collect::<Vec<_>>(),

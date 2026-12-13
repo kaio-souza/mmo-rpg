@@ -598,6 +598,25 @@ pub enum CoinFlow {
     Social,
 }
 
+/// What a town's tax was taken from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum TaxKind {
+    /// A share of an NPC shop purchase.
+    Shop,
+    /// A share of the coins one side gave in a player trade.
+    Trade,
+}
+
+impl TaxKind {
+    /// Name in the telemetry and in `admin report towns`.
+    pub fn name(self) -> &'static str {
+        match self {
+            TaxKind::Shop => "tax_shop",
+            TaxKind::Trade => "tax_trade",
+        }
+    }
+}
+
 impl CoinFlow {
     pub const ALL: [CoinFlow; 9] = [
         CoinFlow::MonsterLoot,
@@ -728,6 +747,9 @@ pub struct TickOutput {
     pub shop_npcs: Vec<(PlayerId, Vec<EntityId>)>,
     /// Coins created and destroyed this tick, for the telemetry (phase 7).
     pub coins: Vec<(CoinFlow, u64)>,
+    /// Coins taken by a town's tax this tick, by town id: they are not
+    /// destroyed, the gateway puts them in the town's treasury.
+    pub taxes: Vec<(String, TaxKind, u64)>,
     /// Phase 9: group of each player whose group changed (`None`: left it),
     /// sorted by player.
     pub parties: Vec<(PlayerId, Option<PartyView>)>,
@@ -894,6 +916,7 @@ impl TickOutput {
         self.journals.clear();
         self.shop_npcs.clear();
         self.coins.clear();
+        self.taxes.clear();
         self.parties.clear();
         self.trades.clear();
         self.invites.clear();

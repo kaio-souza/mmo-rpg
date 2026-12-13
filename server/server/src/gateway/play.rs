@@ -151,6 +151,9 @@ impl Gateway {
                     }
                 });
             }
+            // Taxes the zone's shops and trades took for towns: into their
+            // treasuries, past the ceiling destroyed (D113).
+            FromZone::Taxes(rows) => self.collect_taxes(rows),
             FromZone::Load(level) => {
                 if let Some(z) = self.zones.get_mut(&zone) {
                     z.load = level;

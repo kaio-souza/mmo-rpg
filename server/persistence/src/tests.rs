@@ -514,6 +514,53 @@ async fn coin_flow_is_kept_by_source_and_pruned() {
     assert_eq!(r.save_coin_flow(Vec::new()).await, Ok(()));
 }
 
+#[tokio::test]
+async fn a_town_keeps_its_taxes_up_to_the_ceiling_and_destroys_the_rest() {
+    let r = repo();
+    // First call makes the row with the starting coins.
+    let over = r
+        .town_collect(
+            10,
+            "hollow".into(),
+            100,
+            500,
+            vec![("tax_shop".into(), 150), ("tax_trade".into(), 50)],
+        )
+        .await
+        .unwrap();
+    assert_eq!(over, 0);
+    assert_eq!(r.town_treasuries().await.unwrap(), [("hollow".to_owned(), 300)]);
+    // Past the ceiling: the excess is destroyed and recorded as a sink.
+    let over = r
+        .town_collect(11, "hollow".into(), 100, 500, vec![("tax_shop".into(), 450)])
+        .await
+        .unwrap();
+    assert_eq!(over, 250);
+    assert_eq!(r.town_treasuries().await.unwrap(), [("hollow".to_owned(), 500)]);
+    let flows = r.town_flows(0).await.unwrap();
+    let get = |f: &str| flows.iter().find(|x| x.1 == f).map(|x| x.2);
+    assert_eq!(
+        (get("tax_shop"), get("tax_trade"), get("overflow")),
+        (Some(600), Some(50), Some(250))
+    );
+    let sinks = r.coin_flow(0).await.unwrap();
+    assert!(
+        sinks
+            .iter()
+            .any(|c| c.flow == "town_overflow" && !c.created && c.amount == 250)
+    );
+    // A start above the ceiling is held at the ceiling.
+    r.town_collect(12, "tiny".into(), 900, 400, Vec::new())
+        .await
+        .unwrap();
+    assert!(
+        r.town_treasuries()
+            .await
+            .unwrap()
+            .contains(&("tiny".to_owned(), 400))
+    );
+}
+
 fn with_item(id: u64) -> SavedSheet {
     SavedSheet {
         items: vec![SavedItem {
