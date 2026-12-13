@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "shared/base",
     "shared/i18n",
+    "shared/kit",
     "shared/defs",
     "shared/protocol",
     "shared/world",
@@ -37,6 +38,7 @@ rust-version = "1.94"
 # Project crates. Allowed edges live in arch.ron (checked by `validate arch`).
 base = { path = "shared/base" }
 i18n = { path = "shared/i18n" }
+kit = { path = "shared/kit" }
 defs = { path = "shared/defs" }
 protocol = { path = "shared/protocol" }
 world = { path = "shared/world" }

@@ -11,6 +11,7 @@ workspace = true
 [dependencies]
 defs = { workspace = true, features = ["editor"] }
 i18n.workspace = true
+kit.workspace = true
 base.workspace = true
 admin.workspace = true
 replay.workspace = true

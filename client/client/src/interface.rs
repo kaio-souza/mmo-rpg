@@ -60,8 +60,8 @@ impl Assets {
             return t.clone();
         }
         let path = self.dir.join(client_ui::GAME_THEME_FILE);
-        match client_files::read_to_string(&path)
-            .map_err(|e| e.to_string())
+        match client_ui::defaults::read_to_string(&self.dir, client_ui::GAME_THEME_FILE)
+            .ok_or_else(|| "no theme.ron in the game or the kit".to_owned())
             .and_then(|t| read_game_theme(&t).map_err(|e| e.to_string()))
         {
             Ok(id) => id,
@@ -80,12 +80,10 @@ impl Assets {
     fn load(&mut self) -> Option<(client_ui::UiTheme, Fonts)> {
         let path = self.theme_path();
         self.stamp = client_files::modified(&path);
-        let text = match client_files::read_to_string(&path) {
-            Ok(t) => t,
-            Err(e) => {
-                warn!(path = %path.display(), "theme not read: {e}");
-                return None;
-            }
+        let rel = format!("themes/{}.ron", self.theme);
+        let Some(text) = client_ui::defaults::read_to_string(&self.dir, &rel) else {
+            warn!(path = %path.display(), "theme not read: not in the game or the kit");
+            return None;
         };
         let theme = match load_theme(&text) {
             Ok(t) => t,
@@ -96,7 +94,7 @@ impl Assets {
         };
         let dir = self.dir.clone();
         let (fonts, problems) = Fonts::load(&theme, self.locale.code(), &mut |p: &str| {
-            client_files::read(dir.join(p)).ok()
+            client_ui::defaults::read(&dir, p)
         });
         for p in problems {
             warn!("{p}");
@@ -111,10 +109,9 @@ impl Assets {
         let (theme, fonts) = match self.load() {
             Some(loaded) => loaded,
             None => {
-                let theme = load_theme(include_str!(
-                    "../../../templates/new-game/assets/themes/isekai.ron"
-                ))
-                .map_err(|e| format!("built-in theme: {e}"))?;
+                let text = kit::text(&format!("themes/{}.ron", client_ui::FALLBACK_THEME))
+                    .ok_or("the kit has no default theme")?;
+                let theme = load_theme(text).map_err(|e| format!("built-in theme: {e}"))?;
                 let (fonts, _) = Fonts::load(&theme, "en", &mut |_| None);
                 (theme, fonts)
             }

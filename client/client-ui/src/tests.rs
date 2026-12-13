@@ -14,12 +14,17 @@ fn init_game() {
     let _ = set_game(&game.join("content"), &game.join("assets"));
 }
 
+/// A file of the example's `assets/`, else the kit's default.
 fn read(path: &str) -> Option<Vec<u8>> {
-    std::fs::read(format!("{ASSETS}/{path}")).ok()
+    defaults::read(std::path::Path::new(ASSETS), path)
+}
+
+fn read_text(path: &str) -> String {
+    String::from_utf8(read(path).unwrap()).unwrap()
 }
 
 fn theme(id: &str) -> UiTheme {
-    load_theme(&std::fs::read_to_string(format!("{ASSETS}/themes/{id}.ron")).unwrap()).unwrap()
+    load_theme(&read_text(&format!("themes/{id}.ron"))).unwrap()
 }
 
 pub(crate) fn ui(locale: Locale) -> Ui {
@@ -44,7 +49,7 @@ fn themes_in_assets_load() {
 
 #[test]
 fn the_game_theme_names_a_theme_that_loads() {
-    let text = std::fs::read_to_string(format!("{ASSETS}/{GAME_THEME_FILE}")).unwrap();
+    let text = read_text(GAME_THEME_FILE);
     let id = read_game_theme(&text).unwrap();
     assert_eq!(theme(&id).id, id);
     assert!(read_game_theme("GameTheme(theme: \"../x\")").is_err());
@@ -53,7 +58,7 @@ fn the_game_theme_names_a_theme_that_loads() {
 
 #[test]
 fn theme_rules_refuse_typos_and_bad_numbers() {
-    let text = std::fs::read_to_string(format!("{ASSETS}/themes/isekai.ron")).unwrap();
+    let text = read_text("themes/isekai.ron");
     let file: ThemeFile = ron::from_str(&text).unwrap();
     assert_eq!(check_theme(&file), Ok(()));
     // Every color the file names is one the theme knows.

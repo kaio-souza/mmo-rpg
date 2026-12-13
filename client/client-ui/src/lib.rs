@@ -5,6 +5,7 @@
 //!
 //!
 
+pub mod defaults;
 mod fonts;
 mod hud;
 mod keys;

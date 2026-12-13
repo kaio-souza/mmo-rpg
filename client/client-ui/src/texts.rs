@@ -119,7 +119,10 @@ fn read_files(content: &Path, assets: &Path) -> Vec<TextFile> {
                 .flatten()
                 .filter(|e| e.is_dir)
                 .filter_map(|e| e.path.file_name().map(|n| n.to_string_lossy().into_owned()))
+                .chain(kit::dirs_in("text").into_iter().map(str::to_owned))
                 .collect();
+            codes.sort();
+            codes.dedup();
             codes.sort_by_key(|c| (c != "en", c.clone()));
             codes
                 .into_iter()
@@ -128,12 +131,25 @@ fn read_files(content: &Path, assets: &Path) -> Vec<TextFile> {
         });
     list.into_iter()
         .map(|e| TextFile {
-            ui: read_or_empty(&ui_dir.join(&e.code).join("ui.ron")),
+            ui: ui_texts(&ui_dir.join(&e.code).join("ui.ron"), &e.code),
             error: read_or_empty(&error_dir.join(&e.code).join("error.ron")),
             required: e.required || e.code == "en",
             code: e.code,
         })
         .collect()
+}
+
+/// The kit's interface texts of a language with the game's own on top (its
+/// title, and anything else it words differently).
+fn ui_texts(game_file: &Path, code: &str) -> String {
+    let own = client_files::read_to_string(game_file).ok();
+    let base = kit::text(&format!("text/{code}/ui.ron"));
+    match (base, own) {
+        (Some(base), Some(own)) => i18n::overlay(base, &own).unwrap_or(own),
+        (Some(base), None) => base.to_owned(),
+        (None, Some(own)) => own,
+        (None, None) => "{}".to_owned(),
+    }
 }
 
 fn read_or_empty(path: &Path) -> String {

@@ -20,6 +20,7 @@ One `server` binary runs as `all` (gateway and every zone in one process), `gate
 |---|---|---|
 | `base` | shared | ids, positions, directions, ticks, rarity |
 | `i18n` | shared | languages, text packs, ICU-style formatting, plural and number rules |
+| `kit` | shared | the kit's default theme, fonts, interface icons and texts, built into the programs ([assets](assets.md#kit-defaults)) |
 | `defs` | shared | content types, loading RON files, validation |
 | `protocol` | shared | client↔server messages and their encoding |
 | `world` | shared | tile map, what blocks what, spatial grid, line of sight, paths |
@@ -43,7 +44,7 @@ One `server` binary runs as `all` (gateway and every zone in one process), `gate
 ```mermaid
 graph TD
     i18n --> base
-    defs --> base & i18n
+    defs --> base & i18n & kit
     protocol --> base
     world --> base
     combat --> defs
@@ -56,15 +57,15 @@ graph TD
     crender[client-render] --> base
     caudio[client-audio] --> base
     cfiles[client-files]
-    cui[client-ui] --> base & i18n & cfiles
+    cui[client-ui] --> base & i18n & kit & cfiles
     cnet[client-net] --> protocol
-    client --> cstate & crender & caudio & cui & cnet & cfiles & i18n
+    client --> cstate & crender & caudio & cui & cnet & cfiles & i18n & kit
     validate --> defs & i18n
     pack --> i18n
     bots --> cnet
     replay --> sim
     admin --> persistence & defs
-    editor --> defs & i18n & admin & replay & cui
+    editor --> defs & i18n & kit & admin & replay & cui
 ```
 
 Indirect dependencies are allowed. The checked source of truth is `arch.ron`: `validate arch` fails CI on any edge not listed there. A new crate goes into `arch.ron` and this page before it exists.

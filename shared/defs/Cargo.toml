@@ -15,6 +15,7 @@ editor = ["dep:schemars", "dep:serde_json", "base/schema"]
 [dependencies]
 base = { workspace = true, features = ["serde"] }
 i18n.workspace = true
+kit.workspace = true
 serde.workspace = true
 ron.workspace = true
 schemars = { workspace = true, optional = true }

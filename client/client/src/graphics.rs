@@ -381,7 +381,7 @@ impl Graphics {
         let manifest: Manifest = read_ron(&self.dir.join("sprites/sprites.ron")).unwrap_or_default();
         self.tiles = read_ron(&self.dir.join("tiles.ron")).unwrap_or_default();
         self.lights = manifest.lights.clone();
-        self.day = read_ron(&self.dir.join("light.ron"));
+        self.day = read_ron_default(&self.dir, "light.ron");
         let mut images: Vec<Image> = Vec::new();
         for (path, folder) in pngs(&self.dir.join("sprites")) {
             let name = stem(&path);
@@ -415,6 +415,27 @@ impl Graphics {
                     px,
                 }),
                 Err(e) => warn!(path = %path.display(), "icon not read: {e}"),
+            }
+        }
+        // The kit's interface icons, for every name the game does not have.
+        for file in kit::files_in("icons") {
+            let name = file.strip_suffix(".png").unwrap_or(file);
+            if images.iter().any(|i| i.icon && i.name == name) {
+                continue;
+            }
+            let Some(bytes) = kit::file(&format!("icons/{file}")) else {
+                continue;
+            };
+            match decode_bytes(bytes.to_vec()) {
+                Ok((w, h, px)) => images.push(Image {
+                    name: name.to_owned(),
+                    icon: true,
+                    layout: Layout::default(),
+                    w,
+                    h,
+                    px,
+                }),
+                Err(e) => warn!("kit icon {file} not read: {e}"),
             }
         }
         // The login background goes last, scaled down to what a screen needs.
@@ -659,8 +680,18 @@ fn entry(img: &Image, placed: Placed) -> Entry {
 /// the manifest has always been written.
 fn read_ron<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
     let text = client_files::read_to_string(path).ok()?;
+    parse_ron(&text, path)
+}
+
+/// `rel` in the game's assets, or the kit's file when the game has none.
+fn read_ron_default<T: for<'de> Deserialize<'de>>(assets: &Path, rel: &str) -> Option<T> {
+    let text = client_ui::defaults::read_to_string(assets, rel)?;
+    parse_ron(&text, &assets.join(rel))
+}
+
+fn parse_ron<T: for<'de> Deserialize<'de>>(text: &str, path: &Path) -> Option<T> {
     let opts = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
-    match opts.from_str(&text) {
+    match opts.from_str(text) {
         Ok(v) => Some(v),
         Err(e) => {
             warn!(path = %path.display(), "{e}");
@@ -730,7 +761,10 @@ fn game_icon(assets: &Path) -> Option<(u32, u32, Vec<u8>)> {
 
 /// PNG to RGBA8.
 fn decode(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
-    let bytes = client_files::read(path).map_err(|e| e.to_string())?;
+    decode_bytes(client_files::read(path).map_err(|e| e.to_string())?)
+}
+
+fn decode_bytes(bytes: Vec<u8>) -> Result<(u32, u32, Vec<u8>), String> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
     let mut reader = decoder.read_info().map_err(|e| e.to_string())?;

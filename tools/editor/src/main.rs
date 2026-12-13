@@ -1188,7 +1188,13 @@ async fn art(State(app): State<Shared>, UrlPath((kind, name)): UrlPath<(String, 
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
     let found = safe.then(|| find_png(&app.assets.join(folder), &name)).flatten();
-    match found.and_then(|p| std::fs::read(p).ok()) {
+    // The game's file, else the kit's default icon of that name.
+    let bytes = found.and_then(|p| std::fs::read(p).ok()).or_else(|| {
+        (kind == "icon")
+            .then(|| kit::file(&format!("icons/{name}.png")).map(<[u8]>::to_vec))
+            .flatten()
+    });
+    match bytes {
         Some(bytes) => ([(header::CONTENT_TYPE, "image/png")], bytes).into_response(),
         None => fail(StatusCode::NOT_FOUND, name),
     }

@@ -265,12 +265,15 @@ pub fn read_sounds(
     Ok((config, files))
 }
 
-/// `assets/effects.ron`; the default (no effects) when there is none.
+/// `assets/effects.ron`; without one, the kit's default effects.
 #[allow(clippy::disallowed_methods)]
 pub fn read_effects(assets: &Path) -> Result<crate::EffectConfig, String> {
     match std::fs::read_to_string(assets.join("effects.ron")) {
         Ok(text) => crate::EffectConfig::parse(&text),
-        Err(_) => Ok(crate::EffectConfig::default()),
+        Err(_) => match kit::text("effects.ron") {
+            Some(text) => crate::EffectConfig::parse(text),
+            None => Ok(crate::EffectConfig::default()),
+        },
     }
 }
 

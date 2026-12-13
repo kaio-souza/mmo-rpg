@@ -71,7 +71,7 @@ mmo check
 
 ## 5. Name your game
 
-The title on the login screen is `ui.game.title` in `assets/text/<language>/ui.ron`. The client reads the interface texts from the game folder when it starts, so editing the file needs no build: start the client again.
+The title on the login screen is `ui.game.title` in `assets/text/<language>/ui.ron`. The client reads the interface texts from the game folder when it starts, so editing the file needs no build: start the client again. The file holds only what the game words its own way; every other interface text is the kit's default ([assets](assets.md#kit-defaults)).
 
 ## 6. Accounts and TLS
 

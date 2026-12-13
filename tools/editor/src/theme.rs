@@ -14,8 +14,7 @@ use std::path::{Path, PathBuf};
 /// The theme the game uses (`assets/theme.ron`); the player does not
 /// choose it.
 pub fn game_theme(assets: &Path) -> String {
-    std::fs::read_to_string(assets.join(GAME_THEME_FILE))
-        .ok()
+    client_ui::defaults::read_to_string(assets, GAME_THEME_FILE)
         .and_then(|t| client_ui::read_game_theme(&t).ok())
         .unwrap_or_else(|| FALLBACK_THEME.into())
 }
@@ -24,10 +23,10 @@ pub fn game_theme(assets: &Path) -> String {
 pub fn use_in_game(assets: &Path, id: &str) -> Result<(), String> {
     check_id(id)?;
     let p = path(assets, id);
-    let text = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+    let text = theme_text(assets, id).ok_or_else(|| format!("{}: not found", p.display()))?;
     client_ui::load_theme(&text).map_err(|e| format!("{id}: {}", e.0))?;
     let file = assets.join(GAME_THEME_FILE);
-    let old = std::fs::read_to_string(&file).unwrap_or_default();
+    let old = client_ui::defaults::read_to_string(assets, GAME_THEME_FILE).unwrap_or_default();
     let body = ron::to_string(&GameTheme { theme: id.to_owned() }).map_err(|e| e.to_string())?;
     let new = format!("{}GameTheme{body}\n", head(&old));
     client_ui::read_game_theme(&new).map_err(|e| e.0)?;
@@ -58,7 +57,12 @@ fn check_id(id: &str) -> Result<(), String> {
     }
 }
 
-/// The themes in `assets/themes/`, sorted.
+/// A theme's file: the game's own, else the kit's.
+fn theme_text(assets: &Path, id: &str) -> Option<String> {
+    client_ui::defaults::read_to_string(assets, &format!("themes/{id}.ron"))
+}
+
+/// The themes of the game and of the kit, sorted.
 fn ids(assets: &Path) -> Vec<String> {
     let mut out: Vec<String> = std::fs::read_dir(dir(assets))
         .map(|rd| {
@@ -73,11 +77,18 @@ fn ids(assets: &Path) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default();
+    out.extend(
+        kit::files_in("themes")
+            .into_iter()
+            .filter_map(|f| f.strip_suffix(".ron"))
+            .map(str::to_owned),
+    );
     out.sort();
+    out.dedup();
     out
 }
 
-/// The font files in `assets/fonts/`, as a theme names them.
+/// The font files of the game and of the kit, as a theme names them.
 fn fonts(assets: &Path) -> Vec<String> {
     let mut out: Vec<String> = std::fs::read_dir(assets.join("fonts"))
         .map(|rd| {
@@ -92,7 +103,18 @@ fn fonts(assets: &Path) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default();
+    out.extend(
+        kit::files_in("fonts")
+            .into_iter()
+            .filter(|n| {
+                [".ttf", ".otf", ".ttc"]
+                    .iter()
+                    .any(|e| n.to_ascii_lowercase().ends_with(e))
+            })
+            .map(|n| format!("fonts/{n}")),
+    );
     out.sort();
+    out.dedup();
     out
 }
 
@@ -140,7 +162,7 @@ pub fn overview(assets: &Path) -> Value {
 pub fn read(assets: &Path, id: &str) -> Result<Value, String> {
     check_id(id)?;
     let p = path(assets, id);
-    let text = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+    let text = theme_text(assets, id).ok_or_else(|| format!("{}: not found", p.display()))?;
     let file: ThemeFile = ron::from_str(&text).map_err(|e| format!("{}: {e}", p.display()))?;
     // A broken file still opens, so the screen can fix it.
     let problem = client_ui::load_theme(&text).err().map(|e| e.0);
@@ -218,14 +240,15 @@ fn write(head: &str, t: &ThemeFile) -> String {
     s
 }
 
-/// Font files the theme names that are not in `assets/` (the client draws
-/// with its fallback; the CJK font is downloaded apart, `fetch-cjk.sh`).
+/// Font files the theme names that are in neither `assets/` nor the kit (the
+/// client draws with its fallback; the CJK font is downloaded apart,
+/// `shared/kit/fetch-cjk.sh`).
 fn missing_fonts(assets: &Path, t: &ThemeFile) -> Vec<String> {
     let sets = std::iter::once(&t.fonts).chain(t.fonts_by_locale.values());
     let mut out: Vec<String> = sets
         .flat_map(|f: &FontSet| [&f.title, &f.text, &f.numbers])
         .map(|p| p.split('#').next().unwrap_or(p).to_owned())
-        .filter(|p| !assets.join(p).is_file())
+        .filter(|p| !assets.join(p).is_file() && kit::file(p).is_none())
         .collect();
     out.sort();
     out.dedup();
@@ -242,7 +265,7 @@ pub fn save(assets: &Path, id: &str, theme: Value) -> Result<Value, String> {
     // An empty optional color means "use the fallback".
     t.colors.retain(|_, v| !v.trim().is_empty());
     let p = path(assets, id);
-    let old = std::fs::read_to_string(&p).unwrap_or_default();
+    let old = theme_text(assets, id).unwrap_or_default();
     let text = write(&head(&old), &t);
     client_ui::load_theme(&text).map_err(|e| e.0)?;
     std::fs::create_dir_all(dir(assets)).map_err(|e| e.to_string())?;
@@ -255,11 +278,11 @@ pub fn create(assets: &Path, from: &str, id: &str) -> Result<(), String> {
     check_id(from)?;
     check_id(id)?;
     let p = path(assets, id);
-    if p.exists() {
+    if p.exists() || kit::file(&format!("themes/{id}.ron")).is_some() {
         return Err(format!("the theme `{id}` already exists"));
     }
     let src = path(assets, from);
-    let text = std::fs::read_to_string(&src).map_err(|e| format!("{}: {e}", src.display()))?;
+    let text = theme_text(assets, from).ok_or_else(|| format!("{}: not found", src.display()))?;
     let mut t: ThemeFile = ron::from_str(&text).map_err(|e| format!("{}: {e}", src.display()))?;
     t.id = id.to_owned();
     let head = format!("// Theme made in the editor from `{from}`. Run the client with `--theme {id}`.\n");
@@ -282,7 +305,7 @@ mod tests {
         let a = assets();
         assert!(ids(&a).contains(&game_theme(&a)));
         for id in ids(&a) {
-            let text = std::fs::read_to_string(path(&a, &id)).unwrap();
+            let text = theme_text(&a, &id).unwrap();
             let before = client_ui::load_theme(&text).unwrap();
             let file: ThemeFile = ron::from_str(&text).unwrap();
             let again = write(&head(&text), &file);
@@ -309,7 +332,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("editor-theme-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("themes")).unwrap();
-        std::fs::copy(path(&assets(), "isekai"), path(&dir, "isekai")).unwrap();
+        std::fs::write(path(&dir, "isekai"), theme_text(&assets(), "isekai").unwrap()).unwrap();
         create(&dir, "isekai", "night").unwrap();
         assert!(create(&dir, "isekai", "night").is_err());
         assert!(create(&dir, "isekai", "Bad Name").is_err());

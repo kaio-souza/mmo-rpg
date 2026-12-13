@@ -17,12 +17,19 @@ pub struct AssetNames {
 }
 
 impl AssetNames {
-    /// Reads `<dir>/sprites/**.png` and `<dir>/icons/**.png`; a missing
-    /// folder is empty.
+    /// Reads `<dir>/sprites/**.png` and `<dir>/icons/**.png`, plus the kit's
+    /// default icons; a missing folder is empty.
     pub fn read(dir: &Path) -> AssetNames {
+        let mut icons = crate::load::png_names(&dir.join("icons"));
+        icons.extend(
+            kit::files_in("icons")
+                .into_iter()
+                .filter_map(|f| f.strip_suffix(".png"))
+                .map(str::to_owned),
+        );
         AssetNames {
             sprites: crate::load::png_names(&dir.join("sprites")),
-            icons: crate::load::png_names(&dir.join("icons")),
+            icons,
             sizes: crate::load::png_sizes(&dir.join("sprites")),
         }
     }

@@ -293,16 +293,18 @@ mod tests {
 
     #[test]
     fn the_shipped_files_are_good() {
-        for game in [
-            "../../templates/new-game",
-            "../../examples/everyday-system",
-            "../../examples/everyday-system",
-        ] {
+        // The kit's default and every game's own file, when it has one.
+        let mut files = vec![("kit".to_owned(), kit::text("effects.ron").unwrap().to_owned())];
+        for game in ["../../templates/new-game", "../../examples/everyday-system"] {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join(game)
                 .join("assets/effects.ron");
             #[allow(clippy::disallowed_methods)]
-            let text = std::fs::read_to_string(&path).unwrap();
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                files.push((game.to_owned(), text));
+            }
+        }
+        for (game, text) in files {
             let c = EffectConfig::parse(&text).unwrap();
             assert!(c.check().is_empty(), "{game}: {:?}", c.check());
             assert_eq!(c.to_ron(), text, "{game}: not in the fixed layout");

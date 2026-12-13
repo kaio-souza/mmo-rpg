@@ -92,6 +92,39 @@ pub(crate) fn parse_file(text: &str) -> Result<Vec<SourceEntry>, String> {
         .collect())
 }
 
+/// A text file made of `base` with the entries of `over` on top: a key in
+/// both takes `over`'s entry, a key only in `over` is added. The kit's default
+/// interface texts are the base and a game's own file the top, so a game
+/// lists only the texts it changes. Notes (for translators) are dropped:
+/// the result is for the program, not for editing.
+pub fn overlay(base: &str, over: &str) -> Result<String, String> {
+    let mut entries = parse_file(base).map_err(|e| format!("default texts: {e}"))?;
+    for e in parse_file(over)? {
+        match entries.iter_mut().find(|b| b.key == e.key) {
+            Some(slot) => *slot = e,
+            None => entries.push(e),
+        }
+    }
+    let mut out = String::from("{\n");
+    for e in entries {
+        let text = ron::ser::to_string(&e.text).map_err(|err| err.to_string())?;
+        let key = ron::ser::to_string(&e.key).map_err(|err| err.to_string())?;
+        out.push_str(&format!("    {key}: (text: {text}"));
+        if let Some(n) = e.max_chars {
+            out.push_str(&format!(", max_chars: {n}"));
+        }
+        if e.secret {
+            out.push_str(", secret: true");
+        }
+        if e.review {
+            out.push_str(", review: true");
+        }
+        out.push_str("),\n");
+    }
+    out.push('}');
+    Ok(out)
+}
+
 /// `domain.id.field`: lowercase ASCII, digits and `_`, at least two segments.
 pub(crate) fn valid_key(key: &str) -> bool {
     let mut segments = 0;
@@ -128,6 +161,20 @@ mod tests {
         assert_eq!(e[1].text, "plain");
         assert!(e[2].secret);
         assert_eq!(e[3].key, "a.b");
+    }
+
+    #[test]
+    fn overlay_replaces_and_adds() {
+        let base = r#"{ "a.b": (text: "one", max_chars: 9), "a.c": "keep" }"#;
+        let over = r#"{ "a.b": "two \"q\"", "a.d": "new" }"#;
+        let merged = overlay(base, over).unwrap();
+        let e = parse_file(&merged).unwrap();
+        let get = |k: &str| e.iter().find(|x| x.key == k).map(|x| x.text.clone());
+        assert_eq!(get("a.b").as_deref(), Some("two \"q\""));
+        assert_eq!(get("a.c").as_deref(), Some("keep"));
+        assert_eq!(get("a.d").as_deref(), Some("new"));
+        assert_eq!(e.len(), 3);
+        assert!(overlay("{}", "nope").is_err());
     }
 
     #[test]

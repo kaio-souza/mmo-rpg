@@ -24,7 +24,8 @@ fn ui_file(assets: &Path, locale: &str) -> PathBuf {
     assets.join("text").join(locale).join("ui.ron")
 }
 
-/// The client's languages: the folders of `assets/text/`, English first.
+/// The client's languages: the folders of `assets/text/` and the kit's,
+/// English first.
 fn locales(assets: &Path) -> Vec<String> {
     let mut out: Vec<String> = std::fs::read_dir(assets.join("text"))
         .map(|rd| {
@@ -34,8 +35,24 @@ fn locales(assets: &Path) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default();
+    out.extend(kit::dirs_in("text").into_iter().map(str::to_owned));
     out.sort_by_key(|l| (l != "en", l.clone()));
+    out.dedup();
     out
+}
+
+/// The text file that holds the name for `locale`: the game's own when it
+/// has the name, else the kit's default.
+fn name_source(assets: &Path, locale: &str) -> Option<String> {
+    let own = std::fs::read_to_string(ui_file(assets, locale)).ok();
+    let has_name = own
+        .as_deref()
+        .and_then(|t| TextFile::parse(t).ok())
+        .is_some_and(|f| f.entries.iter().any(|(k, _)| k == NAME_KEY));
+    if has_name {
+        return own;
+    }
+    kit::text(&format!("text/{locale}/ui.ron")).map(str::to_owned)
 }
 
 /// The name in every language, its length limit and the background.
@@ -44,7 +61,7 @@ pub fn read(assets: &Path) -> Value {
     let mut max_chars = None;
     let order = locales(assets);
     for l in &order {
-        let Ok(text) = std::fs::read_to_string(ui_file(assets, l)) else {
+        let Some(text) = name_source(assets, l) else {
             continue;
         };
         let Ok(file) = TextFile::parse(&text) else {
@@ -98,9 +115,14 @@ pub fn save_names(assets: &Path, names: &BTreeMap<String, String>) -> Result<(),
             return Err(format!("{l}: \"{name}\" has more than {m} characters"));
         }
         let path = ui_file(assets, l);
-        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        // A language the game has no file for yet gets one with just the name.
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|_| "{\n}\n".to_owned());
         let file = TextFile::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let line = match file.entries.iter().find(|(k, _)| k == NAME_KEY).map(|(_, e)| e) {
+        let default = name_source(assets, l)
+            .and_then(|t| TextFile::parse(&t).ok())
+            .and_then(|f| f.entries.into_iter().find(|(k, _)| k == NAME_KEY).map(|(_, e)| e));
+        let own = file.entries.iter().find(|(k, _)| k == NAME_KEY).map(|(_, e)| e);
+        let line = match own.or(default.as_ref()) {
             Some(Entry::Full(f)) => {
                 let mut v = format!("(text: {}", quote(name));
                 if let Some(n) = &f.note {
@@ -119,6 +141,9 @@ pub fn save_names(assets: &Path, names: &BTreeMap<String, String>) -> Result<(),
     for (path, text) in planned {
         // The result must still be a text file the game reads.
         TextFile::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
         std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(())

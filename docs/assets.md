@@ -8,7 +8,7 @@ Everything the client shows or plays is in the game's `assets/` folder and is ca
 assets/
 ├── tiles.ron                  floor number → sprite (and light)
 ├── light.ron                  colour of the day by hour, and the light each player carries
-├── theme.ron                  which theme players see
+├── theme.ron                  which theme players see (the kit's default when absent)
 ├── sprites/
 │   ├── sprites.ron            anchors and animation strips, per folder or per sprite
 │   ├── tiles/<name>.png       floors, 64×32
@@ -19,14 +19,14 @@ assets/
 ├── icons/<name>.png           items, techniques, classes, titles, monsters, emotes, interface (32×32)
 ├── themes/<id>.ron            colours, fonts and widget style of the interface
 ├── fonts/                     font files and their licences
-├── text/<code>/ui.ron         interface texts (read when the client starts)
+├── text/<code>/ui.ron         interface texts: only the ones this game words its own way
 ├── sounds/, music/            .ogg files; sounds/sounds.ron binds them to events
 ├── ui/login_background.png    optional login screen background (16:9, 640×360 or more)
 ├── ui/game_icon.png          optional game icon: window and browser tab (square, 32 to 512)
 └── CREDITS.md                 author and licence of every file that needs one
 ```
 
-A name is the file name without `.png`, in `[a-z0-9_]`, unique in its folder. Content refers to these names: `icon` (items, techniques, classes, titles, monsters, special attributes, emotes), `sprite` (monsters, NPCs, nodes), `visual` (equipment layer).
+Several of these files are optional because the kit has its own ([kit defaults](#kit-defaults)). A name is the file name without `.png`, in `[a-z0-9_]`, unique in its folder. Content refers to these names: `icon` (items, techniques, classes, titles, monsters, special attributes, emotes), `sprite` (monsters, NPCs, nodes), `visual` (equipment layer).
 
 ## Floors: `tiles.ron`
 
@@ -72,6 +72,16 @@ The zone map stores the number ([world](content/world.md#mapron)); this file is 
 - Equipment layers follow the body's frame and direction when they are strips too.
 - Character layers (body, clothes, hair; [appearance](content/characters.md#appearance)) are strips of the same size and anchor as `player`. A layer tinted by a colour (body, hair) is painted in light greys: the game multiplies it by the skin or hair colour, so white becomes that colour and the shading stays.
 - A strip that does not divide into its frames and rows is drawn whole, with a warning in the client log and the editor.
+
+## Kit defaults
+
+The kit carries what every game starts with, built into the client, the editor and `validate` (`shared/kit/defaults/`, laid out like `assets/`): the themes `isekai` and `ember`, `theme.ron`, `light.ron`, `effects.ron`, the Latin fonts with their licences, the interface icons (`ui_*`, `emote_*`, `generic_*`) and the interface texts in every language of the kit. **A game's own file always wins**; the default only fills what the game lacks, so a game folder holds just what is its own and a new kit version improves every game that did not override the file ([D111](decisions.md)).
+
+- A theme or `light.ron` or `effects.ron` in the game replaces the kit's whole file. The editor's Theme screen lists both and saves an edited kit theme into the game's `themes/`.
+- An icon in the game with the same name replaces the kit's icon.
+- `text/<code>/ui.ron` in a game is laid **over** the kit's, key by key: a game lists only what it changes (its `ui.game.title` at least). A new language is a folder with its own `ui.ron`.
+- The CJK font (`zh`, `ja`, `ko`) is too big to embed: `shared/kit/fetch-cjk.sh <game>/assets/fonts` downloads it into the game.
+- Interface sounds are planned here too (CC0, with credits; [D49](decisions.md)); the kit has none yet.
 
 ## Light
 

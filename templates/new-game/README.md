@@ -22,7 +22,8 @@ With the kit's binaries on your `PATH` (`cargo build --release` in the kit). See
 | `content/combat/`, `content/progression/`, `content/economy/` | balance numbers (hit chances, level curve, death, prices, durability, crafting), editable in the editor's **Advanced** screen |
 | `content/text/<language>/` | `kit.ron` (System, moderation, appearance), `error.ron` (errors), `game.ron` (this game's content) |
 | `assets/sprites/` | floors (`tiles/`), player and wolf (`creatures/`, strips of 4 frames × 4 directions) |
-| `assets/icons/`, `assets/fonts/`, `assets/themes/`, `assets/text/` | icons, fonts, theme and interface texts |
+| `assets/icons/` | the game's icons; the interface icons, fonts, themes and interface texts come from the kit's defaults ([assets](../../docs/assets.md#kit-defaults)) |
+| `assets/text/<language>/ui.ron` | what this game words its own way (its name) |
 
 Replace any image with yours under the same name. The game's name is `ui.game.title` in `assets/text/<language>/ui.ron`; the client reads it when it starts, so there is nothing to build.
 

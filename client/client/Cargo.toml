@@ -11,6 +11,7 @@ workspace = true
 [dependencies]
 base.workspace = true
 i18n.workspace = true
+kit.workspace = true
 protocol.workspace = true
 client-state.workspace = true
 client-render.workspace = true

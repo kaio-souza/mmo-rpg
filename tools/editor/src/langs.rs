@@ -28,12 +28,18 @@ pub struct Rules {
     pub group: char,
 }
 
+/// The keys a language has: the kit's defaults and the game's own.
 fn ui_keys(assets: &Path, code: &str) -> Vec<String> {
-    std::fs::read_to_string(assets.join("text").join(code).join("ui.ron"))
-        .ok()
-        .and_then(|t| TextFile::parse(&t).ok())
-        .map(|f| f.entries.into_iter().map(|(k, _)| k).collect())
-        .unwrap_or_default()
+    let own = std::fs::read_to_string(assets.join("text").join(code).join("ui.ron")).ok();
+    let mut keys: Vec<String> = [kit::text(&format!("text/{code}/ui.ron")), own.as_deref()]
+        .into_iter()
+        .flatten()
+        .filter_map(|t| TextFile::parse(t).ok())
+        .flat_map(|f| f.entries.into_iter().map(|(k, _)| k))
+        .collect();
+    keys.sort();
+    keys.dedup();
+    keys
 }
 
 pub fn overview(files: &[(String, String)], assets: &Path) -> Vec<LangInfo> {

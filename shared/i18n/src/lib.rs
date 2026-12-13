@@ -13,6 +13,7 @@ mod locale;
 mod message;
 mod plural;
 mod source;
+pub use source::overlay;
 
 pub use base::{Locale, ParseLocaleError};
 pub use bundle::Bundle;

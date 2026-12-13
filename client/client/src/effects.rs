@@ -176,6 +176,8 @@ impl Bolt {
 }
 
 pub struct Effects {
+    /// The game's `assets/`.
+    dir: PathBuf,
     path: PathBuf,
     bursts: BTreeMap<String, Burst>,
     events: BTreeMap<String, String>,
@@ -194,6 +196,7 @@ impl Effects {
     /// No effects at all (before the game folder is known, and in tests).
     pub fn none() -> Effects {
         Effects {
+            dir: PathBuf::new(),
             path: PathBuf::new(),
             bursts: BTreeMap::new(),
             events: BTreeMap::new(),
@@ -207,9 +210,10 @@ impl Effects {
         }
     }
 
-    /// Reads `assets/effects.ron`.
+    /// Reads `assets/effects.ron`, or the kit's when the game has none.
     pub fn open(assets: &Path) -> Effects {
         let mut e = Effects {
+            dir: assets.to_path_buf(),
             path: assets.join("effects.ron"),
             ..Effects::none()
         };
@@ -219,9 +223,9 @@ impl Effects {
 
     fn reload(&mut self) {
         self.seen = client_files::modified(&self.path);
-        let file = match client_files::read_to_string(&self.path) {
-            Ok(text) => self.parse(&text),
-            Err(_) => ConfigFile::default(),
+        let file = match client_ui::defaults::read_to_string(&self.dir, "effects.ron") {
+            Some(text) => self.parse(&text),
+            None => ConfigFile::default(),
         };
         self.load(file);
     }
