@@ -46,6 +46,7 @@ An option shows only when its `when` holds; choosing it runs its `effects` in or
 | `Offered(quest)` a [world quest](#world-quests) is on offer now | `Donate(coins)`: coins to the treasury of the town that holds the NPC's zone |
 | `LegitimacyBelow(n)` the town's legitimacy is below `n` (a guard says other things when the people trust it less) | |
 | `EventActive(id)` an [event](items-and-economy.md#laws-and-events) is running | |
+| `FactionStanding(faction, at_least)` the character's standing with a [faction](world.md#factions) | `FactionChange(faction, delta)` moves it (-1000 to 1000) |
 | `GoalDone(id)` a [server goal](characters.md#server-goals) was reached | `Teleport((x: 300, y: 12))`: to a tile of the world; ends the dialogue |
 | `All([...])`, `Any([...])`, `Not(...)` | |
 

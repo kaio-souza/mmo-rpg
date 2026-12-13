@@ -29,7 +29,7 @@ impl fmt::Display for ContentErrors {
             }
             Self::BadPath { path } => write!(
                 f,
-                "{path}: unexpected file (expected text/<locale>/<file>.ron, text/locales.ron, zones/<zone>/zone.ron|map.ron|npcs.ron, npcs/<id>.ron, npcs/dialogues/<id>.ron or moderation/reasons.ron, appearance/appearance.ron, creation/gifts.ron, items/<id>.ron, quests/<id>.ron, monsters|classes|proficiencies|techniques|titles|special_attributes|loot|shops|recipes|nodes|emotes|lore|rankings|dungeons|goals|towns|signals|laws|events|damage_types|statuses|homes|crops|objects/<id>.ron, counters.ron, progression/formulas.ron, combat/formulas.ron, economy/formulas.ron, economy/premium.ron or social/rules.ron; zones may have monsters.ron, nodes.ron and objects.ron)"
+                "{path}: unexpected file (expected text/<locale>/<file>.ron, text/locales.ron, zones/<zone>/zone.ron|map.ron|npcs.ron, npcs/<id>.ron, npcs/dialogues/<id>.ron or moderation/reasons.ron, appearance/appearance.ron, creation/gifts.ron, items/<id>.ron, quests/<id>.ron, monsters|classes|proficiencies|techniques|titles|special_attributes|loot|shops|recipes|nodes|emotes|lore|rankings|dungeons|goals|towns|signals|laws|events|factions|damage_types|statuses|homes|crops|objects/<id>.ron, counters.ron, progression/formulas.ron, combat/formulas.ron, economy/formulas.ron, economy/premium.ron or social/rules.ron; zones may have monsters.ron, nodes.ron and objects.ron)"
             ),
         }
     }
@@ -119,7 +119,7 @@ pub fn from_text(files: &[(&str, &str)]) -> Result<Catalog, ContentErrors> {
                 dir @ ("monsters" | "classes" | "proficiencies" | "techniques" | "titles"
                 | "special_attributes" | "loot" | "shops" | "recipes" | "nodes" | "emotes" | "lore"
                 | "rankings" | "dungeons" | "goals" | "towns" | "signals" | "laws" | "events"
-                | "damage_types" | "statuses" | "homes" | "crops" | "objects"),
+                | "factions" | "damage_types" | "statuses" | "homes" | "crops" | "objects"),
                 name,
             ] if name.ends_with(".ron") => {
                 let id = name.trim_end_matches(".ron").to_owned();
@@ -142,6 +142,7 @@ pub fn from_text(files: &[(&str, &str)]) -> Result<Catalog, ContentErrors> {
                     "signals" => &mut cat.signals,
                     "laws" => &mut cat.laws,
                     "events" => &mut cat.events,
+                    "factions" => &mut cat.factions,
                     "damage_types" => &mut cat.damage_types,
                     "statuses" => &mut cat.statuses,
                     "homes" => &mut cat.homes,

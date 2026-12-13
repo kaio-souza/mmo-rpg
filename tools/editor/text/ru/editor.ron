@@ -1491,4 +1491,11 @@
     "editor.value.legitimacy": "Сдвинуть легитимность",
     "editor.value.event_active": "Событие идёт",
     "editor.dlg.c.event_active": "идёт событие {event}",
+    "editor.kind.faction": "Фракции",
+    "editor.dlg.c.faction_standing": "репутация у «{faction}» не ниже {n}",
+    "editor.dlg.e.faction_change": "репутация у «{faction}» меняется на {n}",
+    "editor.field.faction": "Фракция",
+    "editor.field.at_least": "Не меньше",
+    "editor.value.faction_standing": "Репутация у фракции",
+    "editor.value.faction_change": "Изменить репутацию у фракции",
 }

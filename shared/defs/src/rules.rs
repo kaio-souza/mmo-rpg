@@ -58,6 +58,11 @@ pub enum Condition {
     LegitimacyBelow(u16),
     /// This event (`events/<id>.ron`) is running.
     EventActive(String),
+    /// The character's standing with the faction is at least this much.
+    FactionStanding {
+        faction: String,
+        at_least: i32,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,6 +80,11 @@ pub enum Effect {
     /// Coins to the treasury of the town that holds the NPC's zone (the
     /// town's legitimacy may rise with them).
     Donate(u64),
+    /// Moves the character's standing with a faction (kept within -1000 to 1000).
+    FactionChange {
+        faction: String,
+        delta: i32,
+    },
     StartQuest(QuestId),
     CompleteQuest(QuestId),
     /// Added to the affinity with the NPC of the dialogue.
@@ -137,6 +147,11 @@ pub(crate) enum ConditionFile {
     Offered(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::QuestRef"))] String),
     LegitimacyBelow(u16),
     EventActive(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::EventRef"))] String),
+    FactionStanding {
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::FactionRef"))]
+        faction: String,
+        at_least: i32,
+    },
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -155,6 +170,11 @@ pub(crate) enum EffectFile {
     GiveCoins(u64),
     TakeCoins(u64),
     Donate(u64),
+    FactionChange {
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::FactionRef"))]
+        faction: String,
+        delta: i32,
+    },
     StartQuest(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::QuestRef"))] String),
     CompleteQuest(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::QuestRef"))] String),
     Affinity(i32),
@@ -239,6 +259,16 @@ pub(crate) fn condition(
         ConditionFile::QuestReady(q) => Condition::QuestReady(quest(names, problems, q)?),
         ConditionFile::Offered(q) => Condition::Offered(quest(names, problems, q)?),
         ConditionFile::LegitimacyBelow(n) => Condition::LegitimacyBelow(*n),
+        ConditionFile::FactionStanding { faction, at_least } => {
+            if !names.factions.contains(faction) {
+                problems.push(format!("faction `{faction}` not found"));
+                return None;
+            }
+            Condition::FactionStanding {
+                faction: faction.clone(),
+                at_least: *at_least,
+            }
+        }
         ConditionFile::EventActive(e) => {
             if !names.events.contains(e) {
                 problems.push(format!("event `{e}` not found"));
@@ -295,6 +325,16 @@ pub(crate) fn effect(names: &Names<'_>, problems: &mut Vec<String>, file: &Effec
         EffectFile::GiveCoins(n) => Effect::GiveCoins(*n),
         EffectFile::TakeCoins(n) => Effect::TakeCoins(*n),
         EffectFile::Donate(n) => Effect::Donate(*n),
+        EffectFile::FactionChange { faction, delta } => {
+            if !names.factions.contains(faction) {
+                problems.push(format!("faction `{faction}` not found"));
+                return None;
+            }
+            Effect::FactionChange {
+                faction: faction.clone(),
+                delta: *delta,
+            }
+        }
         EffectFile::StartQuest(q) => Effect::StartQuest(quest(names, problems, q)?),
         EffectFile::CompleteQuest(q) => Effect::CompleteQuest(quest(names, problems, q)?),
         EffectFile::Affinity(v) => {

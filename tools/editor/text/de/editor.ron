@@ -1491,4 +1491,11 @@
     "editor.value.legitimacy": "Legitimität verschieben",
     "editor.value.event_active": "Ereignis läuft",
     "editor.dlg.c.event_active": "das Ereignis {event} läuft",
+    "editor.kind.faction": "Fraktionen",
+    "editor.dlg.c.faction_standing": "der Ruf bei {faction} beträgt mindestens {n}",
+    "editor.dlg.e.faction_change": "der Ruf bei {faction} ändert sich um {n}",
+    "editor.field.faction": "Fraktion",
+    "editor.field.at_least": "Mindestens",
+    "editor.value.faction_standing": "Ruf bei einer Fraktion",
+    "editor.value.faction_change": "Ruf bei einer Fraktion ändern",
 }

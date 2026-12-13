@@ -45,6 +45,7 @@ fn holds(cat: &ValidatedCatalog, who: Who<'_>, npc: NpcId, c: &Condition) -> boo
         Condition::Karma(min) => who.sheet.karma >= *min,
         Condition::GoalDone(g) => who.goals_done.contains(g),
         Condition::EventActive(e) => who.events.contains(e),
+        Condition::FactionStanding { faction, at_least } => data.standing(cat, faction) >= *at_least,
         Condition::LegitimacyBelow(n) => who.legitimacy.is_some_and(|l| l < *n),
         Condition::Offered(q) => crate::player::quest_offered(cat, who.offered, *q),
         Condition::Moment(m) => m.holds(who.moment.0, who.moment.1),
@@ -324,6 +325,7 @@ impl Zone {
             Effect::GiveCoins(n) => data.gain_coins(CoinFlow::Gift, *n),
             // Taken by `choose`, which tells the town.
             Effect::Donate(_) => {}
+            Effect::FactionChange { faction, delta } => data.change_standing(cat, faction, *delta),
             Effect::TakeCoins(n) => data
                 .spend_coins(CoinFlow::Fee, *n)
                 .map_err(|_| Refusal::RequirementsNotMet)?,

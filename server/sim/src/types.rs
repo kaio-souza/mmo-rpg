@@ -47,6 +47,8 @@ pub struct CharacterSheet {
     pub home_storage: Vec<SavedStack>,
     /// Lore read (sheet v17), by id, in reading order: the journal.
     pub lore_read: Vec<String>,
+    /// Standing with factions (sheet v18): `(faction id, standing)`.
+    pub factions: Vec<(String, i32)>,
 }
 
 /// A piece of furniture standing in the character's home.
@@ -178,6 +180,7 @@ impl CharacterSheet {
             home_furniture: Vec::new(),
             home_storage: Vec::new(),
             lore_read: Vec::new(),
+            factions: Vec::new(),
         }
     }
 }

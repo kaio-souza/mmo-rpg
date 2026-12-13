@@ -608,4 +608,7 @@
     "law.levy.name": (text: "Tributo pesado", note: "Texto.", max_chars: 160),
     "law.levy.desc": (text: "A cidade fica com uma parte maior das compras e trocas.", note: "Texto.", max_chars: 160),
     "event.harvest_fair.name": (text: "Feira da colheita", note: "Texto.", max_chars: 160),
+    "faction.meadow_folk.name": (text: "Povo do prado", note: "Texto.", max_chars: 220),
+    "npc.guard.option.friend": (text: "O povo fala de mim?", note: "Texto.", max_chars: 220),
+    "npc.guard.friend": (text: "Fala. Quem deu à cidade é bem-vindo em toda porta daqui.", note: "Texto.", max_chars: 220),
 }

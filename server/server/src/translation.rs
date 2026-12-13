@@ -965,6 +965,7 @@ pub fn sheet_to_sim(name: base::CharacterName, saved: &persistence::SavedSheet) 
             })
             .collect(),
         lore_read: saved.lore_read.clone(),
+        factions: saved.factions.clone(),
     }
 }
 
@@ -1055,6 +1056,7 @@ pub fn sheet_to_saved(sheet: &sim::CharacterSheet) -> persistence::SavedSheet {
             .map(|s| (s.item.clone(), s.qty))
             .collect(),
         lore_read: sheet.lore_read.clone(),
+        factions: sheet.factions.clone(),
     }
 }
 

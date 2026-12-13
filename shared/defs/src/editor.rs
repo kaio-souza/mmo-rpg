@@ -199,6 +199,11 @@ pub const KINDS: &[Kind] = &[
         texts: &["law.{id}.name", "law.{id}.desc"],
     },
     Kind {
+        name: "faction",
+        path: "factions/{id}.ron",
+        texts: &["faction.{id}.name"],
+    },
+    Kind {
         name: "event",
         path: "events/{id}.ron",
         texts: &["event.{id}.name"],
@@ -364,6 +369,7 @@ macro_rules! by_kind {
             "signal" => Some($f::<crate::signal::SignalFile>($($arg),*)),
             "law" => Some($f::<crate::law::LawFile>($($arg),*)),
             "event" => Some($f::<crate::event::EventFile>($($arg),*)),
+            "faction" => Some($f::<crate::faction::FactionFile>($($arg),*)),
             "damage_type" => Some($f::<crate::damage::DamageTypeFile>($($arg),*)),
             "dungeon" => Some($f::<crate::dungeon::DungeonFile>($($arg),*)),
             "appearance" => Some($f::<AppearanceFile>($($arg),*)),
@@ -559,6 +565,7 @@ refs! {
     SignalRef => "signal",
     LawRef => "law",
     EventRef => "event",
+    FactionRef => "faction",
     TownRef => "town",
     LoreRef => "lore",
     DamageTypeRef => "damage_type",

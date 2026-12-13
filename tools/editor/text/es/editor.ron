@@ -1491,4 +1491,11 @@
     "editor.value.legitimacy": "Mover la legitimidad",
     "editor.value.event_active": "Evento en marcha",
     "editor.dlg.c.event_active": "el evento {event} está en marcha",
+    "editor.kind.faction": "Facciones",
+    "editor.dlg.c.faction_standing": "la reputación con {faction} es al menos {n}",
+    "editor.dlg.e.faction_change": "la reputación con {faction} cambia en {n}",
+    "editor.field.faction": "Facción",
+    "editor.field.at_least": "Al menos",
+    "editor.value.faction_standing": "Reputación con una facción",
+    "editor.value.faction_change": "Cambiar la reputación con una facción",
 }

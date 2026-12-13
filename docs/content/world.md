@@ -166,3 +166,14 @@ The world clock comes from `day_secs` in `progression/formulas.ron` (default 720
 - The zone counts by tick (a window is `window_secs × 20` ticks), so the count is deterministic; the gateway follows the streaks by the clock.
 - The editor's Economy screen shows each signal's last value and how many windows in a row it was high or calm.
 
+## Factions
+
+`factions/<id>.ron` is a group a character has a standing with, -1000 to 1000 ([D117](../decisions.md)). It is kept in the character's sheet; dialogues move it and read it.
+
+```ron
+(start: 0)      // the standing of a character who has done nothing yet
+```
+
+- `FactionChange(faction: "meadow_folk", delta: 5)` as an effect; `FactionStanding(faction: "meadow_folk", at_least: 20)` as a condition ([dialogues](npcs-and-quests.md#dialogues)).
+- Text: `faction.<id>.name`. Nothing is shown to the player as a number: what opens or closes in a dialogue is how they learn of it.
+

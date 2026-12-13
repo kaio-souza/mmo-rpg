@@ -1491,4 +1491,11 @@
     "editor.value.legitimacy": "정통성 이동",
     "editor.value.event_active": "이벤트 진행 중",
     "editor.dlg.c.event_active": "이벤트 {event} 진행 중",
+    "editor.kind.faction": "세력",
+    "editor.dlg.c.faction_standing": "{faction}에 대한 평판이 {n} 이상",
+    "editor.dlg.e.faction_change": "{faction}에 대한 평판이 {n}만큼 변함",
+    "editor.field.faction": "세력",
+    "editor.field.at_least": "최소",
+    "editor.value.faction_standing": "세력에 대한 평판",
+    "editor.value.faction_change": "세력에 대한 평판 변경",
 }

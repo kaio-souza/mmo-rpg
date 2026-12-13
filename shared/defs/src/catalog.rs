@@ -78,6 +78,8 @@ pub struct Catalog {
     pub(crate) laws: BTreeMap<String, String>,
     /// `events/`: shocks the designer starts live.
     pub(crate) events: BTreeMap<String, String>,
+    /// `factions/`: groups a character has a standing with.
+    pub(crate) factions: BTreeMap<String, String>,
     /// `damage_types/`.
     pub(crate) damage_types: BTreeMap<String, String>,
     /// `statuses/`: what blows leave, by name.
@@ -167,6 +169,8 @@ pub struct ValidatedCatalog {
     laws: Vec<crate::LawDef>,
     /// Events, sorted by id.
     events: Vec<crate::EventDef>,
+    /// Factions, sorted by id.
+    factions: Vec<crate::FactionDef>,
     /// The gifts a new character picks from; empty: none offered.
     gifts: Vec<crate::GiftDef>,
     /// Damage types, sorted by id.
@@ -587,6 +591,7 @@ impl Catalog {
             lore: &self.lore,
             signals: &self.signals.keys().cloned().collect(),
             events: &self.events.keys().cloned().collect(),
+            factions: &self.factions.keys().cloned().collect(),
             towns: &self.towns.keys().cloned().collect(),
         };
         let key =
@@ -1275,6 +1280,12 @@ impl Catalog {
                 });
             }
         }
+        let factions = {
+            let p = &mut problems;
+            crate::faction::validate_factions(&self.factions, &keys, |path, message| {
+                p.push(ContentProblem::File { path, message });
+            })
+        };
         let events = {
             let p = &mut problems;
             let (town_defs, law_defs) = (&towns, &laws);
@@ -1541,6 +1552,7 @@ impl Catalog {
             signals,
             laws,
             events,
+            factions,
             gifts,
             damage_types,
             statuses,
@@ -2498,6 +2510,16 @@ impl ValidatedCatalog {
     /// Laws, sorted by id.
     pub fn laws(&self) -> &[crate::LawDef] {
         &self.laws
+    }
+
+    /// Factions, sorted by id.
+    pub fn factions(&self) -> &[crate::FactionDef] {
+        &self.factions
+    }
+
+    /// A faction by id.
+    pub fn faction(&self, id: &str) -> Option<&crate::FactionDef> {
+        self.factions.iter().find(|f| f.id == id)
     }
 
     /// Events, sorted by id.

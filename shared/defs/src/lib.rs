@@ -20,6 +20,7 @@ pub mod editor;
 mod effect;
 mod emote;
 mod event;
+mod faction;
 mod format;
 mod formulas;
 mod gift;
@@ -66,6 +67,7 @@ pub use effect::{
 };
 pub use emote::{DEFAULT_EMOTE_COOLDOWN_TICKS, EmoteDef, emote_name_key};
 pub use event::{EVENT_SECS, EventDef, EventEffect, event_name_key};
+pub use faction::{FactionDef, STANDING_MAX, faction_name_key};
 pub use format::{CONTENT_FORMAT, FORMAT_FILE, Upgraded, format_of, format_text, upgrade};
 pub use formulas::{Attributes, CombatFormulas, EconomyFormulas, Formulas, ProgressionFormulas};
 pub use gift::{Gift, GiftDef, MAX_GIFTS, gift_desc_key, gift_name_key};

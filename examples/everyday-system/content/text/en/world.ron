@@ -608,4 +608,7 @@
     "law.levy.name": (text: "Heavy levy", note: "Text.", max_chars: 160),
     "law.levy.desc": (text: "The town takes a larger share of purchases and trades.", note: "Text.", max_chars: 160),
     "event.harvest_fair.name": (text: "Harvest fair", note: "Text.", max_chars: 160),
+    "faction.meadow_folk.name": (text: "Meadow folk", note: "Text.", max_chars: 220),
+    "npc.guard.option.friend": (text: "Do people speak of me?", note: "Text.", max_chars: 220),
+    "npc.guard.friend": (text: "They do. Folk who gave to the town are welcome at every door here.", note: "Text.", max_chars: 220),
 }

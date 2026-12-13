@@ -1491,4 +1491,11 @@
     "editor.value.legitimacy": "正統性を動かす",
     "editor.value.event_active": "イベント実行中",
     "editor.dlg.c.event_active": "イベント {event} が実行中",
+    "editor.kind.faction": "勢力",
+    "editor.dlg.c.faction_standing": "{faction}への評判が {n} 以上",
+    "editor.dlg.e.faction_change": "{faction}への評判が {n} 変わる",
+    "editor.field.faction": "勢力",
+    "editor.field.at_least": "最低値",
+    "editor.value.faction_standing": "勢力への評判",
+    "editor.value.faction_change": "勢力への評判を変える",
 }

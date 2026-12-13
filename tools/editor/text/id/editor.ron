@@ -1491,4 +1491,11 @@
     "editor.value.legitimacy": "Geser legitimasi",
     "editor.value.event_active": "Peristiwa berjalan",
     "editor.dlg.c.event_active": "peristiwa {event} sedang berjalan",
+    "editor.kind.faction": "Faksi",
+    "editor.dlg.c.faction_standing": "reputasi dengan {faction} setidaknya {n}",
+    "editor.dlg.e.faction_change": "reputasi dengan {faction} berubah {n}",
+    "editor.field.faction": "Faksi",
+    "editor.field.at_least": "Setidaknya",
+    "editor.value.faction_standing": "Reputasi dengan sebuah faksi",
+    "editor.value.faction_change": "Ubah reputasi dengan sebuah faksi",
 }

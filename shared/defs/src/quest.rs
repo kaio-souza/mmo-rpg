@@ -352,6 +352,8 @@ pub(crate) struct Names<'a> {
     pub towns: &'a std::collections::BTreeSet<String>,
     /// Events a dialogue may ask about (`events/`).
     pub events: &'a std::collections::BTreeSet<String>,
+    /// Factions a dialogue may move or ask about (`factions/`).
+    pub factions: &'a std::collections::BTreeSet<String>,
 }
 
 pub(crate) fn parse_quest(

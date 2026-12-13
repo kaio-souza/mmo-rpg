@@ -1491,4 +1491,11 @@
     "editor.value.legitimacy": "调整合法性",
     "editor.value.event_active": "事件进行中",
     "editor.dlg.c.event_active": "事件 {event} 正在进行",
+    "editor.kind.faction": "阵营",
+    "editor.dlg.c.faction_standing": "对{faction}的声望至少为 {n}",
+    "editor.dlg.e.faction_change": "对{faction}的声望变化 {n}",
+    "editor.field.faction": "阵营",
+    "editor.field.at_least": "至少",
+    "editor.value.faction_standing": "对某阵营的声望",
+    "editor.value.faction_change": "改变对某阵营的声望",
 }

@@ -1491,4 +1491,11 @@
     "editor.value.legitimacy": (text: "Move legitimacy", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
     "editor.value.event_active": (text: "Event running", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
     "editor.dlg.c.event_active": (text: "the event {event} is running", note: "Label of the content editor (a tool for game designers).", max_chars: 400),
+    "editor.kind.faction": (text: "Factions", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.dlg.c.faction_standing": (text: "standing with {faction} is at least {n}", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.dlg.e.faction_change": (text: "standing with {faction} changes by {n}", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.field.faction": (text: "Faction", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.field.at_least": (text: "At least", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.value.faction_standing": (text: "Standing with a faction", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.value.faction_change": (text: "Change standing with a faction", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
 }

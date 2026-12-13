@@ -10,9 +10,15 @@
                 // What the guard says depends on how much the people trust the town.
                 (text: "npc.guard.option.gossip", next: "grumble", when: LegitimacyBelow(400)),
                 (text: "npc.guard.option.gossip", next: "calm", when: Not(LegitimacyBelow(400))),
-                (text: "npc.guard.option.donate", next: "thanks", when: Coins(50), effects: [Donate(50)]),
+                (text: "npc.guard.option.donate", next: "thanks", when: Coins(50), effects: [Donate(50), FactionChange(faction: "meadow_folk", delta: 5)]),
+                // The people of the meadow remember who helped.
+                (text: "npc.guard.option.friend", next: "friend", when: FactionStanding(faction: "meadow_folk", at_least: 20)),
                 (text: "npc.guard.option.bye"),
             ],
+        ),
+        "friend": (
+            text: "npc.guard.friend",
+            options: [(text: "npc.guard.option.bye")],
         ),
         "grumble": (
             text: "npc.guard.grumble",

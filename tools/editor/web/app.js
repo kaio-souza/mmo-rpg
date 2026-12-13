@@ -295,6 +295,7 @@ const CATS = [
   { id: "goal", kinds: ["goal"] },
   { id: "town", kinds: ["town"] },
   { id: "signal", kinds: ["signal"] },
+  { id: "faction", kinds: ["faction"] },
   { id: "map", kinds: ["map"] },
   { id: "shop", kinds: ["shop"] },
   { id: "recipe", kinds: ["recipe"] },
@@ -475,7 +476,7 @@ const SECTIONS = [
   ["world", ["map", "npc", "monster", "gather_node", "shop", "town", "signal", "dungeon", "home", "crop"]],
   ["items", ["item", "recipe", "loot_table"]],
   ["progress", ["technique", "proficiency", "class", "title", "special_attribute", "damage_type", "status", "ranking"]],
-  ["story", ["quest", "dialogue", "emote", "goal"]],
+  ["story", ["quest", "dialogue", "emote", "goal", "faction"]],
   ["system", ["rules", "advanced"]],
 ];
 

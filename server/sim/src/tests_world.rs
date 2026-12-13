@@ -14,7 +14,7 @@ const P1: PlayerId = PlayerId::new(1);
 /// to the smith, and a dialogue that offers it only while it is on offer.
 fn content() -> Arc<Content> {
     let texts = "{ \"quest.bounty.name\": \"b\", \"quest.bounty.desc\": \"b\", \"quest.walk.name\": \"w\", \
-        \"quest.walk.desc\": \"w\", \"d.hello\": \"h\", \"d.take\": \"t\", \"d.done\": \"d\", \"d.bye\": \"b\", \"d.give\": \"g\", \"d.grumble\": \"m\", \"d.event\": \"e\", \"law.levy.name\": \"l\", \"law.levy.desc\": \"l\", \"law.dry.name\": \"d\", \"law.dry.desc\": \"d\", \"event.fair.name\": \"f\" }";
+        \"quest.walk.desc\": \"w\", \"d.hello\": \"h\", \"d.take\": \"t\", \"d.done\": \"d\", \"d.bye\": \"b\", \"d.give\": \"g\", \"d.grumble\": \"m\", \"d.event\": \"e\", \"d.ally\": \"a\", \"faction.folk.name\": \"f\", \"law.levy.name\": \"l\", \"law.levy.desc\": \"l\", \"law.dry.name\": \"d\", \"law.dry.desc\": \"d\", \"event.fair.name\": \"f\" }";
     content_build(
         "(level: 1, hp: 100000, damage: (0, 0), xp: 1, aggro_radius: 0, leash: 30, respawn_ticks: 5)",
         "(proficiency: \"mining\", cooldown_ticks: 30, loot: \"vein\", xp: 5)",
@@ -40,6 +40,7 @@ fn content() -> Arc<Content> {
                 "quests/walk.ron",
                 "(objectives: [Patrol(points: [(x: 2, y: 2), (x: 7, y: 3)], radius: 1)], rewards: [Coins(10)])",
             ),
+            ("factions/folk.ron", "(start: 0)"),
             ("laws/levy.ron", "(effects: [TaxRate(kind: Shop, permille: 100)])"),
             ("laws/dry.ron", "(effects: [BanItem(\"bread\"), ForbidPvp])"),
             (
@@ -54,7 +55,8 @@ fn content() -> Arc<Content> {
                     (text: "d.done", when: QuestReady("bounty"), effects: [CompleteQuest("bounty")]),
                     (text: "d.grumble", when: LegitimacyBelow(400)),
                     (text: "d.event", when: EventActive("fair")),
-                    (text: "d.give", when: Coins(50), effects: [Donate(50)]),
+                    (text: "d.give", when: Coins(50), effects: [Donate(50), FactionChange(faction: "folk", delta: 10)]),
+                    (text: "d.ally", when: FactionStanding(faction: "folk", at_least: 10)),
                     (text: "d.bye"),
                 ]) })"#,
             ),
@@ -252,6 +254,22 @@ fn a_donation_goes_to_the_town_and_the_guard_talks_by_legitimacy() {
     assert_eq!(r.out.taxes, vec![("hollow".to_owned(), TaxKind::Donation, 50)]);
     assert_eq!(r.coins(), 50);
     assert!(r.out.coins.is_empty(), "the coins are the town's, not destroyed");
+    // The people remember: standing 10 opens an option, and it is saved.
+    let sheet = |r: &Run| r.zone.players().into_iter().find(|(p, _, _)| *p == P1).unwrap().1;
+    assert_eq!(sheet(&r).factions, vec![("folk".to_owned(), 10)]);
+    assert_eq!(
+        r.options(),
+        4,
+        "the grumble, the donation, the ally option and the goodbye"
+    );
+    r.choose(1);
+    assert_eq!(r.coins(), 0);
+    assert_eq!(sheet(&r).factions, vec![("folk".to_owned(), 20)]);
+    assert_eq!(
+        r.options(),
+        3,
+        "no coins left: the grumble, the ally option, the goodbye"
+    );
     // Without the coins the option is not offered.
     let mut poor = Run::with_coins(10);
     poor.tick(&[town(700, 4)]);

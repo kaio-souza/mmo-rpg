@@ -100,6 +100,8 @@ pub(crate) struct PlayerData {
     /// Lore read, in reading order (kept as saved: a piece gone from the
     /// content stays and is not shown).
     pub lore_read: Vec<String>,
+    /// Standing with factions, by faction id (kept as saved).
+    pub factions: Vec<(String, i32)>,
 }
 
 /// Why a change cannot be done.
@@ -186,6 +188,7 @@ impl PlayerData {
             home_furniture: sheet.home_furniture.clone(),
             home_storage: sheet.home_storage.clone(),
             lore_read: sheet.lore_read.clone(),
+            factions: sheet.factions.clone(),
         }
     }
 
@@ -250,6 +253,7 @@ impl PlayerData {
         sheet.home_furniture = self.home_furniture.clone();
         sheet.home_storage = self.home_storage.clone();
         sheet.lore_read = self.lore_read.clone();
+        sheet.factions = self.factions.clone();
         sheet.recipes = self
             .recipes
             .iter()
@@ -661,6 +665,26 @@ impl PlayerData {
             }
         }
         changed
+    }
+
+    /// Standing with a faction: what was saved, else where it starts.
+    pub fn standing(&self, cat: &ValidatedCatalog, faction: &str) -> i32 {
+        self.factions
+            .iter()
+            .find(|(f, _)| f == faction)
+            .map_or_else(|| cat.faction(faction).map_or(0, |f| f.start), |(_, v)| *v)
+    }
+
+    /// Moves the standing with a faction, kept within its range.
+    pub fn change_standing(&mut self, cat: &ValidatedCatalog, faction: &str, delta: i32) {
+        let v = self
+            .standing(cat, faction)
+            .saturating_add(delta)
+            .clamp(-defs::STANDING_MAX, defs::STANDING_MAX);
+        match self.factions.iter_mut().find(|(f, _)| f == faction) {
+            Some(e) => e.1 = v,
+            None => self.factions.push((faction.to_owned(), v)),
+        }
     }
 
     pub fn affinity(&self, npc: NpcId) -> i32 {

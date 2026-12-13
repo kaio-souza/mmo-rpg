@@ -25,6 +25,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `dungeons/<id>.ron` | the rules of an instance zone | [world](world.md#dungeons) |
 | `towns/<id>.ron` | a town: the zones it holds, a treasury, its ceiling and taxes | [items and economy](items-and-economy.md#towns) |
 | `laws/<id>.ron`, `events/<id>.ron` | rules a town may have on, and timed shocks, switched live | [items and economy](items-and-economy.md#laws-and-events) |
+| `factions/<id>.ron` | a group a character has a standing with, moved and read by dialogues | [world](world.md#factions) |
 | `signals/<id>.ron` | something the zones measure per window, that switches world quests on | [world](world.md#signals) |
 | `homes/<id>.ron`, `crops/<id>.ron` | a player home entered with a deed, and what grows on its plots | [homes](homes.md) |
 | `appearance/appearance.ron` | the parts and palettes of a character's look | [characters](characters.md#appearance) |
