@@ -361,6 +361,7 @@
     "ui.quests.kill": "{monster}を倒す: {have}/{need}",
     "ui.quests.craft": "{item}を作る: {have}/{need}",
     "ui.quests.reach": "印の場所へ向かう",
+    "ui.quests.patrol": "印の場所をすべて巡る: {have}/{need}",
     "ui.item.damage": "ダメージ：{min}〜{max}（+{attribute}）",
     "ui.item.speed": "{seconds}秒ごとに攻撃",
     "ui.item.range": "射程：{tiles}マス",

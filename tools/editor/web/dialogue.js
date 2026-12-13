@@ -26,6 +26,7 @@ function condText(c) {
     case "TechniqueKnown": return fmt("editor.dlg.c.technique", { technique: dref("technique", v) });
     case "Karma": return fmt("editor.dlg.c.karma", { n: v });
     case "GoalDone": return fmt("editor.dlg.c.goal", { goal: dref("goal", v) });
+    case "Offered": return fmt("editor.dlg.c.offered", { quest: dref("quest", v) });
     case "Moment": return fmt("editor.dlg.c.moment", { moment: vlabel(v) });
     case "All": return (v || []).map(condText).map((s) => (v.length > 1 ? `(${s})` : s)).join(` ${t("editor.dlg.and")} `);
     case "Any": return (v || []).map(condText).map((s) => (v.length > 1 ? `(${s})` : s)).join(` ${t("editor.dlg.or")} `);

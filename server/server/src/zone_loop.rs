@@ -264,6 +264,12 @@ impl ZoneTask {
         if !self.out.released.is_empty() {
             let _ = tx.send(FromZone::Released(std::mem::take(&mut self.out.released)));
         }
+        if !self.out.signals.is_empty() {
+            let _ = tx.send(FromZone::Signals(std::mem::take(&mut self.out.signals)));
+        }
+        if !self.out.world_quests.is_empty() {
+            let _ = tx.send(FromZone::WorldQuests(std::mem::take(&mut self.out.world_quests)));
+        }
         if !self.out.goals.is_empty() {
             let _ = tx.send(FromZone::Goals(std::mem::take(&mut self.out.goals)));
         }

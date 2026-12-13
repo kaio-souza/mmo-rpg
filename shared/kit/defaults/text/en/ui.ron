@@ -361,6 +361,7 @@
     "ui.quests.kill": (text: "Defeat {monster}: {have}/{need}", note: "Kill objective; {monster}: monster name; {have}: defeated; {need}: needed.", max_chars: 60),
     "ui.quests.craft": (text: "Craft {item}: {have}/{need}", note: "Craft objective; {item}: item name; {have}: crafted; {need}: needed.", max_chars: 60),
     "ui.quests.reach": (text: "Travel to the marked place", note: "Travel objective: go to the place the quest pointer and minimap show.", max_chars: 60),
+    "ui.quests.patrol": (text: "Visit every marked place: {have}/{need}", note: "Patrol objective: places to visit in any order; {have}: visited; {need}: all of them.", max_chars: 60),
     "ui.item.damage": (text: "Damage: {min}–{max} (+{attribute})", note: "Tooltip: weapon damage range and the attribute that adds to it; {min}, {max}: damage; {attribute}: attribute name.", max_chars: 60),
     "ui.item.speed": (text: "A blow every {seconds} s", note: "Tooltip: seconds between two blows of a weapon; {seconds}: seconds.", max_chars: 40),
     "ui.item.range": (text: "Reach: {tiles} tiles", note: "Tooltip: tiles a weapon reaches; {tiles}: tiles.", max_chars: 40),

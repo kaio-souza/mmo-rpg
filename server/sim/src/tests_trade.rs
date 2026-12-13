@@ -94,7 +94,7 @@ fn content_with_vein(dummy: &str, vein: &str) -> Arc<Content> {
     content_build(dummy, vein, &[])
 }
 
-fn content_build(dummy: &str, vein: &str, extra: &[(&str, &str)]) -> Arc<Content> {
+pub(crate) fn content_build(dummy: &str, vein: &str, extra: &[(&str, &str)]) -> Arc<Content> {
     let text = format!(
         "{{ {} }}",
         KEYS.iter()
@@ -187,6 +187,8 @@ fn content_build(dummy: &str, vein: &str, extra: &[(&str, &str)]) -> Arc<Content
         // the defaults of `economy/formulas.ron` (sells at 100%, buys at 30%).
     ]
     .into_iter()
+    // A test may replace a file of the base content.
+    .filter(|(p, _)| !extra.iter().any(|(e, _)| e == p))
     .chain(extra.iter().copied())
     {
         files.push((p.into(), t.into()));

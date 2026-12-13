@@ -1,0 +1,7 @@
+// Walk the trail past the three bends, in any order. Posted by the same signal, paid by the same town.
+(
+    rank: F,
+    objectives: [Patrol(points: [(x: 110, y: 27), (x: 120, y: 24), (x: 124, y: 18)], radius: 3)],
+    rewards: [Coins(60)],
+    offer: World(signal: "wolves_unchallenged", town: "meadow_town", max_takers: 5, expires_secs: 3600, withdraw_after: 2),
+)

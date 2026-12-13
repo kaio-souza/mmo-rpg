@@ -361,6 +361,7 @@
     "ui.quests.kill": "击败{monster}：{have}/{need}",
     "ui.quests.craft": "制作{item}：{have}/{need}",
     "ui.quests.reach": "前往标记地点",
+    "ui.quests.patrol": "走遍所有标记地点：{have}/{need}",
     "ui.item.damage": "伤害：{min}–{max}（+{attribute}）",
     "ui.item.speed": "每 {seconds} 秒一击",
     "ui.item.range": "射程：{tiles} 格",

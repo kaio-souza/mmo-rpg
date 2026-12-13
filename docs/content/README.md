@@ -24,6 +24,7 @@ Everything in `content/` is a RON file. The editor writes these files for you; t
 | `goals/<id>.ron` | a server goal: one quest the whole server works on (`/goals`) | [characters](characters.md#server-goals) |
 | `dungeons/<id>.ron` | the rules of an instance zone | [world](world.md#dungeons) |
 | `towns/<id>.ron` | a town: the zones it holds, a treasury, its ceiling and taxes | [items and economy](items-and-economy.md#towns) |
+| `signals/<id>.ron` | something the zones measure per window, that switches world quests on | [world](world.md#signals) |
 | `homes/<id>.ron`, `crops/<id>.ron` | a player home entered with a deed, and what grows on its plots | [homes](homes.md) |
 | `appearance/appearance.ron` | the parts and palettes of a character's look | [characters](characters.md#appearance) |
 | `progression/formulas.ron`, `combat/formulas.ron` | level curve, points, death, day length; hit and crit numbers | [characters](characters.md#formulas) |

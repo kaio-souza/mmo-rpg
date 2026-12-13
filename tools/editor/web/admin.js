@@ -133,6 +133,22 @@ function drawEconomy() {
         el("span", { class: "mono" }, num(x.flows.overflow || 0)))))
       : el("p", { class: "hint" }, t("editor.economy.no_towns"))));
 
+  // World quests: the coins a town holds back for them and who took them.
+  const wq = e.world_quests || [];
+  page.append(el("section", { class: "card", id: "eco-world-quests" },
+    el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.world_quests"))),
+    el("p", { class: "hint" }, t("editor.economy.world_quests_hint")),
+    wq.length ? el("div", { class: "stat-table" },
+      el("div", { class: "st-row st-head" }, el("span", {}, t("editor.economy.quest")), el("span", {}, t("editor.economy.town")),
+        el("span", {}, t("editor.economy.escrow")), el("span", {}, t("editor.economy.takers")), el("span", {}, t("editor.economy.paid")),
+        el("span", {}, t("editor.economy.state"))),
+      wq.map((x) => el("div", { class: "st-row" },
+        el("span", { class: "mono" }, x.quest), el("span", { class: "mono" }, x.town),
+        el("span", { class: "mono" }, num(x.escrow)), el("span", { class: "mono" }, num(x.takers)),
+        el("span", { class: "mono" }, num(x.paid)),
+        el("span", {}, t(x.open ? "editor.economy.on_offer" : "editor.economy.paying_out")))))
+      : el("p", { class: "hint" }, t("editor.economy.no_world_quests"))));
+
   const items = [...e.items].sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
   page.append(el("section", { class: "card" },
     el("div", { class: "card-head" }, el("h3", {}, t("editor.economy.items")), el("span", { class: "card-hint" }, t("editor.economy.items_hint"))),

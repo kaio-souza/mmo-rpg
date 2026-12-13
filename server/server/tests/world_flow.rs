@@ -1,0 +1,105 @@
+//! W2: a signal measured by a zone switches world quests on. The example's
+//! wolves are all alive on their trail, so after a window or two the gateway
+//! has summed the zone's reports, followed the streak and held the pay of
+//! each world quest out of the town's treasury, in the database.
+#![allow(clippy::unwrap_used, clippy::expect_used)] // test helpers
+
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::time::Duration;
+
+struct Server(Child);
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn copy_dir(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let target = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            copy_dir(&e.path(), &target);
+        } else {
+            std::fs::copy(e.path(), target).unwrap();
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn wolves_left_alone_open_the_towns_bounties() {
+    let root = std::env::temp_dir().join(format!("world-flow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/everyday-system");
+    copy_dir(&game.join("content"), &root.join("content"));
+    // The shortest window and no patience, so the test waits seconds, not minutes.
+    std::fs::write(
+        root.join("content/signals/wolves_unchallenged.ron"),
+        r#"(measure: MonstersAlive(monster: "wolf", zone: Some("wolf_trail")), window_secs: 5, threshold: 6, patience: 1)"#,
+    )
+    .unwrap();
+    let port = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let _server = Server(
+        Command::new(env!("CARGO_BIN_EXE_server"))
+            .args(["--dev", "--address", &format!("127.0.0.1:{port}")])
+            .arg("--data-dir")
+            .arg(root.join("data"))
+            .arg("--content")
+            .arg(root.join("content"))
+            .args(["--zone", "wolf_trail", "--threads", "2"])
+            .arg("--allow-missing-text")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    // The database is the server's: look at it once the server is up.
+    for _ in 0..300 {
+        if tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let repo = {
+        let url = format!("sqlite:{}", root.join("data/game.db").display());
+        let mut repo = None;
+        for _ in 0..100 {
+            if let Ok(r) = persistence::Repository::open(&url) {
+                repo = Some(r);
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        repo.expect("the server made its database")
+    };
+    let mut rows = Vec::new();
+    for _ in 0..80 {
+        rows = repo.world_quests().await.unwrap_or_default();
+        if rows.len() == 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    let got: Vec<(&str, u64, bool)> = rows
+        .iter()
+        .map(|r| (r.quest.as_str(), r.escrow, r.open))
+        .collect();
+    // The bounty pays 120 to up to 5 players, the patrol 60.
+    assert_eq!(
+        got,
+        vec![("trail_patrol", 300, true), ("wolf_trail_bounty", 600, true)]
+    );
+    // 900 of the town's 2000 are held out of its treasury.
+    let treasuries = repo.town_treasuries().await.unwrap();
+    assert!(
+        treasuries.contains(&("meadow_town".to_owned(), 1100)),
+        "{treasuries:?}"
+    );
+}

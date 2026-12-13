@@ -102,6 +102,7 @@ impl Zone {
             out.map_changed = true;
         }
         self.content = content;
+        self.resolve_offered();
         self.regions = def.regions.clone();
         self.monster_spawns = def.monsters.clone();
         self.respawns.clear();

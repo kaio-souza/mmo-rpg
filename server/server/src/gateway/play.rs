@@ -27,6 +27,7 @@ impl Gateway {
                 );
                 self.send_taken_items(Some(zone));
                 self.send_goals_done(Some(zone));
+                self.send_world_quests(Some(zone));
                 self.on_instance_up(zone);
                 self.pump_queue();
             }
@@ -37,6 +38,7 @@ impl Gateway {
 
     /// A zone's link closed: its players go back to their last save
     fn on_zone_down(&mut self, zone: ZoneId) {
+        self.forget_signals_of(zone);
         if self.zones.remove(&zone).is_none() {
             return;
         }
@@ -154,6 +156,8 @@ impl Gateway {
             // Taxes the zone's shops and trades took for towns: into their
             // treasuries, past the ceiling destroyed (D113).
             FromZone::Taxes(rows) => self.collect_taxes(rows),
+            FromZone::Signals(rows) => self.on_signals(zone, rows),
+            FromZone::WorldQuests(events) => self.on_world_quest_events(events),
             FromZone::Load(level) => {
                 if let Some(z) = self.zones.get_mut(&zone) {
                     z.load = level;

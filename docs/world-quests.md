@@ -1,8 +1,24 @@
-# World quests (planned)
+# World quests
 
 Quests written in the editor that **the state of the world switches on and off**. Nothing is generated: the quest, its texts and its rewards are ordinary content with fixed ids ([D6](decisions.md)). What is new is *when* a quest is offered, *who pays* its reward and *when it is withdrawn*.
 
-The first step is built: [server goals](content/characters.md#server-goals), one shared target over a counter that the gateway sums for every zone ([D68](decisions.md)).
+Two steps are built: [server goals](content/characters.md#server-goals), one shared target over a counter that the gateway sums for every zone ([D68](decisions.md)); and **signals with world quests** ([D114](decisions.md)).
+
+## What is built
+
+| Piece | How it works |
+|---|---|
+| `signals/<id>.ron` | `MonstersAlive(monster, zone)` and `PlayerDeaths(zone)`, a window, a threshold, patience and gap tolerance ([format](content/world.md#signals)) |
+| Zone | counts on the tick its window ends and reports `(signal, value)`; also reports who took and who completed a world quest |
+| Gateway | sums the zones, follows each streak, and every second decides: open (the signal is on and the town can fund it), withdraw (calm, expired or full) |
+| Escrow | `Coins × max_takers` leave the town's treasury into `world_quests` when the quest opens; a withdrawal returns what no taker earned (past the ceiling it is destroyed); payouts come out of what stays held |
+| Offer | `Command::WorldQuests` to every zone: `StartQuest` of a world quest is refused unless offered, the option shows with `Offered(quest)`, the NPC's marker follows |
+| `Patrol` | every point visited in any order; one bit per point in the saved progress |
+| Telemetry | `town_flow`: `escrow`, `payout`, `refund`, `unfunded`, `overflow`; `admin report economy` and the Economy screen list each escrow |
+
+The example game's scout posts two quests while the wolves of the trail go unchallenged (`examples/everyday-system/content/signals/`).
+
+**Limits.** A zone is the finest region a signal can name. Two players who take the last slot in one tick are both paid; the second is `unfunded` (a source in the economy). A quest taken and never completed keeps its share held. Players are not told when a quest is posted; they see the NPC's marker. The rest of this page is still the plan.
 
 The pattern comes from the Questless study (a persistent signal → patience → a funder escrows the reward → the quest is posted with its reason → it withdraws itself when the signal is gone), applied to the world instead of production. NPC shops already restock on their own, so supply quests are **not** a goal.
 

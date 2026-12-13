@@ -1575,6 +1575,13 @@ pub fn objective_text(state: &WorldState, texts: &Texts, ui: &UiText, o: &Object
             )
         }
         ObjectiveView::Reach { .. } => ui.t_args("ui.quests.reach", &[]),
+        ObjectiveView::Patrol { have, need } => ui.t_args(
+            "ui.quests.patrol",
+            &[
+                base::Arg::Int(i64::from((*have).min(*need))),
+                base::Arg::Int(i64::from(*need)),
+            ],
+        ),
     }
 }
 
@@ -1594,7 +1601,8 @@ fn quests(state: &WorldState, texts: &Texts, ui: &UiText) -> Vec<QuestModel> {
                     let done = match o {
                         ObjectiveView::Item { have, need, .. }
                         | ObjectiveView::Kill { have, need, .. }
-                        | ObjectiveView::Craft { have, need, .. } => have >= need,
+                        | ObjectiveView::Craft { have, need, .. }
+                        | ObjectiveView::Patrol { have, need } => have >= need,
                         ObjectiveView::Talk { done, .. } | ObjectiveView::Reach { done, .. } => *done,
                     };
                     (objective_text(state, texts, ui, o), done)

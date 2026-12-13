@@ -561,6 +561,116 @@ async fn a_town_keeps_its_taxes_up_to_the_ceiling_and_destroys_the_rest() {
     );
 }
 
+async fn treasury(r: &Repository, town: &str) -> u64 {
+    r.town_treasuries()
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|(t, _)| t == town)
+        .map_or(0, |(_, n)| n)
+}
+
+#[tokio::test]
+async fn a_world_quest_holds_its_pay_out_of_the_treasury_and_gives_back_what_nobody_earned() {
+    let r = repo();
+    // The town cannot pay five takers of 100: nothing is held.
+    assert!(
+        !r.world_quest_open(10, "bounty".into(), "hollow".into(), 300, 1000, 100, 5)
+            .await
+            .unwrap()
+    );
+    assert!(r.world_quests().await.unwrap().is_empty());
+    // With 1000 it can: 500 leave the treasury and wait in the escrow.
+    r.town_collect(11, "hollow".into(), 300, 1000, vec![("tax_shop".into(), 700)])
+        .await
+        .unwrap();
+    assert_eq!(treasury(&r, "hollow").await, 1000);
+    assert!(
+        r.world_quest_open(12, "bounty".into(), "hollow".into(), 300, 1000, 100, 5)
+            .await
+            .unwrap()
+    );
+    assert_eq!(treasury(&r, "hollow").await, 500);
+    // Offered already: a second offer changes nothing.
+    assert!(
+        !r.world_quest_open(13, "bounty".into(), "hollow".into(), 300, 1000, 100, 5)
+            .await
+            .unwrap()
+    );
+    assert_eq!(treasury(&r, "hollow").await, 500);
+    // Two take it, one is paid.
+    assert_eq!(r.world_quest_take("bounty".into()).await.unwrap(), Some(1));
+    assert_eq!(r.world_quest_take("bounty".into()).await.unwrap(), Some(2));
+    assert_eq!(r.world_quest_pay(14, "bounty".into(), 100).await.unwrap(), 0);
+    // Withdrawn: 500 - 100 paid - 100 still owed to the second taker = 300 back.
+    assert_eq!(
+        r.world_quest_close(15, "bounty".into(), 300, 1000).await.unwrap(),
+        (300, 0)
+    );
+    assert_eq!(treasury(&r, "hollow").await, 800);
+    let row = &r.world_quests().await.unwrap()[0];
+    assert_eq!((row.open, row.escrow, row.takers, row.paid), (false, 100, 2, 1));
+    // The second taker is paid later: the row goes with the last payment.
+    assert_eq!(r.world_quest_pay(16, "bounty".into(), 100).await.unwrap(), 0);
+    assert!(r.world_quests().await.unwrap().is_empty());
+    let flows = r.town_flows(0).await.unwrap();
+    let get = |f: &str| flows.iter().find(|x| x.1 == f).map(|x| x.2);
+    assert_eq!(
+        (get("escrow"), get("payout"), get("refund"), get("unfunded")),
+        (Some(500), Some(200), Some(300), None)
+    );
+}
+
+#[tokio::test]
+async fn a_payout_beyond_the_escrow_is_unfunded_and_counted_as_a_source() {
+    let r = repo();
+    r.town_collect(1, "hollow".into(), 1000, 1000, Vec::new())
+        .await
+        .unwrap();
+    assert!(
+        r.world_quest_open(2, "bounty".into(), "hollow".into(), 1000, 1000, 100, 1)
+            .await
+            .unwrap()
+    );
+    // Two take a quest with room for one (they took it in the same tick).
+    r.world_quest_take("bounty".into()).await.unwrap();
+    r.world_quest_take("bounty".into()).await.unwrap();
+    assert_eq!(r.world_quest_pay(3, "bounty".into(), 100).await.unwrap(), 0);
+    assert_eq!(r.world_quest_pay(4, "bounty".into(), 100).await.unwrap(), 100);
+    let sources: u64 = r
+        .coin_flow(0)
+        .await
+        .unwrap()
+        .iter()
+        .filter(|c| c.created && c.flow == "quest_reward")
+        .map(|c| c.amount)
+        .sum();
+    assert_eq!(sources, 100, "only what no escrow held is new money");
+}
+
+#[tokio::test]
+async fn a_refund_above_the_ceiling_is_destroyed() {
+    let r = repo();
+    r.town_collect(1, "hollow".into(), 500, 500, Vec::new())
+        .await
+        .unwrap();
+    assert!(
+        r.world_quest_open(2, "bounty".into(), "hollow".into(), 500, 500, 100, 5)
+            .await
+            .unwrap()
+    );
+    assert_eq!(treasury(&r, "hollow").await, 0);
+    // Taxes refill the treasury while the quest is offered.
+    r.town_collect(3, "hollow".into(), 500, 500, vec![("tax_shop".into(), 400)])
+        .await
+        .unwrap();
+    assert_eq!(
+        r.world_quest_close(4, "bounty".into(), 500, 500).await.unwrap(),
+        (500, 400)
+    );
+    assert_eq!(treasury(&r, "hollow").await, 500);
+}
+
 fn with_item(id: u64) -> SavedSheet {
     SavedSheet {
         items: vec![SavedItem {

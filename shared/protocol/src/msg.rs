@@ -1114,6 +1114,11 @@ pub enum ObjectiveView {
         pos: base::TilePos,
         done: bool,
     },
+    /// Protocol 46: visit every point of a patrol, in any order.
+    Patrol {
+        have: u32,
+        need: u32,
+    },
 }
 
 pub(crate) const SNAPSHOT_VARIANT: u32 = 2;

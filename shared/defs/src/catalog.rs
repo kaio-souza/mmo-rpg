@@ -72,6 +72,8 @@ pub struct Catalog {
     pub(crate) goals: BTreeMap<String, String>,
     /// `towns/`: treasuries and taxes.
     pub(crate) towns: BTreeMap<String, String>,
+    /// `signals/`: what the zones measure to switch world quests on.
+    pub(crate) signals: BTreeMap<String, String>,
     /// `damage_types/`.
     pub(crate) damage_types: BTreeMap<String, String>,
     /// `statuses/`: what blows leave, by name.
@@ -155,6 +157,8 @@ pub struct ValidatedCatalog {
     goals: Vec<crate::GoalDef>,
     /// Towns, sorted by id.
     towns: Vec<crate::TownDef>,
+    /// Signals, sorted by id.
+    signals: Vec<crate::SignalDef>,
     /// The gifts a new character picks from; empty: none offered.
     gifts: Vec<crate::GiftDef>,
     /// Damage types, sorted by id.
@@ -573,6 +577,8 @@ impl Catalog {
             goals: &self.goals,
             looks: &appearance,
             lore: &self.lore,
+            signals: &self.signals.keys().cloned().collect(),
+            towns: &self.towns.keys().cloned().collect(),
         };
         let key =
             |problems: &mut Vec<ContentProblem>, k: String, problem: &dyn Fn(String) -> ContentProblem| {
@@ -767,14 +773,19 @@ impl Catalog {
         // A place to reach is walkable ground of some zone.
         for q in &quests {
             for o in &q.objectives {
-                if let crate::Objective::Reach { pos, .. } = o {
+                let places: &[base::TilePos] = match o {
+                    crate::Objective::Reach { pos, .. } => std::slice::from_ref(pos),
+                    crate::Objective::Patrol { points, .. } => points,
+                    _ => &[],
+                };
+                for pos in places {
                     let ok = crate::zone::zone_at(&zones, *pos)
                         .and_then(|z| z.tile_at(*pos))
                         .is_some_and(|t| !t.blocks_movement);
                     if !ok {
                         problems.push(ContentProblem::File {
                             path: format!("quests/{}.ron", q.id),
-                            message: format!("Reach ({}, {}): not walkable ground of any zone", pos.x, pos.y),
+                            message: format!("({}, {}): not walkable ground of any zone", pos.x, pos.y),
                         });
                     }
                 }
@@ -1206,6 +1217,40 @@ impl Catalog {
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };
+        let signals = {
+            let p = &mut problems;
+            let (zone_defs, monster_names) = (&zones, &monster_ids);
+            crate::signal::validate_signals(
+                &self.signals,
+                |name| monster_names.get(name).copied(),
+                |name| {
+                    zone_defs
+                        .iter()
+                        .position(|z| z.name == name)
+                        .and_then(|i| u32::try_from(i).ok())
+                        .map(ZoneId::new)
+                },
+                |path, message| p.push(ContentProblem::File { path, message }),
+            )
+        };
+        // A world quest's escrow must fit in the town that pays it, or it
+        // could never be offered.
+        for q in &quests {
+            let Some(w) = q.world() else { continue };
+            if let Some(t) = towns.iter().find(|t| t.id == w.town)
+                && w.escrow(&q.rewards) > t.ceiling
+            {
+                problems.push(ContentProblem::File {
+                    path: format!("quests/{}.ron", q.id),
+                    message: format!(
+                        "offer: the escrow ({} coins) is above the ceiling of town `{}` ({}): it could never be funded",
+                        w.escrow(&q.rewards),
+                        t.id,
+                        t.ceiling
+                    ),
+                });
+            }
+        }
         let gifts = {
             let p = &mut problems;
             crate::gift::validate_gifts(
@@ -1457,6 +1502,7 @@ impl Catalog {
             dungeons,
             goals,
             towns,
+            signals,
             gifts,
             damage_types,
             statuses,
@@ -2409,6 +2455,11 @@ impl ValidatedCatalog {
     /// Towns, sorted by id.
     pub fn towns(&self) -> &[crate::TownDef] {
         &self.towns
+    }
+
+    /// Signals, sorted by id.
+    pub fn signals(&self) -> &[crate::SignalDef] {
+        &self.signals
     }
 
     /// The town that holds `zone`, if any.

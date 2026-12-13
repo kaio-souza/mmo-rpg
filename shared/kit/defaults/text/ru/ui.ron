@@ -361,6 +361,7 @@
     "ui.quests.kill": "Победить: {monster} {have}/{need}",
     "ui.quests.craft": "Создать: {item} {have}/{need}",
     "ui.quests.reach": "Доберитесь до отмеченного места",
+    "ui.quests.patrol": "Обойдите все отмеченные места: {have}/{need}",
     "ui.item.damage": "Урон: {min}–{max} (+{attribute})",
     "ui.item.speed": "Удар каждые {seconds} с",
     "ui.item.range": "Дальность: {tiles} клеток",

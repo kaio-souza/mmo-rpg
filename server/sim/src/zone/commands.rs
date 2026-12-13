@@ -110,6 +110,16 @@ impl Zone {
             Command::GoalsDone { ids } => {
                 self.goals_done = ids.iter().cloned().collect();
             }
+            Command::WorldQuests { ids } => {
+                self.offered_names = ids.iter().cloned().collect();
+                self.resolve_offered();
+                // Players see the quests the world offers: markers change.
+                for h in self.by_player.values().copied().collect::<Vec<_>>() {
+                    if let Ok(p) = self.world.query_one_mut::<&mut PlayerComp>(h) {
+                        p.dirty_quests = true;
+                    }
+                }
+            }
             Command::TakenItems { keys } => {
                 let cat = &self.content.catalog;
                 self.taken_items = keys

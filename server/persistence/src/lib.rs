@@ -337,6 +337,27 @@ pub struct CoinFlowRow {
     pub amount: u64,
 }
 
+/// The escrow of one world quest ([world quests](../../../docs/world-quests.md)).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorldQuestRow {
+    pub quest: String,
+    pub town: String,
+    /// Coins held out of the town's treasury.
+    pub escrow: u64,
+    /// Pay of one taker.
+    pub each: u64,
+    /// Players who took the quest, in every offer so far.
+    pub takers: u64,
+    /// Players paid so far.
+    pub paid: u64,
+    /// Players who took it in the current offer.
+    pub cycle: u64,
+    /// On offer now (not only waiting for its takers to be paid).
+    pub open: bool,
+    /// Unix second the current offer began.
+    pub since: u64,
+}
+
 /// Telemetry samples older than this are deleted on save: 7 days.
 pub const TELEMETRY_KEEP_SECS: u64 = 7 * 24 * 60 * 60;
 
@@ -659,6 +680,61 @@ impl Repository {
     ) -> Result<u64, RepoError> {
         match self {
             Repository::Sqlite(r) => r.town_collect(at, town, start, ceiling, taxes).await,
+        }
+    }
+
+    /// Offers a world quest by holding its escrow out of the town's
+    /// treasury; `false` when it is already offered or the town cannot pay.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn world_quest_open(
+        &self,
+        at: u64,
+        quest: String,
+        town: String,
+        start: u64,
+        ceiling: u64,
+        each: u64,
+        capacity: u32,
+    ) -> Result<bool, RepoError> {
+        match self {
+            Repository::Sqlite(r) => {
+                r.world_quest_open(at, quest, town, start, ceiling, each, capacity)
+                    .await
+            }
+        }
+    }
+
+    /// A player took a world quest: the takers of this offer so far.
+    pub async fn world_quest_take(&self, quest: String) -> Result<Option<u32>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.world_quest_take(quest).await,
+        }
+    }
+
+    /// A player was paid for a world quest: the coins its escrow lacked.
+    pub async fn world_quest_pay(&self, at: u64, quest: String, coins: u64) -> Result<u64, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.world_quest_pay(at, quest, coins).await,
+        }
+    }
+
+    /// Withdraws a world quest: `(refunded, destroyed)` coins.
+    pub async fn world_quest_close(
+        &self,
+        at: u64,
+        quest: String,
+        start: u64,
+        ceiling: u64,
+    ) -> Result<(u64, u64), RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.world_quest_close(at, quest, start, ceiling).await,
+        }
+    }
+
+    /// Every world quest with an escrow.
+    pub async fn world_quests(&self) -> Result<Vec<WorldQuestRow>, RepoError> {
+        match self {
+            Repository::Sqlite(r) => r.world_quests().await,
         }
     }
 

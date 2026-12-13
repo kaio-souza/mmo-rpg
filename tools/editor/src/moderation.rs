@@ -74,8 +74,22 @@ pub async fn economy(db: &Db) -> Result<Value, String> {
             json!({ "id": id, "treasury": coins, "flows": by_flow })
         })
         .collect();
+    // World quests with an escrow: on offer or waiting for their takers.
+    let world: Vec<Value> = repo
+        .world_quests()
+        .await
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|w| {
+            json!({
+                "quest": w.quest, "town": w.town, "escrow": w.escrow, "each": w.each,
+                "takers": w.takers, "paid": w.paid, "open": w.open,
+            })
+        })
+        .collect();
     Ok(json!({
         "towns": towns,
+        "world_quests": world,
         "characters": e.characters,
         "coins": e.coins,
         "levels": e.levels.iter().map(|(l, n)| json!([l, n])).collect::<Vec<_>>(),

@@ -23,6 +23,7 @@ pub(crate) fn quest_goal(
         match o {
             Objective::Talk { npc } if !done(i) => return npc_place(cat, from, |id| id == *npc),
             Objective::Reach { pos, .. } if !done(i) => return Some(*pos),
+            Objective::Patrol { points, .. } if !done(i) => return nearest(from, points.iter().copied()),
             Objective::Kill { monster, .. } if !done(i) => {
                 let spawns = cat
                     .zones()

@@ -326,6 +326,10 @@ pub fn player_frames(out: &TickOutput) -> Vec<(PlayerId, Bytes)> {
                                 pos: *pos,
                                 done: *done,
                             },
+                            sim::ObjectiveView::Patrol { have, need } => protocol::ObjectiveView::Patrol {
+                                have: *have,
+                                need: *need,
+                            },
                         })
                         .collect(),
                 })

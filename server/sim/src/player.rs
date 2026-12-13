@@ -9,6 +9,17 @@ use base::{DialogueId, ItemId, NpcId, QuestId, RecipeId};
 use defs::{AFFINITY_MAX, Effect, Objective, QuestStatus, Reward, ValidatedCatalog};
 use serde::{Deserialize, Serialize};
 
+/// Whether `quest` may be started now: an ordinary quest always, a world
+/// quest only while the world asks for it (`offered`).
+pub(crate) fn quest_offered(
+    cat: &ValidatedCatalog,
+    offered: &std::collections::BTreeSet<QuestId>,
+    quest: QuestId,
+) -> bool {
+    cat.quest(quest)
+        .is_some_and(|d| d.world().is_none() || offered.contains(&quest))
+}
+
 /// Slots of the backpack until backpacks are items (phase 4).
 pub const BACKPACK_SLOTS: usize = 20;
 
@@ -202,6 +213,12 @@ impl PlayerData {
     pub fn pay_tax(&mut self, n: u64) -> Result<(), Fail> {
         self.coins = self.coins.checked_sub(n).ok_or(Fail::NotPossible)?;
         Ok(())
+    }
+
+    /// Coins in from a town's escrow (a world quest's pay): they already
+    /// existed, so it is not a source of the telemetry.
+    pub fn receive_coins(&mut self, n: u64) {
+        self.coins = self.coins.saturating_add(n);
     }
 
     pub fn knows(&self, recipe: RecipeId) -> bool {
@@ -433,9 +450,10 @@ impl PlayerData {
             && def.objectives.iter().enumerate().all(|(i, o)| match o {
                 Objective::Item { item, qty } => self.count(*item) >= u64::from(*qty),
                 Objective::Talk { .. } => q.talked & (1 << i) != 0,
-                Objective::Kill { .. } | Objective::Craft { .. } | Objective::Reach { .. } => {
-                    q.progress.get(i).copied().unwrap_or(0) >= o.needed()
-                }
+                Objective::Kill { .. }
+                | Objective::Craft { .. }
+                | Objective::Reach { .. }
+                | Objective::Patrol { .. } => o.done_with(q.progress.get(i).copied().unwrap_or(0)),
             })
     }
 
@@ -446,6 +464,24 @@ impl PlayerData {
         for q in self.quests.iter_mut().filter(|q| !q.completed) {
             let Some(def) = cat.quest(q.quest) else { continue };
             for (i, o) in def.objectives.iter().enumerate() {
+                if let (Objective::Patrol { points, radius }, Deed::At(at)) = (o, deed) {
+                    let mut seen = q.progress.get(i).copied().unwrap_or(0);
+                    for (bit, pos) in points.iter().enumerate() {
+                        if pos.distance(at) <= u32::from(*radius) {
+                            seen |= 1u32.checked_shl(u32::try_from(bit).unwrap_or(31)).unwrap_or(0);
+                        }
+                    }
+                    if q.progress.len() <= i {
+                        q.progress.resize(i.saturating_add(1), 0);
+                    }
+                    if let Some(c) = q.progress.get_mut(i)
+                        && *c != seen
+                    {
+                        *c = seen;
+                        changed = true;
+                    }
+                    continue;
+                }
                 let add = match (o, deed) {
                     (Objective::Kill { monster, .. }, Deed::Killed(m)) if *monster == m => 1,
                     (Objective::Craft { item, .. }, Deed::Crafted(it, n)) if *item == it => n,
@@ -473,8 +509,11 @@ impl PlayerData {
     /// Some active quest has a place to reach.
     pub fn travelling(&self, cat: &ValidatedCatalog) -> bool {
         self.quests.iter().filter(|q| !q.completed).any(|q| {
-            cat.quest(q.quest)
-                .is_some_and(|d| d.objectives.iter().any(|o| matches!(o, Objective::Reach { .. })))
+            cat.quest(q.quest).is_some_and(|d| {
+                d.objectives
+                    .iter()
+                    .any(|o| matches!(o, Objective::Reach { .. } | Objective::Patrol { .. }))
+            })
         })
     }
 
@@ -543,6 +582,8 @@ impl PlayerData {
         for r in &def.rewards {
             match r {
                 Reward::Item { item, qty } => self.give(cat, *item, *qty)?,
+                // A world quest pays from its town's escrow: not new coins.
+                Reward::Coins(n) if def.world().is_some() => self.receive_coins(*n),
                 Reward::Coins(n) => self.gain_coins(CoinFlow::QuestReward, *n),
                 // The sheet is not here: whoever completes the quest
                 // teaches `QuestDef::techniques` (`dialogue::choose`).
@@ -568,6 +609,7 @@ impl PlayerData {
         npc: NpcId,
         dialogue: Option<DialogueId>,
         now: u64,
+        offered: &std::collections::BTreeSet<QuestId>,
     ) -> Option<QuestMarker> {
         let effects = || {
             dialogue
@@ -591,7 +633,10 @@ impl PlayerData {
             return Some(QuestMarker::Talk);
         }
         effects()
-            .any(|e| matches!(e, Effect::StartQuest(q) if self.status(cat, *q, now) == QuestStatus::NotStarted))
+            .any(|e| {
+                matches!(e, Effect::StartQuest(q)
+                    if self.status(cat, *q, now) == QuestStatus::NotStarted && quest_offered(cat, offered, *q))
+            })
             .then_some(QuestMarker::Available)
     }
 
@@ -706,6 +751,14 @@ impl PlayerData {
                             pos: *pos,
                             done: q.completed || q.progress.get(i).copied().unwrap_or(0) > 0,
                         },
+                        Objective::Patrol { .. } => ObjectiveView::Patrol {
+                            have: if q.completed {
+                                o.needed()
+                            } else {
+                                o.count_of(q.progress.get(i).copied().unwrap_or(0))
+                            },
+                            need: o.needed(),
+                        },
                     })
                     .collect();
                 let goal = match from {
@@ -717,7 +770,7 @@ impl PlayerData {
                                 || def
                                     .objectives
                                     .get(i)
-                                    .is_some_and(|o| q.progress.get(i).copied().unwrap_or(0) >= o.needed())
+                                    .is_some_and(|o| o.done_with(q.progress.get(i).copied().unwrap_or(0)))
                         },
                         |item| self.count(item),
                         from,

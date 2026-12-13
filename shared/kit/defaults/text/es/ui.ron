@@ -361,6 +361,7 @@
     "ui.quests.kill": "Derrota a {monster}: {have}/{need}",
     "ui.quests.craft": "Fabrica {item}: {have}/{need}",
     "ui.quests.reach": "Viaja al lugar marcado",
+    "ui.quests.patrol": "Visita todos los lugares marcados: {have}/{need}",
     "ui.item.damage": "Daño: {min}–{max} (+{attribute})",
     "ui.item.speed": "Un golpe cada {seconds} s",
     "ui.item.range": "Alcance: {tiles} casillas",

@@ -129,6 +129,11 @@ pub enum FromZone {
     /// `(town id, kind, coins)`. They are not destroyed: the gateway puts
     /// them in the treasuries.
     Taxes(Vec<(String, sim::TaxKind, u64)>),
+    /// What each signal measured in this zone at the end of its window:
+    /// `(signal id, value)`.
+    Signals(Vec<(String, u64)>),
+    /// World quests taken or completed here: `(quest id, what happened)`.
+    WorldQuests(Vec<(String, sim::WorldQuestEvent)>),
 }
 
 pub struct GatewayEnd {

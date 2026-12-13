@@ -30,7 +30,7 @@ Start here, then read only the page you need.
 | [Mechanics](mechanics.md) | What the engine does today, and the mechanics a game could add later |
 | [Game feel](game-feel.md) | Built: camera shake, hit flash, gliding health bars, damage numbers, particle effects as data |
 | [Damage types](damage-types.md) | Built: blow types named by content, resistances and weaknesses on monsters, equipment and titles |
-| [World quests](world-quests.md) | Planned: quests the world switches on and off, funded and withdrawn by signals |
+| [World quests](world-quests.md) | Quests the world switches on and off: signals, escrow from a town, withdrawal (first step built; events, conditions and the live board planned) |
 | [Towns and politics](towns-and-politics.md) | Planned: town treasury, taxes, guards, legitimacy, laws, factions, councils |
 | [Crafting with skill](crafting-minigames.md) | Planned: optional crafting minigames judged by the server, masterworks |
 | [Server projects](server-projects.md) | Planned: collective works; delivered items live on in armouries, buildings and the chronicle |

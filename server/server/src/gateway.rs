@@ -27,6 +27,7 @@ mod session;
 mod social;
 mod towns;
 mod unique;
+mod world_quests;
 
 use chunks::{encode_chunks, world_objects, world_words};
 pub use instance::InstanceSpawner;
@@ -169,6 +170,8 @@ struct ZoneConn {
 
 /// Results of tasks, back on the gateway task.
 pub enum Done {
+    /// A database task of a world quest finished.
+    World(world_quests::WorldDone),
     Session {
         c: ConnectionId,
         account: AccountId,
@@ -319,6 +322,8 @@ pub struct Gateway {
     holders: BTreeMap<String, CharacterId>,
     /// How far the server got in each goal.
     goals: goals::Goals,
+    /// Signals followed and world quests on offer.
+    world: world_quests::WorldQuests,
     /// Instance copies in use.
     instances: instance::Instances,
     /// Dungeon lockouts running: `(character, dungeon)` → unix second.
@@ -385,6 +390,7 @@ impl Gateway {
             rankings: feats::RankingCache::default(),
             holders: BTreeMap::new(),
             goals: goals::Goals::default(),
+            world: world_quests::WorldQuests::default(),
             instances: instance::Instances::default(),
             lockouts: BTreeMap::new(),
             next_heir_check: 0,
@@ -408,6 +414,7 @@ impl Gateway {
         }
         self.load_holders().await;
         self.load_goals().await;
+        self.load_world_quests().await;
         self.load_lockouts().await;
         let mut second = tokio::time::interval(Duration::from_secs(1));
         loop {
@@ -723,6 +730,7 @@ impl Gateway {
         // Saved within a second of a change: a crash loses little.
         self.save_login_blocks();
         self.save_goals();
+        self.world_quests_second(unix);
         self.registrations.forget_old(now);
         self.social_second(unix);
         self.pump_queue();

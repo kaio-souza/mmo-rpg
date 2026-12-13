@@ -69,6 +69,7 @@ impl Gateway {
 
     pub(super) fn on_done(&mut self, done: Done) {
         match done {
+            Done::World(w) => self.on_world_done(w),
             Done::Session {
                 c,
                 account,

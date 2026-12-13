@@ -162,6 +162,15 @@ pub struct Zone {
     pub(crate) taken_items: std::collections::BTreeSet<base::ItemId>,
     /// Server goals reached (`Command::GoalsDone`).
     pub(crate) goals_done: std::collections::BTreeSet<String>,
+    /// World quests on offer (`Command::WorldQuests`).
+    pub(crate) offered: std::collections::BTreeSet<base::QuestId>,
+    /// The same by name, kept to resolve again when content reloads (ids
+    /// are positions in the list).
+    pub(crate) offered_names: std::collections::BTreeSet<String>,
+    /// World quests taken or paid since the last tick's output.
+    pub(crate) world_events: Vec<(String, crate::WorldQuestEvent)>,
+    /// When players fell, newest last: what `PlayerDeaths` signals count.
+    pub(crate) death_ticks: Vec<u64>,
     /// Teleports asked this tick (a dialogue), done after movement.
     pub(crate) teleports: Vec<(PlayerId, TilePos)>,
     /// Lore opened this tick: `(player, lore id, first reading)`.
@@ -215,6 +224,10 @@ impl Zone {
             lore_opened: Vec::new(),
             taken_items: std::collections::BTreeSet::new(),
             goals_done: std::collections::BTreeSet::new(),
+            offered: std::collections::BTreeSet::new(),
+            offered_names: std::collections::BTreeSet::new(),
+            world_events: Vec::new(),
+            death_ticks: Vec::new(),
             replay: ReplayLog::new(def.name.clone(), catalog.content_hash(), seed),
             rng: Rng64::new(seed),
             item_ids: None,
@@ -327,6 +340,7 @@ impl Zone {
         fight::burn(self, out);
         fight::fallen(self, out);
         fight::respawn(self);
+        crate::signal::run(self, out);
         self.close_far_dialogues(out);
         self.close_far_shops(out);
         self.flush_player_views(out);
@@ -388,6 +402,7 @@ impl Zone {
     fn flush_player_views(&mut self, out: &mut TickOutput) {
         let content = self.content.clone();
         let now = self.now_unix;
+        let offered = self.offered.clone();
         // Quest markers read every NPC of the zone, and only a player whose
         // quests changed asks for them: on a tick where nothing changed the
         // list is not built at all.
@@ -425,7 +440,10 @@ impl Zone {
                     let marks = npcs
                         .iter()
                         .filter_map(|(id, npc, dialogue)| {
-                            Some((*id, p.data.marker(&content.catalog, *npc, *dialogue, now)?))
+                            Some((
+                                *id,
+                                p.data.marker(&content.catalog, *npc, *dialogue, now, &offered)?,
+                            ))
                         })
                         .collect();
                     out.markers.push((player, marks));
@@ -460,6 +478,16 @@ impl Zone {
             out.coins.append(&mut p.data.coin_log);
         }
         out.coins.sort();
+    }
+
+    /// The ids of the world quests on offer, from their names.
+    pub(crate) fn resolve_offered(&mut self) {
+        let cat = &self.content.catalog;
+        self.offered = self
+            .offered_names
+            .iter()
+            .filter_map(|n| cat.quest_by_name(n).map(|(q, _)| q))
+            .collect();
     }
 
     pub fn content(&self) -> &Arc<Content> {

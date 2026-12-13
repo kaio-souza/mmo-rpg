@@ -1166,6 +1166,7 @@ pub(crate) fn die(z: &mut Zone, h: hecs::Entity, out: &mut TickOutput) {
     let now_unix = z.now_unix;
     if z.world.get::<&PlayerComp>(h).is_ok() {
         crate::server_goal::contribute(z, "deaths", "", 1, out);
+        crate::signal::note_death(z);
     }
     let Ok((fi, p, body)) = z
         .world

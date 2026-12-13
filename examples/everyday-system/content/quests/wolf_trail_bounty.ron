@@ -1,0 +1,7 @@
+// A bounty the meadow's town posts while the trail's wolves go unchallenged; its treasury holds the coins.
+(
+    rank: F,
+    objectives: [Kill(monster: "wolf", qty: 3)],
+    rewards: [Coins(120)],
+    offer: World(signal: "wolves_unchallenged", town: "meadow_town", max_takers: 5, expires_secs: 3600, withdraw_after: 2),
+)

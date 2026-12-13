@@ -1,0 +1,10 @@
+// The trail's wolves are all alive (6 of them) for three minutes in a row: nobody is hunting there.
+// A calm window (a wolf is gone) is forgiven once.
+(
+    measure: MonstersAlive(monster: "wolf", zone: Some("wolf_trail")),
+    window_secs: 60,
+    threshold: 6,
+    direction: Above,
+    patience: 3,
+    gap_tolerance: 1,
+)

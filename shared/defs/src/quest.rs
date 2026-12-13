@@ -12,6 +12,10 @@
 //!
 //! A reward may also be `Technique("<id>")`: the quest teaches it.
 //!
+//! `offer: World(...)` hands the quest to the world: it is offered only
+//! while a [signal](../../../docs/world-quests.md) is on and its town pays
+//! the coins (`Always`, the default, is today's behaviour).
+//!
 //! Name and description are always `quest.<id>.name` and `quest.<id>.desc`.
 //! New objective kinds (kill, reach a region...) are appended as variants.
 
@@ -53,15 +57,73 @@ pub enum Objective {
     Reach { pos: base::TilePos, radius: u8 },
     /// Craft `qty` of this item while the quest is active.
     Craft { item: ItemId, qty: u32 },
+    /// Visit every one of `points` (global), in any order, each within
+    /// `radius` tiles. The progress is a bit per point.
+    Patrol { points: Vec<base::TilePos>, radius: u8 },
 }
 
+/// Most points of one patrol (the progress is one bit each).
+pub const MAX_PATROL_POINTS: usize = 8;
+
 impl Objective {
-    /// The count this objective needs (`Reach` and `Talk`: 1).
+    /// The count this objective needs (`Reach` and `Talk`: 1, `Patrol`:
+    /// its points).
     pub fn needed(&self) -> u32 {
         match self {
             Objective::Item { qty, .. } | Objective::Kill { qty, .. } | Objective::Craft { qty, .. } => *qty,
             Objective::Talk { .. } | Objective::Reach { .. } => 1,
+            Objective::Patrol { points, .. } => u32::try_from(points.len()).unwrap_or(u32::MAX),
         }
+    }
+
+    /// What a saved progress value means as a count: the value itself,
+    /// except for `Patrol`, whose value has a bit for each point seen.
+    pub fn count_of(&self, progress: u32) -> u32 {
+        match self {
+            Objective::Patrol { .. } => progress.count_ones(),
+            _ => progress,
+        }
+    }
+
+    /// Whether the saved progress value completes the objective.
+    pub fn done_with(&self, progress: u32) -> bool {
+        self.count_of(progress) >= self.needed()
+    }
+}
+
+/// How a quest reaches players.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum Offer {
+    /// Whoever holds it in a dialogue may start it (today's behaviour).
+    #[default]
+    Always,
+    /// Only while the world asks for it.
+    World(WorldOffer),
+}
+
+/// The terms of a world quest ([world quests](../../../docs/world-quests.md)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorldOffer {
+    /// The signal that switches the quest on (`signals/<id>.ron`).
+    pub signal: String,
+    /// The town whose treasury pays the coins (`towns/<id>.ron`).
+    pub town: String,
+    /// Players who may take it while it is offered.
+    pub max_takers: u32,
+    /// Seconds until the offer ends whatever the signal says.
+    pub expires_secs: u32,
+    /// Calm windows of the signal before the offer is withdrawn.
+    pub withdraw_after: u8,
+}
+
+impl WorldOffer {
+    /// The coins held back when the quest is offered: every taker's pay.
+    pub fn escrow(&self, rewards: &[Reward]) -> u64 {
+        let each: u64 = rewards
+            .iter()
+            .map(|r| if let Reward::Coins(n) = r { *n } else { 0 })
+            .fold(0, u64::saturating_add);
+        each.saturating_mul(u64::from(self.max_takers))
     }
 }
 
@@ -122,6 +184,8 @@ pub struct QuestDef {
     pub cooldown_secs: u32,
     pub objectives: Vec<Objective>,
     pub rewards: Vec<Reward>,
+    /// How the quest reaches players.
+    pub offer: Offer,
     /// `quest.<id>.name`.
     pub name: TextId,
     /// `quest.<id>.desc`.
@@ -129,6 +193,22 @@ pub struct QuestDef {
 }
 
 impl QuestDef {
+    /// The coins one player earns by completing it.
+    pub fn coins(&self) -> u64 {
+        self.rewards
+            .iter()
+            .map(|r| if let Reward::Coins(n) = r { *n } else { 0 })
+            .fold(0, u64::saturating_add)
+    }
+
+    /// The world offer, if the quest has one.
+    pub fn world(&self) -> Option<&WorldOffer> {
+        match &self.offer {
+            Offer::World(w) => Some(w),
+            Offer::Always => None,
+        }
+    }
+
     /// Techniques the quest teaches on completion.
     pub fn techniques(&self) -> impl Iterator<Item = TechniqueId> + '_ {
         self.rewards.iter().filter_map(|r| match r {
@@ -152,6 +232,39 @@ pub(crate) struct QuestFile {
     objectives: Vec<ObjectiveFile>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     rewards: Vec<RewardFile>,
+    /// Who may be offered the quest, and when.
+    #[serde(default, skip_serializing_if = "OfferFile::is_always")]
+    offer: OfferFile,
+}
+
+#[derive(Debug, Default, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub(crate) enum OfferFile {
+    /// Whoever holds it in a dialogue may start it.
+    #[default]
+    Always,
+    /// Only while a signal is on; a town pays the coins.
+    World {
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SignalRef"))]
+        signal: String,
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::TownRef"))]
+        town: String,
+        #[cfg_attr(feature = "editor", schemars(range(min = 1)))]
+        max_takers: u32,
+        expires_secs: u32,
+        #[serde(default = "two_windows")]
+        withdraw_after: u8,
+    },
+}
+
+fn two_windows() -> u8 {
+    2
+}
+
+impl OfferFile {
+    fn is_always(&self) -> bool {
+        matches!(self, OfferFile::Always)
+    }
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -186,6 +299,12 @@ pub(crate) enum ObjectiveFile {
         item: String,
         #[cfg_attr(feature = "editor", schemars(range(min = 1)))]
         qty: u32,
+    },
+    /// Visit every point, in any order.
+    Patrol {
+        points: Vec<base::TilePos>,
+        #[serde(default = "two")]
+        radius: u8,
     },
 }
 
@@ -227,6 +346,10 @@ pub(crate) struct Names<'a> {
     pub looks: &'a crate::appearance::AppearanceDef,
     /// Lore a dialogue may open (`lore/`, by id).
     pub lore: &'a BTreeMap<String, String>,
+    /// Signals a world quest may wait for (`signals/`).
+    pub signals: &'a std::collections::BTreeSet<String>,
+    /// Towns that may pay a world quest (`towns/`).
+    pub towns: &'a std::collections::BTreeSet<String>,
 }
 
 pub(crate) fn parse_quest(
@@ -287,6 +410,16 @@ pub(crate) fn parse_quest(
                     objectives.push(Objective::Craft { item: it, qty: *qty });
                 }
             }
+            ObjectiveFile::Patrol { points, radius } => {
+                if points.len() < 2 || points.len() > MAX_PATROL_POINTS {
+                    problems.push(format!("Patrol needs 2 to {MAX_PATROL_POINTS} points"));
+                } else {
+                    objectives.push(Objective::Patrol {
+                        points: points.clone(),
+                        radius: *radius,
+                    });
+                }
+            }
         }
     }
     let mut rewards = Vec::with_capacity(file.rewards.len());
@@ -304,6 +437,37 @@ pub(crate) fn parse_quest(
             },
         }
     }
+    let offer = match &file.offer {
+        OfferFile::Always => Offer::Always,
+        OfferFile::World {
+            signal,
+            town,
+            max_takers,
+            expires_secs,
+            withdraw_after,
+        } => {
+            if !names.signals.contains(signal) {
+                problems.push(format!("offer: signal `{signal}` not found"));
+            }
+            if !names.towns.contains(town) {
+                problems.push(format!("offer: town `{town}` not found"));
+            }
+            if *max_takers == 0 || *expires_secs == 0 || *withdraw_after == 0 {
+                problems.push("offer: max_takers, expires_secs and withdraw_after must be at least 1".into());
+            }
+            if file.repeatable {
+                problems
+                    .push("offer: a world quest is not repeatable (the escrow pays each taker once)".into());
+            }
+            Offer::World(WorldOffer {
+                signal: signal.clone(),
+                town: town.clone(),
+                max_takers: *max_takers,
+                expires_secs: *expires_secs,
+                withdraw_after: *withdraw_after,
+            })
+        }
+    };
     if problems.is_empty() {
         Ok(QuestDef {
             id: id.to_owned(),
@@ -312,6 +476,7 @@ pub(crate) fn parse_quest(
             cooldown_secs: file.cooldown_secs,
             objectives,
             rewards,
+            offer,
             name,
             description,
         })

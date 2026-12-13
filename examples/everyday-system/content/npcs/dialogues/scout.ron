@@ -3,6 +3,21 @@
     nodes: {
         "greeting": (
             text: "npc.scout.greeting",
+            options: [
+                // Only while the world asks for them: the signal "wolves_unchallenged" is on and the town paid.
+                (text: "npc.scout.option.bounty", next: "taken", when: All([Offered("wolf_trail_bounty"), Quest(quest: "wolf_trail_bounty", state: NotStarted)]), effects: [StartQuest("wolf_trail_bounty")]),
+                (text: "npc.scout.option.bounty_done", next: "paid", when: QuestReady("wolf_trail_bounty"), effects: [CompleteQuest("wolf_trail_bounty")]),
+                (text: "npc.scout.option.patrol", next: "taken", when: All([Offered("trail_patrol"), Quest(quest: "trail_patrol", state: NotStarted)]), effects: [StartQuest("trail_patrol")]),
+                (text: "npc.scout.option.patrol_done", next: "paid", when: QuestReady("trail_patrol"), effects: [CompleteQuest("trail_patrol")]),
+                (text: "npc.scout.option.bye"),
+            ],
+        ),
+        "taken": (
+            text: "npc.scout.taken",
+            options: [(text: "npc.scout.option.bye")],
+        ),
+        "paid": (
+            text: "npc.scout.paid",
             options: [(text: "npc.scout.option.bye")],
         ),
     },

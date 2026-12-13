@@ -50,6 +50,9 @@ pub enum Condition {
     GoalDone(String),
     /// Night, day or a weather in the NPC's zone now.
     Moment(crate::Moment),
+    /// The quest is on offer: a quest with `offer: Always` always is; a
+    /// world quest only while the world asks for it.
+    Offered(QuestId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -123,6 +126,7 @@ pub(crate) enum ConditionFile {
     Karma(i32),
     GoalDone(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::GoalRef"))] String),
     Moment(crate::Moment),
+    Offered(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::QuestRef"))] String),
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -222,6 +226,7 @@ pub(crate) fn condition(
             state: *state,
         },
         ConditionFile::QuestReady(q) => Condition::QuestReady(quest(names, problems, q)?),
+        ConditionFile::Offered(q) => Condition::Offered(quest(names, problems, q)?),
         ConditionFile::Affinity(v) => {
             affinity(problems, *v);
             Condition::Affinity(*v)

@@ -19,6 +19,8 @@ struct Who<'a> {
     now: u64,
     /// Server goals reached.
     goals_done: &'a std::collections::BTreeSet<String>,
+    /// World quests on offer now.
+    offered: &'a std::collections::BTreeSet<base::QuestId>,
     /// Night or not, and the weather, in the zone now.
     moment: (bool, Option<defs::Weather>),
 }
@@ -38,6 +40,7 @@ fn holds(cat: &ValidatedCatalog, who: Who<'_>, npc: NpcId, c: &Condition) -> boo
         Condition::TechniqueKnown(t) => who.sheet.technique(*t).is_some(),
         Condition::Karma(min) => who.sheet.karma >= *min,
         Condition::GoalDone(g) => who.goals_done.contains(g),
+        Condition::Offered(q) => crate::player::quest_offered(cat, who.offered, *q),
         Condition::Moment(m) => m.holds(who.moment.0, who.moment.1),
     }
 }
@@ -106,6 +109,7 @@ impl Zone {
             sheet: &p.growth.sheet,
             now: self.now_unix,
             goals_done: &self.goals_done,
+            offered: &self.offered,
             moment,
         };
         let shown = visible(cat, who, npc, node);
@@ -164,6 +168,7 @@ impl Zone {
             sheet: &sheet,
             now: self.now_unix,
             goals_done: &self.goals_done,
+            offered: &self.offered,
             moment,
         };
         if chosen.when.as_ref().is_some_and(|c| !holds(cat, who, npc, c)) {
@@ -175,6 +180,8 @@ impl Zone {
         let mut teleport = None;
         let mut reads = Vec::new();
         let mut karma = 0i32;
+        // World quests taken or paid: told to the gateway once all worked.
+        let mut events = Vec::new();
         // A barber or a tailor: `(part, option, colour)`, set once the
         // rest succeeded.
         let mut looks: Vec<(String, Option<String>, Option<String>)> = Vec::new();
@@ -191,6 +198,15 @@ impl Zone {
                 Effect::CompleteQuest(q) => {
                     data = self.apply_effect(&content, npc, data, effect)?;
                     taught.extend(cat.quest(*q).into_iter().flat_map(|d| d.techniques()));
+                    if let Some(def) = cat.quest(*q).filter(|d| d.world().is_some()) {
+                        events.push((def.id.clone(), crate::WorldQuestEvent::Paid(def.coins())));
+                    }
+                }
+                Effect::StartQuest(q) => {
+                    data = self.apply_effect(&content, npc, data, effect)?;
+                    if let Some(def) = cat.quest(*q).filter(|d| d.world().is_some()) {
+                        events.push((def.id.clone(), crate::WorldQuestEvent::Taken));
+                    }
                 }
                 _ => data = self.apply_effect(&content, npc, data, effect)?,
             }
@@ -214,6 +230,7 @@ impl Zone {
         if karma != 0 {
             p.growth.sheet.change_karma(karma);
         }
+        self.world_events.extend(events);
         for id in reads {
             let new = crate::lore::note_read(&mut p.data, &id);
             self.lore_opened.push((player, id, new));
@@ -242,6 +259,7 @@ impl Zone {
             sheet: &p.growth.sheet,
             now: self.now_unix,
             goals_done: &self.goals_done,
+            offered: &self.offered,
             moment,
         };
         let shown = visible(cat, who, npc, next_node);
@@ -289,7 +307,13 @@ impl Zone {
             | Effect::SetPart(..)
             | Effect::SetPartColor(..)
             | Effect::ReadLore(_) => {}
-            Effect::StartQuest(q) => data.start(cat, *q, self.now_unix).map_err(fail)?,
+            Effect::StartQuest(q) => {
+                // A world quest only while the world asks for it.
+                if !crate::player::quest_offered(cat, &self.offered, *q) {
+                    return Err(Refusal::RequirementsNotMet);
+                }
+                data.start(cat, *q, self.now_unix).map_err(fail)?;
+            }
             Effect::CompleteQuest(q) => data.complete(cat, *q, self.now_unix).map_err(fail)?,
             Effect::Affinity(d) => data.change_affinity(npc, *d),
             Effect::TopUpItem { item, qty } => {

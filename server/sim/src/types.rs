@@ -503,6 +503,11 @@ pub enum Command {
     GoalsDone {
         ids: Vec<String>,
     },
+    /// The world quests on offer now (`quests/<id>.ron` ids with `offer:
+    /// World`): only these may be started, and `Offered` holds for them.
+    WorldQuests {
+        ids: Vec<String>,
+    },
     /// Puts `qty` of a backpack stack into the open home storage.
     StoreItem {
         player: PlayerId,
@@ -596,6 +601,16 @@ pub enum CoinFlow {
     /// Sink: postage, market listings, founding a guild, a bounty's
     /// share, a wedding (`social/rules.ron`).
     Social,
+}
+
+/// What happened to a world quest in a zone, for the gateway that holds
+/// its escrow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WorldQuestEvent {
+    /// A player took the quest.
+    Taken,
+    /// A player completed it and was paid this many coins.
+    Paid(u64),
 }
 
 /// What a town's tax was taken from.
@@ -750,6 +765,11 @@ pub struct TickOutput {
     /// Coins taken by a town's tax this tick, by town id: they are not
     /// destroyed, the gateway puts them in the town's treasury.
     pub taxes: Vec<(String, TaxKind, u64)>,
+    /// What each signal measured in this zone, on the tick its window
+    /// ended: `(signal id, value)`.
+    pub signals: Vec<(String, u64)>,
+    /// World quests taken or completed this tick, in order.
+    pub world_quests: Vec<(String, WorldQuestEvent)>,
     /// Phase 9: group of each player whose group changed (`None`: left it),
     /// sorted by player.
     pub parties: Vec<(PlayerId, Option<PartyView>)>,
@@ -917,6 +937,8 @@ impl TickOutput {
         self.shop_npcs.clear();
         self.coins.clear();
         self.taxes.clear();
+        self.signals.clear();
+        self.world_quests.clear();
         self.parties.clear();
         self.trades.clear();
         self.invites.clear();
@@ -1130,6 +1152,11 @@ pub enum ObjectiveView {
     Reach {
         pos: base::TilePos,
         done: bool,
+    },
+    /// `have` of `need` points visited.
+    Patrol {
+        have: u32,
+        need: u32,
     },
 }
 

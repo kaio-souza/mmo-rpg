@@ -43,6 +43,7 @@ An option shows only when its `when` holds; choosing it runs its `effects` in or
 | `Karma(n)` at least (`Not(Karma(n))`: below) | `Karma(n)` adds to it (hidden from the player) |
 | | `ReadLore("old_road")`: opens a piece of [lore](lore.md) to read and adds it to the journal (a sage, a sign) |
 | | `SetHairStyle("long")`, `SetHairColor("red")`: a barber; `SetPart("clothes", "clothes_a")`, `SetPartColor("body", "skin_2")`: any part (ids of `appearance.ron`) |
+| `Offered(quest)` a [world quest](#world-quests) is on offer now | |
 | `GoalDone(id)` a [server goal](characters.md#server-goals) was reached | `Teleport((x: 300, y: 12))`: to a tile of the world; ends the dialogue |
 | `All([...])`, `Any([...])`, `Not(...)` | |
 
@@ -61,10 +62,27 @@ The editor shows the dialogue as a map of steps, writes conditions and effects a
 )
 ```
 
-- Objectives: `Talk(npc)` while the quest is active, `Item(item, qty)` held (taken on completion), `Kill(monster, qty)` defeated while active (by everyone who earns its XP), `Reach(pos: (x, y), radius: 2)` stood on (travel; `pos` must be walkable ground of a zone), `Craft(item, qty)` crafted while active. The quest pointer leads to the next one: the NPC, the monsters, the place.
+- Objectives: `Talk(npc)` while the quest is active, `Item(item, qty)` held (taken on completion), `Kill(monster, qty)` defeated while active (by everyone who earns its XP), `Reach(pos: (x, y), radius: 2)` stood on (travel; `pos` must be walkable ground of a zone), `Craft(item, qty)` crafted while active, `Patrol(points: [(x, y), ...], radius: 2)` every point visited in any order (2 to 8 points, each walkable). The quest pointer leads to the next one: the NPC, the monsters, the place.
 - Rewards: `Item`, `Coins`, `Technique` (taught at level 1).
 - Quests start and complete through dialogue effects. The client shows the quest log, NPC markers and a direction to the next goal on the tracker and minimap.
 - Texts: `quest.<id>.name`, `quest.<id>.desc`.
+
+### World quests
+
+`offer: World(...)` hands a quest to the world instead of to whoever stands in front of its NPC ([world quests](../world-quests.md), [D114](../decisions.md)):
+
+```ron
+(
+    objectives: [Kill(monster: "wolf", qty: 3)],
+    rewards: [Coins(120)],
+    offer: World(signal: "wolves_unchallenged", town: "meadow_town", max_takers: 5, expires_secs: 3600, withdraw_after: 2),
+)
+```
+
+- It is on offer while the [signal](world.md#signals) is on and the town's treasury can hold back `Coins × max_takers` (the escrow). It is withdrawn when the signal stays calm for `withdraw_after` windows, after `expires_secs`, or when `max_takers` players took it; what no taker earned goes back to the treasury.
+- The dialogue decides where it is offered: `when: Offered("wolf_trail_bounty")` on the option that holds `StartQuest`. `StartQuest` of a world quest that is not on offer is refused, and its marker does not show.
+- Whoever took it keeps it when it is withdrawn and is still paid. The coins are the town's, not new: a world quest adds nothing to the economy's sources.
+- Needs `repeatable: false`; `Coins × max_takers` must fit under the town's `ceiling`.
 
 ## Emotes
 

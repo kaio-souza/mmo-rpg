@@ -281,6 +281,20 @@ const MIGRATIONS: &[&str] = &[
         amount INTEGER NOT NULL
     );
     CREATE INDEX town_flow_at ON town_flow(at);",
+    // W2: the escrow of each world quest. `escrow` is the coins held out of
+    // the town's treasury, `each` the pay of one taker; `takers` and `paid`
+    // count all cycles, `cycle` the takers of the current offer.
+    "CREATE TABLE world_quests (
+        quest TEXT PRIMARY KEY,
+        town TEXT NOT NULL,
+        escrow INTEGER NOT NULL,
+        each INTEGER NOT NULL,
+        takers INTEGER NOT NULL,
+        paid INTEGER NOT NULL,
+        cycle INTEGER NOT NULL,
+        open INTEGER NOT NULL,
+        since INTEGER NOT NULL
+    );",
 ];
 
 /// `name_key` of a deleted character: no valid name starts with `#`.
@@ -1021,6 +1035,297 @@ impl SqliteRepo {
             .map_err(db)?;
             tx.commit().map_err(db)?;
             Ok(overflow)
+        })
+        .await
+    }
+
+    /// Offers a world quest: holds `needed` coins out of the town's
+    /// treasury (what the escrow lacks to pay every taker of earlier cycles
+    /// and `capacity` new ones), in one transaction. `false` when it is
+    /// already offered or the treasury cannot pay; nothing changes then.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn world_quest_open(
+        &self,
+        at: u64,
+        quest: String,
+        town: String,
+        start: u64,
+        ceiling: u64,
+        each: u64,
+        capacity: u32,
+    ) -> Result<bool, RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            tx.execute(
+                "INSERT OR IGNORE INTO towns (town, treasury) VALUES (?1, ?2)",
+                params![town, start.min(ceiling) as i64],
+            )
+            .map_err(db)?;
+            let treasury = tx
+                .query_row("SELECT treasury FROM towns WHERE town = ?1", params![town], |r| {
+                    r.get::<_, i64>(0)
+                })
+                .map_err(db)?
+                .max(0) as u64;
+            let row = tx
+                .query_row(
+                    "SELECT escrow, takers, paid, open FROM world_quests WHERE quest = ?1",
+                    params![quest],
+                    |r| {
+                        Ok((
+                            r.get::<_, i64>(0)?.max(0) as u64,
+                            r.get::<_, i64>(1)?.max(0) as u64,
+                            r.get::<_, i64>(2)?.max(0) as u64,
+                            r.get::<_, i64>(3)? != 0,
+                        ))
+                    },
+                )
+                .ok();
+            let (escrow, owed, is_open) = match row {
+                Some((e, t, p, o)) => (e, t.saturating_sub(p).saturating_mul(each), o),
+                None => (0, 0, false),
+            };
+            if is_open {
+                return Ok(false);
+            }
+            let needed = owed.saturating_add(each.saturating_mul(u64::from(capacity)));
+            let lacking = needed.saturating_sub(escrow);
+            if lacking > treasury {
+                return Ok(false);
+            }
+            tx.execute(
+                "UPDATE towns SET treasury = ?2 WHERE town = ?1",
+                params![town, (treasury - lacking) as i64],
+            )
+            .map_err(db)?;
+            tx.execute(
+                "INSERT INTO world_quests (quest, town, escrow, each, takers, paid, cycle, open, since)
+                 VALUES (?1, ?2, ?3, ?4, 0, 0, 0, 1, ?5)
+                 ON CONFLICT(quest) DO UPDATE SET escrow = ?3, each = ?4, cycle = 0, open = 1, since = ?5",
+                params![quest, town, (escrow + lacking) as i64, each as i64, at as i64],
+            )
+            .map_err(db)?;
+            if lacking > 0 {
+                tx.execute(
+                    "INSERT INTO town_flow (at, town, flow, amount) VALUES (?1, ?2, 'escrow', ?3)",
+                    params![at as i64, town, lacking as i64],
+                )
+                .map_err(db)?;
+            }
+            tx.commit().map_err(db)?;
+            Ok(true)
+        })
+        .await
+    }
+
+    /// A player took the quest. Returns the takers of this offer so far
+    /// (`None`: the quest is not offered).
+    pub async fn world_quest_take(&self, quest: String) -> Result<Option<u32>, RepoError> {
+        self.run(move |c| {
+            let n = c
+                .execute(
+                    "UPDATE world_quests SET takers = takers + 1, cycle = cycle + 1 WHERE quest = ?1",
+                    params![quest],
+                )
+                .map_err(db)?;
+            if n == 0 {
+                return Ok(None);
+            }
+            let cycle = c
+                .query_row(
+                    "SELECT cycle FROM world_quests WHERE quest = ?1",
+                    params![quest],
+                    |r| r.get::<_, i64>(0),
+                )
+                .map_err(db)?;
+            Ok(Some(u32::try_from(cycle).unwrap_or(u32::MAX)))
+        })
+        .await
+    }
+
+    /// A player was paid `coins` for the quest, out of its escrow. Returns
+    /// the coins the escrow lacked (paid by nobody: a taker beyond the
+    /// capacity, recorded as `unfunded`).
+    pub async fn world_quest_pay(&self, at: u64, quest: String, coins: u64) -> Result<u64, RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            let row = tx
+                .query_row(
+                    "SELECT town, escrow, takers, paid, open FROM world_quests WHERE quest = ?1",
+                    params![quest],
+                    |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, i64>(1)?.max(0) as u64,
+                            r.get::<_, i64>(2)?.max(0) as u64,
+                            r.get::<_, i64>(3)?.max(0) as u64,
+                            r.get::<_, i64>(4)? != 0,
+                        ))
+                    },
+                )
+                .ok();
+            let Some((town, escrow, takers, paid, open)) = row else {
+                // No escrow at all (the row is gone): all of it is unfunded,
+                // coins nobody held, so a source of the economy.
+                tx.execute(
+                    "INSERT INTO coin_flow (at, flow, created, amount) VALUES (?1, 'quest_reward', 1, ?2)",
+                    params![at as i64, coins as i64],
+                )
+                .map_err(db)?;
+                tx.commit().map_err(db)?;
+                return Ok(coins);
+            };
+            let from_escrow = coins.min(escrow);
+            let unfunded = coins - from_escrow;
+            let (escrow, paid) = (escrow - from_escrow, paid + 1);
+            if !open && paid >= takers {
+                // Everyone who took it is paid: the rest went back on close.
+                tx.execute("DELETE FROM world_quests WHERE quest = ?1", params![quest])
+                    .map_err(db)?;
+            } else {
+                tx.execute(
+                    "UPDATE world_quests SET escrow = ?2, paid = ?3 WHERE quest = ?1",
+                    params![quest, escrow as i64, paid as i64],
+                )
+                .map_err(db)?;
+            }
+            if unfunded > 0 {
+                tx.execute(
+                    "INSERT INTO coin_flow (at, flow, created, amount) VALUES (?1, 'quest_reward', 1, ?2)",
+                    params![at as i64, unfunded as i64],
+                )
+                .map_err(db)?;
+            }
+            for (flow, amount) in [("payout", from_escrow), ("unfunded", unfunded)] {
+                if amount > 0 {
+                    tx.execute(
+                        "INSERT INTO town_flow (at, town, flow, amount) VALUES (?1, ?2, ?3, ?4)",
+                        params![at as i64, town, flow, amount as i64],
+                    )
+                    .map_err(db)?;
+                }
+            }
+            tx.commit().map_err(db)?;
+            Ok(unfunded)
+        })
+        .await
+    }
+
+    /// Withdraws a world quest: what the escrow holds beyond the pay of the
+    /// players who took it goes back to the town's treasury (what the
+    /// ceiling does not hold is destroyed, as with taxes). Returns
+    /// `(refunded, destroyed)`.
+    pub async fn world_quest_close(
+        &self,
+        at: u64,
+        quest: String,
+        start: u64,
+        ceiling: u64,
+    ) -> Result<(u64, u64), RepoError> {
+        self.run(move |c| {
+            let tx = c.transaction().map_err(db)?;
+            let row = tx
+                .query_row(
+                    "SELECT town, escrow, each, takers, paid FROM world_quests WHERE quest = ?1 AND open = 1",
+                    params![quest],
+                    |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, i64>(1)?.max(0) as u64,
+                            r.get::<_, i64>(2)?.max(0) as u64,
+                            r.get::<_, i64>(3)?.max(0) as u64,
+                            r.get::<_, i64>(4)?.max(0) as u64,
+                        ))
+                    },
+                )
+                .ok();
+            let Some((town, escrow, each, takers, paid)) = row else {
+                return Ok((0, 0));
+            };
+            let owed = takers.saturating_sub(paid).saturating_mul(each);
+            let refund = escrow.saturating_sub(owed);
+            tx.execute(
+                "INSERT OR IGNORE INTO towns (town, treasury) VALUES (?1, ?2)",
+                params![town, start.min(ceiling) as i64],
+            )
+            .map_err(db)?;
+            let have = tx
+                .query_row("SELECT treasury FROM towns WHERE town = ?1", params![town], |r| {
+                    r.get::<_, i64>(0)
+                })
+                .map_err(db)?
+                .max(0) as u64;
+            let total = have.saturating_add(refund);
+            let kept = total.min(ceiling);
+            let destroyed = total - kept;
+            tx.execute(
+                "UPDATE towns SET treasury = ?2 WHERE town = ?1",
+                params![town, kept as i64],
+            )
+            .map_err(db)?;
+            if takers <= paid {
+                tx.execute("DELETE FROM world_quests WHERE quest = ?1", params![quest])
+                    .map_err(db)?;
+            } else {
+                tx.execute(
+                    "UPDATE world_quests SET escrow = ?2, open = 0 WHERE quest = ?1",
+                    params![quest, (escrow - refund) as i64],
+                )
+                .map_err(db)?;
+            }
+            for (flow, amount) in [
+                ("refund", refund - destroyed.min(refund)),
+                ("overflow", destroyed),
+            ] {
+                if amount > 0 {
+                    tx.execute(
+                        "INSERT INTO town_flow (at, town, flow, amount) VALUES (?1, ?2, ?3, ?4)",
+                        params![at as i64, town, flow, amount as i64],
+                    )
+                    .map_err(db)?;
+                }
+            }
+            if destroyed > 0 {
+                tx.execute(
+                    "INSERT INTO coin_flow (at, flow, created, amount) VALUES (?1, 'town_overflow', 0, ?2)",
+                    params![at as i64, destroyed as i64],
+                )
+                .map_err(db)?;
+            }
+            tx.commit().map_err(db)?;
+            Ok((refund, destroyed))
+        })
+        .await
+    }
+
+    /// Every world quest with an escrow, by id.
+    pub async fn world_quests(&self) -> Result<Vec<crate::WorldQuestRow>, RepoError> {
+        self.run(|c| {
+            let mut st = c
+                .prepare(
+                    "SELECT quest, town, escrow, each, takers, paid, cycle, open, since
+                     FROM world_quests ORDER BY quest",
+                )
+                .map_err(db)?;
+            let rows = st
+                .query_map([], |r| {
+                    let n = |i: usize| r.get::<_, i64>(i).map(|v| v.max(0) as u64);
+                    Ok(crate::WorldQuestRow {
+                        quest: r.get(0)?,
+                        town: r.get(1)?,
+                        escrow: n(2)?,
+                        each: n(3)?,
+                        takers: n(4)?,
+                        paid: n(5)?,
+                        cycle: n(6)?,
+                        open: n(7)? != 0,
+                        since: n(8)?,
+                    })
+                })
+                .map_err(db)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(db)?;
+            Ok(rows)
         })
         .await
     }

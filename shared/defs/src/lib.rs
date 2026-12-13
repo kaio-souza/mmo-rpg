@@ -36,6 +36,7 @@ mod progress;
 mod quest;
 mod rank;
 mod rules;
+mod signal;
 mod social;
 mod sound;
 mod statuses;
@@ -83,9 +84,13 @@ pub use progress::{
     SPECIAL_MAX, SpecialAttributeDef, Status, StatusKind, TechniqueDef, TitleBonus, TitleDef, TitleTrigger,
     UNARMED, Unique, class_name_key, counter_key_kind, title_name_key,
 };
-pub use quest::{MAX_OBJECTIVES, Objective, QuestDef, Rank, Reward, quest_desc_key, quest_name_key};
+pub use quest::{
+    MAX_OBJECTIVES, MAX_PATROL_POINTS, Objective, Offer, QuestDef, Rank, Reward, WorldOffer, quest_desc_key,
+    quest_name_key,
+};
 pub use rank::{MAX_RANKING_SIZE, RankBy, RankingDef, ranking_name_key};
 pub use rules::{AFFINITY_MAX, Condition, Effect, HAIR_PART, KARMA_MAX, MAX_EFFECTS, QuestStatus};
+pub use signal::{Direction, Measure, SignalDef, Streak, TICKS_PER_SECOND, WINDOW_SECS_MAX};
 pub use social::{
     BountyRules, ChatRules, FameCounter, FameRules, FriendRules, GuildRules, MAX_ATTACHMENTS, MAX_FRIENDS,
     MAX_GUILD_NAME, MAX_GUILD_TAG, MailRules, MarketRules, MarriageRules, MentorRules, PartyLoot, PartyRules,

@@ -361,6 +361,7 @@
     "ui.quests.kill": "Besiege {monster}: {have}/{need}",
     "ui.quests.craft": "Stelle her: {item} {have}/{need}",
     "ui.quests.reach": "Reise zum markierten Ort",
+    "ui.quests.patrol": "Besuche alle markierten Orte: {have}/{need}",
     "ui.item.damage": "Schaden: {min}–{max} (+{attribute})",
     "ui.item.speed": "Ein Schlag alle {seconds} s",
     "ui.item.range": "Reichweite: {tiles} Felder",

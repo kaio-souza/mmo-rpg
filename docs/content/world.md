@@ -146,3 +146,23 @@ The door (a portal or `Teleport` into the zone) asks for the level range and a g
 ## Day and night
 
 The world clock comes from `day_secs` in `progression/formulas.ron` (default 7200: a day every two real hours). Today night only changes the picture (tint, lights); `assets/light.ron` sets the colours ([assets](../assets.md#light)).
+
+## Signals
+
+`signals/<id>.ron` is a number the zones measure once per window; a [world quest](npcs-and-quests.md#world-quests) is on while it stays high ([D114](../decisions.md)).
+
+```ron
+(
+    measure: MonstersAlive(monster: "wolf", zone: Some("wolf_trail")),   // or PlayerDeaths(zone: None)
+    window_secs: 60,     // 5 to 86400
+    threshold: 6,        // high means >= 6 (Above) or <= 6 (Below)
+    direction: Above,
+    patience: 3,         // windows in a row before it counts as on
+    gap_tolerance: 1,    // calm windows a streak survives
+)
+```
+
+- `MonstersAlive` counts the monsters of a kind alive when the window ends; `PlayerDeaths` the players who fell during it. `zone` limits it to one zone; without it every zone counts and the gateway sums them.
+- The zone counts by tick (a window is `window_secs × 20` ticks), so the count is deterministic; the gateway follows the streaks by the clock.
+- The live value of every signal is not shown yet ([roadmap](../roadmap.md)).
+
