@@ -250,6 +250,12 @@ mod tests {
                 index: 0,
                 name: Some(CharacterName::try_from("Fang").unwrap()),
             },
+            ClientMsg::TownPropose { motion: 1 },
+            ClientMsg::TownVote {
+                motion: 2,
+                yes: false,
+            },
+            ClientMsg::TownDonate { coins: 500 },
             ClientMsg::Rest { on: true },
             ClientMsg::PartyLoot {
                 loot: crate::LootRule::RoundRobin,

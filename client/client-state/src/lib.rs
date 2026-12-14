@@ -260,6 +260,10 @@ pub struct WorldState {
     storage: Option<protocol::StorageView>,
     /// Lore read, in reading order (protocol 41).
     journal: Vec<protocol::LoreInfo>,
+    /// The town the player stands in (the town window), if any.
+    town: Option<protocol::TownInfo>,
+    /// The standing with each faction dealt with.
+    standing: Vec<protocol::StandingInfo>,
     /// A piece the server opened to read, until the frame takes it.
     lore: Option<protocol::LoreInfo>,
     /// Phase 8: recipes of `Definitions`; `RecipeId` is the position.
@@ -629,6 +633,8 @@ impl WorldState {
                 self.shop_changed = true;
             }
             ServerMsg::Journal(j) => self.journal = j,
+            ServerMsg::Town(t) => self.town = t.map(|b| *b),
+            ServerMsg::Standing(s) => self.standing = s,
             ServerMsg::Lore(l) => self.lore = Some(*l),
             ServerMsg::StorageEnd => {
                 self.storage = None;
@@ -1040,6 +1046,16 @@ impl WorldState {
     /// The open home storage.
     pub fn storage(&self) -> Option<&protocol::StorageView> {
         self.storage.as_ref()
+    }
+
+    /// The town the player stands in.
+    pub fn town(&self) -> Option<&protocol::TownInfo> {
+        self.town.as_ref()
+    }
+
+    /// The standing with each faction the character has dealt with.
+    pub fn standing(&self) -> &[protocol::StandingInfo] {
+        &self.standing
     }
 
     /// The journal: lore read, in reading order.

@@ -1173,6 +1173,12 @@ pub fn model(
     m.shop = shop_model(state, texts, ui_text, input.gfx);
     m.storage = storage_model(state, texts, ui_text, input.gfx);
     m.journal = state.journal().iter().map(|l| lore_model(l, texts)).collect();
+    m.town = state.town().map(|t| town_model(t, m.level, texts));
+    m.standing = state
+        .standing()
+        .iter()
+        .map(|s| (texts.show(&TextRef::new(s.faction)), s.band))
+        .collect();
     m.party = crate::social::party(state, texts);
     m.emotes = crate::social::emotes(state, texts, input.gfx);
     let (guild_invite, mentor, marriage) = crate::social::social_support(state);
@@ -1250,6 +1256,7 @@ fn help(keys: &client_ui::KeyMap, ui: &UiText) -> client_ui::HelpModel {
         (A::OpenCompanions, "ui.help.open_companions"),
         (A::OpenBestiary, "ui.help.open_bestiary"),
         (A::OpenJournal, "ui.help.open_journal"),
+        (A::OpenTown, "ui.help.open_town"),
         (A::OpenSocial, "ui.help.open_social"),
         (A::OpenMail, "ui.help.open_mail"),
         (A::OpenMarket, "ui.help.open_market"),
@@ -1295,6 +1302,7 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
         (MenuWindow::Companions, A::OpenCompanions, "ui_companions", false),
         (MenuWindow::Bestiary, A::OpenBestiary, "ui_bestiary", false),
         (MenuWindow::Journal, A::OpenJournal, "ui_journal", false),
+        (MenuWindow::Town, A::OpenTown, "ui_town", false),
         (MenuWindow::Social, A::OpenSocial, "ui_social", false),
         (
             MenuWindow::Mail,
@@ -1311,6 +1319,8 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
     // The companions button shows up with the first tamed monster.
     .filter(|(w, ..)| *w != MenuWindow::Companions || !m.companions.is_empty())
     .filter(|(w, ..)| *w != MenuWindow::Bestiary || !m.bestiary.is_empty())
+    // The town button shows up in a town, or once a faction has a standing.
+    .filter(|(w, ..)| *w != MenuWindow::Town || m.town.is_some() || !m.standing.is_empty())
     // The journal button shows up with the first piece read.
     .filter(|(w, ..)| *w != MenuWindow::Journal || !m.journal.is_empty())
     // Mail and market show up when the rules have them, from their level
@@ -1399,6 +1409,37 @@ fn shop_model(
 }
 
 /// A piece of lore in the player's language.
+/// The town window's content: names and sentences in the player's language.
+fn town_model(t: &protocol::TownInfo, level: u8, texts: &Texts) -> client_ui::TownModel {
+    let show = |id: &base::TextId| texts.show(&TextRef::new(*id));
+    client_ui::TownModel {
+        name: show(&t.name),
+        mood: t.mood,
+        guards: t.guards,
+        laws: t.laws.iter().map(show).collect(),
+        events: t.events.iter().map(show).collect(),
+        donate: t.donate.clone(),
+        council: t.council.as_ref().map(|c| client_ui::CouncilModel {
+            min_level: c.min_level,
+            level,
+            motions: c
+                .motions
+                .iter()
+                .map(|mo| client_ui::MotionModel {
+                    text: show(&mo.text),
+                    vote: mo.vote.as_ref().map(|v| client_ui::VoteModel {
+                        yes: v.yes,
+                        no: v.no,
+                        secs_left: v.secs_left,
+                        voted: v.voted,
+                    }),
+                    wait_secs: mo.wait_secs,
+                })
+                .collect(),
+        }),
+    }
+}
+
 pub fn lore_model(l: &protocol::LoreInfo, texts: &Texts) -> client_ui::LoreModel {
     client_ui::LoreModel {
         title: texts.show(&TextRef::new(l.title)),

@@ -228,6 +228,170 @@ pub(super) fn journal(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> (bo
     (closed, picked)
 }
 
+/// One row of the town window. Every row is as tall as a button.
+enum TownRow {
+    Head(String),
+    Line(String),
+    /// Buttons side by side: `(label, action, enabled)`.
+    Buttons(Vec<(String, UiAction, bool)>),
+}
+
+/// A time as "5 min" or "40 s".
+fn span(f: &Frame<'_>, secs: u32) -> String {
+    if secs >= 60 {
+        f.tr_args("ui.town.mins", &[base::Arg::Int(i64::from(secs.div_ceil(60)))])
+    } else {
+        f.tr_args("ui.town.secs", &[base::Arg::Int(i64::from(secs))])
+    }
+}
+
+/// The town window (T): how the town stands (as words), its laws and
+/// events, a gift for its treasury, its council, and the character's
+/// reputation. Everything a dialogue with the town's people offers is here too.
+pub(super) fn town(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> bool {
+    let s = f.theme.sizes.clone();
+    let pad = f.px(s.padding);
+    let lh = f.line_height(Role::Text, s.text);
+    let row = lh + pad;
+    let mut rows: Vec<TownRow> = Vec::new();
+    match &m.town {
+        None => rows.push(TownRow::Line(f.tr("ui.town.none"))),
+        Some(t) => {
+            rows.push(TownRow::Head(t.name.clone()));
+            if let Some(mood) = t.mood {
+                let word = f.tr(&format!("ui.town.mood.{}", mood.min(4)));
+                rows.push(TownRow::Line(
+                    f.tr_args("ui.town.mood_line", &[base::Arg::Str(word)]),
+                ));
+            }
+            if let Some((paid, wanted)) = t.guards {
+                rows.push(TownRow::Line(f.tr_args(
+                    "ui.town.guards",
+                    &[base::Arg::Int(i64::from(paid)), base::Arg::Int(i64::from(wanted))],
+                )));
+            }
+            rows.push(TownRow::Head(f.tr("ui.town.laws")));
+            if t.laws.is_empty() {
+                rows.push(TownRow::Line(f.tr("ui.town.laws_none")));
+            }
+            rows.extend(t.laws.iter().cloned().map(TownRow::Line));
+            if !t.events.is_empty() {
+                rows.push(TownRow::Head(f.tr("ui.town.events")));
+                rows.extend(t.events.iter().cloned().map(TownRow::Line));
+            }
+            if !t.donate.is_empty() {
+                rows.push(TownRow::Head(f.tr("ui.town.donate")));
+                let buttons = t
+                    .donate
+                    .iter()
+                    .map(|c| {
+                        (
+                            f.tr_args("ui.town.donate_btn", &[base::Arg::Int(i64::from(*c))]),
+                            UiAction::TownDonate(*c),
+                            true,
+                        )
+                    })
+                    .collect();
+                rows.push(TownRow::Buttons(buttons));
+            }
+            if let Some(c) = &t.council {
+                rows.push(TownRow::Head(f.tr("ui.town.council")));
+                let allowed = c.level >= c.min_level;
+                if !allowed {
+                    rows.push(TownRow::Line(f.tr_args(
+                        "ui.town.council_level",
+                        &[base::Arg::Int(i64::from(c.min_level))],
+                    )));
+                }
+                for (i, mo) in c.motions.iter().enumerate() {
+                    let i = u8::try_from(i).unwrap_or(u8::MAX);
+                    rows.push(TownRow::Line(mo.text.clone()));
+                    match &mo.vote {
+                        Some(v) => {
+                            let time = span(f, v.secs_left);
+                            rows.push(TownRow::Line(f.tr_args(
+                                "ui.town.vote_line",
+                                &[
+                                    base::Arg::Int(i64::from(v.yes)),
+                                    base::Arg::Int(i64::from(v.no)),
+                                    base::Arg::Str(time),
+                                ],
+                            )));
+                            if v.voted {
+                                rows.push(TownRow::Line(f.tr("ui.town.voted")));
+                            } else {
+                                rows.push(TownRow::Buttons(vec![
+                                    (f.tr("ui.town.yes"), UiAction::TownVote(i, true), allowed),
+                                    (f.tr("ui.town.no"), UiAction::TownVote(i, false), allowed),
+                                ]));
+                            }
+                        }
+                        None if mo.wait_secs > 0 => {
+                            let time = span(f, mo.wait_secs);
+                            rows.push(TownRow::Line(f.tr_args("ui.town.wait", &[base::Arg::Str(time)])));
+                        }
+                        None => rows.push(TownRow::Buttons(vec![(
+                            f.tr("ui.town.propose"),
+                            UiAction::TownPropose(i),
+                            allowed,
+                        )])),
+                    }
+                }
+            }
+        }
+    }
+    if !m.standing.is_empty() {
+        rows.push(TownRow::Head(f.tr("ui.town.reputation")));
+        for (name, band) in &m.standing {
+            let word = f.tr(&format!("ui.town.band.{}", (*band).min(4)));
+            rows.push(TownRow::Line(f.tr_args(
+                "ui.town.standing_line",
+                &[base::Arg::Str(name.clone()), base::Arg::Str(word)],
+            )));
+        }
+    }
+    let w = f.px(420.0).min(f.input.screen.0 - 2.0 * pad);
+    let th = f.line_height(Role::Title, s.title);
+    let want = th + rows.len().max(1) as f32 * row + 3.0 * pad;
+    let h = want.min(f.input.screen.1 - 2.0 * pad - f.px(s.hotbar_slot) - 2.0 * pad);
+    let r = Rect::new(
+        (f.input.screen.0 - w) / 2.0,
+        pad + (f.input.screen.1 - h) / 4.0,
+        w,
+        h,
+    );
+    let (y, closed) = window(f, r, "ui.town.title", Some(&key_of(m, MenuWindow::Town)));
+    let c = f.theme.colors.clone();
+    let area = Rect::new(r.x, y, r.w, r.y + r.h - y - pad);
+    let heights = vec![row; rows.len()];
+    let shown = scroll_rows(f, area, &heights, first);
+    for (n, i) in shown.enumerate() {
+        let Some(item) = rows.get(i) else { continue };
+        let top = y + n as f32 * row;
+        let inner = r.w - 2.0 * pad;
+        match item {
+            TownRow::Head(text) => {
+                f.label_fit(Role::Text, s.text, (r.x + pad, top), inner, c.highlight, text)
+            }
+            TownRow::Line(text) => f.label_fit(Role::Text, s.small, (r.x + pad, top), inner, c.text, text),
+            TownRow::Buttons(buttons) => {
+                let bw = f.px(110.0).min(inner / buttons.len().max(1) as f32 - pad / 2.0);
+                for (k, (label, action, enabled)) in buttons.iter().enumerate() {
+                    let b = Rect::new(r.x + pad + k as f32 * (bw + pad / 2.0), top, bw, lh + pad / 2.0);
+                    if *enabled {
+                        if f.button(b, label) {
+                            f.actions.push(action.clone());
+                        }
+                    } else {
+                        f.label_fit(Role::Text, s.small, (b.x, top), bw, c.dim_text, label);
+                    }
+                }
+            }
+        }
+    }
+    closed
+}
+
 /// A piece of lore open to read: its title, one page and the buttons to
 /// turn pages. Returns true when closed.
 pub(super) fn reading(f: &mut Frame<'_>, lore: &LoreModel, page: &mut usize) -> bool {

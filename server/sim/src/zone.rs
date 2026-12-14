@@ -169,6 +169,8 @@ pub struct Zone {
     /// The entity that stands at each entry of `npcs.ron`, by position in the
     /// file (so a guard can leave and come back).
     pub(crate) npc_places: std::collections::BTreeMap<usize, EntityId>,
+    /// Players whose standing with a faction changed this tick.
+    pub(crate) standing_dirty: Vec<PlayerId>,
     /// Motions put to a vote and votes cast since the last tick's output.
     pub(crate) council_acts: Vec<crate::CouncilAct>,
     /// Coins players donated this tick: `(town, coins)`.
@@ -238,6 +240,7 @@ impl Zone {
             towns_now: std::collections::BTreeMap::new(),
             events_now: std::collections::BTreeSet::new(),
             npc_places: std::collections::BTreeMap::new(),
+            standing_dirty: Vec::new(),
             council_acts: Vec::new(),
             donations: Vec::new(),
             offered: std::collections::BTreeSet::new(),

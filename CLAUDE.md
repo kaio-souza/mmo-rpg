@@ -20,6 +20,7 @@ Project: a **kit for building 2D isometric MMOs**, with an editor, in Rust, MIT 
 - A new content type is ready only with its form and validation in the editor. Art is called by name, never by number or colour in code.
 - Content only grows: ids are forever; requirements count for earning, not keeping; new enum variants are appended. Every item has a source in the game. Texts never promise a mechanic the engine lacks ([mechanics](docs/mechanics.md)).
 - **No literal game text** in code, RON or images: only keys. English goes in with the change and the AI agent translates every other required language in the same change ([text](docs/content/text.md)).
+- **Every action a player can take has its own window and buttons.** A chat command or an NPC dialogue may be a second way in, never the only one; a feature is not done until a window shows its state and its buttons act. Dialogue-only designs are not complete ([D120](docs/decisions.md)).
 - Keep the template small, playable and valid; keep the example valid.
 - Do not copy code or assets from Astonia or any other game; they are references only.
 - When a decision or contract changes, update its doc and [decisions](docs/decisions.md) in the same task. Undecided points are marked `⚠ Open` and listed in the [roadmap](docs/roadmap.md#open-questions).

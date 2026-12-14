@@ -513,6 +513,23 @@ pub enum Command {
         /// Events running now (`EventActive`).
         events: Vec<String>,
     },
+    /// A player puts a motion of their zone's town council to a vote (the
+    /// town window): `motion` is its place in the council's list.
+    TownPropose {
+        player: PlayerId,
+        motion: u8,
+    },
+    /// A player votes on such a motion.
+    TownVote {
+        player: PlayerId,
+        motion: u8,
+        yes: bool,
+    },
+    /// A player gives coins to the treasury of their zone's town.
+    TownDonate {
+        player: PlayerId,
+        coins: u32,
+    },
     /// The world quests on offer now (`quests/<id>.ron` ids with `offer:
     /// World`): only these may be started, and `Offered` holds for them.
     WorldQuests {
@@ -819,6 +836,9 @@ pub struct TickOutput {
     pub world_quests: Vec<(String, WorldQuestEvent)>,
     /// Motions put to a vote and votes cast this tick, in order.
     pub council: Vec<CouncilAct>,
+    /// Standing with factions of players who entered or whose standing
+    /// changed this tick, sorted by player: `(faction id, standing)`.
+    pub standings: Vec<(PlayerId, Vec<(String, i32)>)>,
     /// Phase 9: group of each player whose group changed (`None`: left it),
     /// sorted by player.
     pub parties: Vec<(PlayerId, Option<PartyView>)>,
@@ -989,6 +1009,7 @@ impl TickOutput {
         self.signals.clear();
         self.world_quests.clear();
         self.council.clear();
+        self.standings.clear();
         self.parties.clear();
         self.trades.clear();
         self.invites.clear();

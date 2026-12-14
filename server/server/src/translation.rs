@@ -245,7 +245,32 @@ pub fn lore_frames(out: &TickOutput, catalog: &defs::ValidatedCatalog) -> Vec<(P
             push(&mut frames, *player, &ServerMsg::Lore(Box::new(l)));
         }
     }
+    // The standing with each faction, as a band; a faction gone from the
+    // content is left out.
+    for (player, standing) in &out.standings {
+        let list = standing
+            .iter()
+            .filter_map(|(id, v)| {
+                catalog.faction(id).map(|f| protocol::StandingInfo {
+                    faction: f.name,
+                    band: standing_band(*v),
+                })
+            })
+            .collect();
+        push(&mut frames, *player, &ServerMsg::Standing(list));
+    }
     frames
+}
+
+/// 0 (hostile) to 4 (honoured): how a standing is shown.
+pub fn standing_band(v: i32) -> u8 {
+    match v {
+        i32::MIN..=-501 => 0,
+        -500..=-101 => 1,
+        -100..=99 => 2,
+        100..=499 => 3,
+        _ => 4,
+    }
 }
 
 /// A piece with identity as the client sees it.
@@ -610,6 +635,9 @@ pub fn fight_command(player: PlayerId, msg: protocol::ClientMsg) -> Option<sim::
         M::Dismiss => C::Dismiss { player },
         M::ReleaseCompanion { index } => C::ReleaseCompanion { player, index },
         M::NameCompanion { index, name } => C::NameCompanion { player, index, name },
+        M::TownPropose { motion } => C::TownPropose { player, motion },
+        M::TownVote { motion, yes } => C::TownVote { player, motion, yes },
+        M::TownDonate { coins } => C::TownDonate { player, coins },
         M::Rest { on } => C::Rest { player, on },
         M::UseTechnique { technique, target } => C::UseTechnique {
             player,
@@ -1179,5 +1207,18 @@ mod tests {
                 code.text_key()
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod town_tests {
+    use super::standing_band;
+
+    #[test]
+    fn a_standing_shows_as_one_of_five_bands() {
+        assert_eq!(
+            [-1000, -501, -500, -101, -100, 99, 100, 499, 500, 1000].map(standing_band),
+            [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+        );
     }
 }

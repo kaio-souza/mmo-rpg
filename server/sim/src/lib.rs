@@ -33,6 +33,7 @@ mod shop;
 mod signal;
 mod social;
 mod status;
+mod town;
 mod types;
 mod zone;
 

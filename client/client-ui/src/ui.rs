@@ -55,6 +55,12 @@ pub enum UiAction {
     ReleaseCompanion(u8),
     /// The companions window: this one's name (empty: the monster's).
     NameCompanion(u8, String),
+    /// The town window: put the council's motion at this place to a vote.
+    TownPropose(u8),
+    /// The town window: vote on the motion at this place.
+    TownVote(u8, bool),
+    /// The town window: give this many coins to the town's treasury.
+    TownDonate(u32),
     /// Sit down to rest (`true`) or stand up.
     Rest(bool),
     Login {

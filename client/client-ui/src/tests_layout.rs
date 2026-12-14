@@ -359,3 +359,108 @@ fn touch_mode_adds_the_keys_a_phone_lacks_and_asks_to_turn_it() {
     u.frame(&at((1280.0, 720.0), 0), |f, hud| hud.draw(f, &m));
     assert!(!placed(&u, "ui.touch.chat"));
 }
+
+/// The town window: every click on a 10-pixel grid over it, and the actions
+/// they made.
+fn town_clicks(m: &HudModel) -> Vec<UiAction> {
+    let mut u = ui(Locale::EN);
+    u.hud.town = true;
+    let screen = (1280.0, 720.0);
+    let still = Input {
+        screen,
+        scale: 1.0,
+        mouse: (-10.0, -10.0),
+        ..Input::default()
+    };
+    for now_ms in [1_000, 2_000, 3_000] {
+        let at = Input {
+            now_ms,
+            ..still.clone()
+        };
+        u.frame(&at, |f, hud| hud.draw(f, m));
+    }
+    let mut found = Vec::new();
+    for y in (20..560).step_by(10) {
+        for x in (400..880).step_by(10) {
+            let (x, y) = (x as f32, y as f32);
+            let click = Input {
+                mouse: (x, y),
+                clicked: true,
+                released: true,
+                press_at: Some((x, y)),
+                now_ms: 3_000,
+                ..still.clone()
+            };
+            // A click on the window's close button shuts it: open it again.
+            u.hud.town = true;
+            let out = u.frame(&click, |f, hud| hud.draw(f, m));
+            found.extend(out.actions);
+        }
+    }
+    found
+}
+
+fn town_model() -> HudModel {
+    let mut m = full();
+    m.town = Some(TownModel {
+        name: "Hollow".into(),
+        mood: Some(1),
+        guards: Some((2, 4)),
+        laws: vec!["Tax holiday".into()],
+        events: Vec::new(),
+        donate: vec![50, 500],
+        council: Some(CouncilModel {
+            min_level: 3,
+            level: 5,
+            motions: vec![
+                MotionModel {
+                    text: "Lift every tax".into(),
+                    vote: None,
+                    wait_secs: 0,
+                },
+                MotionModel {
+                    text: "Raise the levy".into(),
+                    vote: Some(VoteModel {
+                        yes: 1,
+                        no: 0,
+                        secs_left: 120,
+                        voted: false,
+                    }),
+                    wait_secs: 0,
+                },
+            ],
+        }),
+    });
+    m.standing = vec![("Meadow folk".into(), 3)];
+    m
+}
+
+#[test]
+fn the_town_window_gives_coins_proposes_and_votes_by_buttons() {
+    let found = town_clicks(&town_model());
+    for want in [
+        UiAction::TownDonate(50),
+        UiAction::TownDonate(500),
+        UiAction::TownPropose(0),
+        UiAction::TownVote(1, true),
+        UiAction::TownVote(1, false),
+    ] {
+        assert!(found.contains(&want), "no button for {want:?}");
+    }
+}
+
+#[test]
+fn a_character_below_the_councils_level_cannot_press_its_buttons() {
+    let mut m = town_model();
+    if let Some(c) = m.town.as_mut().and_then(|t| t.council.as_mut()) {
+        c.level = 1;
+    }
+    let found = town_clicks(&m);
+    assert!(found.contains(&UiAction::TownDonate(50)), "giving needs no level");
+    assert!(
+        !found
+            .iter()
+            .any(|a| matches!(a, UiAction::TownPropose(_) | UiAction::TownVote(..))),
+        "{found:?}"
+    );
+}

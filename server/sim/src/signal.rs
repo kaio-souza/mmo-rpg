@@ -28,6 +28,9 @@ pub(crate) fn note_death(z: &mut Zone) {
 pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
     out.world_quests.append(&mut z.world_events);
     out.council.append(&mut z.council_acts);
+    for player in std::mem::take(&mut z.standing_dirty) {
+        z.push_standing(player, out);
+    }
     for (town, coins) in z.donations.drain(..) {
         out.taxes.push((town, crate::TaxKind::Donation, coins));
     }

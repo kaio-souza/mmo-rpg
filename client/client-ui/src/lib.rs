@@ -18,12 +18,13 @@ mod ui;
 
 pub use fonts::{ATLAS_SIZE, Fonts, Role};
 pub use hud::{
-    BagSlot, BestiaryModel, CommunityState, CompanionModel, Dot, EmoteEntry, EquippedModel, GoodsModel,
-    GuildModel, HelpModel, HotbarSlot, HudModel, HudState, InterfaceModel, LineKind, ListingModel, LogLine,
-    LogTab, LoreModel, MailModel, MarketModel, MenuButton, MenuWindow, Minimap, PartyMember, PartyModel,
-    Pending, PersonModel, PlayerMenu, QuestModel, RecipeModel, SheetModel, ShopLineModel, ShopMode,
-    ShopModel, SocialModel, SocialRulesModel, SoundModel, StorageLineModel, StorageModel, Support,
-    TargetModel, TechniqueModel, TradeLine, TradeModel, VolumeSlot,
+    BagSlot, BestiaryModel, CommunityState, CompanionModel, CouncilModel, Dot, EmoteEntry, EquippedModel,
+    GoodsModel, GuildModel, HelpModel, HotbarSlot, HudModel, HudState, InterfaceModel, LineKind,
+    ListingModel, LogLine, LogTab, LoreModel, MailModel, MarketModel, MenuButton, MenuWindow, Minimap,
+    MotionModel, PartyMember, PartyModel, Pending, PersonModel, PlayerMenu, QuestModel, RecipeModel,
+    SheetModel, ShopLineModel, ShopMode, ShopModel, SocialModel, SocialRulesModel, SoundModel,
+    StorageLineModel, StorageModel, Support, TargetModel, TechniqueModel, TownModel, TradeLine, TradeModel,
+    VolumeSlot, VoteModel,
 };
 pub use keys::{Action, Chord, KeyMap};
 pub use overlay::{FloatKind, FloatText, MarkerKind, Overhead, STICK_RADIUS};

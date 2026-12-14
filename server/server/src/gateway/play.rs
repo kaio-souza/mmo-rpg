@@ -348,6 +348,9 @@ impl Gateway {
                 | ClientMsg::Dismiss
                 | ClientMsg::ReleaseCompanion { .. }
                 | ClientMsg::NameCompanion { .. }
+                | ClientMsg::TownPropose { .. }
+                | ClientMsg::TownVote { .. }
+                | ClientMsg::TownDonate { .. }
                 | ClientMsg::Rest { .. }
                 | ClientMsg::PartyLoot { .. }
                 | ClientMsg::GiveUp),

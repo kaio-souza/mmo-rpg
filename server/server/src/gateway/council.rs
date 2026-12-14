@@ -54,7 +54,7 @@ pub(crate) struct CouncilLive {
     /// Open votes by `(town, motion)`.
     pub(crate) votes: BTreeMap<(String, String), Vote>,
     /// A motion may be put again at this unix second.
-    waits: BTreeMap<(String, String), u64>,
+    pub(crate) waits: BTreeMap<(String, String), u64>,
 }
 
 impl CouncilLive {
@@ -184,6 +184,114 @@ impl Gateway {
                 warn!(error = %e, "a vote was not saved");
             }
         });
+    }
+
+    /// The town window of `town` for one player (`voter`: who they vote as).
+    fn town_info(
+        &self,
+        town: &defs::TownDef,
+        cat: &defs::ValidatedCatalog,
+        voter: Option<&str>,
+        now: u64,
+    ) -> protocol::TownInfo {
+        // Time shown to 5 s, so a ticking clock does not resend it every second.
+        let round = |secs: u64| u32::try_from(secs.div_ceil(5).saturating_mul(5)).unwrap_or(u32::MAX);
+        let mood = town.legitimacy.map(|l| {
+            let have = self
+                .towns
+                .states
+                .get(&town.id)
+                .and_then(|t| t.legitimacy)
+                .unwrap_or(l.start);
+            u8::try_from(have / 200).unwrap_or(4).min(4)
+        });
+        let laws = self
+            .laws_in(town, cat)
+            .iter()
+            .filter_map(|id| cat.laws().iter().find(|l| l.id == *id).map(|l| l.name))
+            .collect();
+        let events = cat
+            .events()
+            .iter()
+            .filter(|e| self.towns.events.contains_key(&e.id))
+            .map(|e| e.name)
+            .collect();
+        let unit = town.legitimacy.map_or(0, |l| l.donation_unit);
+        let donate = if unit > 0 {
+            vec![unit, unit.saturating_mul(10)]
+        } else {
+            vec![100, 1000]
+        };
+        let council = town.council.as_ref().map(|c| protocol::CouncilInfo {
+            min_level: c.min_level,
+            motions: c
+                .proposals
+                .iter()
+                .filter_map(|p| {
+                    let key = (town.id.clone(), p.id.clone());
+                    let text = cat.keys().id(&defs::proposal_key(&town.id, &p.id))?;
+                    let vote = self.council.votes.get(&key).map(|v| protocol::VoteInfo {
+                        yes: v.yes,
+                        no: v.no,
+                        secs_left: round(v.ends_at.saturating_sub(now)),
+                        voted: voter.is_some_and(|who| v.voters.contains(who)),
+                    });
+                    let wait_secs = self
+                        .council
+                        .waits
+                        .get(&key)
+                        .map_or(0, |until| round(until.saturating_sub(now)));
+                    Some(protocol::MotionInfo {
+                        text,
+                        vote,
+                        wait_secs,
+                    })
+                })
+                .collect(),
+        });
+        protocol::TownInfo {
+            name: town.name,
+            mood,
+            guards: town.guards.as_ref().map(|g| {
+                let paid = self
+                    .towns
+                    .states
+                    .get(&town.id)
+                    .and_then(|t| t.guards_paid)
+                    .unwrap_or(g.wanted);
+                (paid.min(g.wanted), g.wanted)
+            }),
+            laws,
+            events,
+            donate,
+            council,
+        }
+    }
+
+    /// Once a second: every player in a town sees how it stands (the town
+    /// window), and hears of it again only when it changed.
+    pub(super) fn town_windows_second(&mut self, now: u64) {
+        let content = crate::content::slot_get(&self.cfg.slot);
+        let cat = &content.catalog;
+        let mut sends: Vec<(ConnectionId, Option<protocol::TownInfo>)> = Vec::new();
+        for (player, c) in &self.players {
+            let Some(conn) = self.conns.get(c) else { continue };
+            let Some(zone) = self.in_game.get(player).map(|w| w.zone) else {
+                continue;
+            };
+            let info = cat
+                .town_of_zone(zone)
+                .map(|(_, t)| self.town_info(t, cat, self.voter_of(*player).as_deref(), now));
+            if info != conn.town_sent {
+                sends.push((*c, info));
+            }
+        }
+        for (c, info) in sends {
+            self.net.send_msg(c, &ServerMsg::Town(info.clone().map(Box::new)));
+            if let Some(conn) = self.conns.get_mut(&c) {
+                conn.town_sent = info;
+            }
+        }
     }
 
     /// Once a second: the votes that ended are counted and carried out.

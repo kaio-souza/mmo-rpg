@@ -456,10 +456,14 @@ pub enum MenuWindow {
     Market,
     /// Lore the character has read, to read again.
     Journal,
+    /// The town the player stands in: how it stands, its council, a gift
+    /// for its treasury, and the character's reputation.
+    Town,
 }
 
 impl MenuWindow {
-    pub const ALL: [MenuWindow; 13] = [
+    pub const ALL: [MenuWindow; 14] = [
+        MenuWindow::Town,
         MenuWindow::Social,
         MenuWindow::Mail,
         MenuWindow::Market,
@@ -490,6 +494,7 @@ impl MenuWindow {
             MenuWindow::Mail => "ui.mail.title",
             MenuWindow::Market => "ui.market.title",
             MenuWindow::Journal => "ui.journal.title",
+            MenuWindow::Town => "ui.town.title",
         }
     }
 
@@ -508,8 +513,48 @@ impl MenuWindow {
             MenuWindow::Mail => "ui.menu.mail",
             MenuWindow::Market => "ui.menu.market",
             MenuWindow::Journal => "ui.menu.journal",
+            MenuWindow::Town => "ui.menu.town",
         }
     }
+}
+
+/// The town window's content, texts already in the player's language.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TownModel {
+    pub name: String,
+    /// 0 (the people are in revolt) to 4 (devoted); `None`: no legitimacy.
+    pub mood: Option<u8>,
+    /// Guards paid and wanted.
+    pub guards: Option<(u16, u16)>,
+    pub laws: Vec<String>,
+    pub events: Vec<String>,
+    /// Sums the player may give.
+    pub donate: Vec<u32>,
+    pub council: Option<CouncilModel>,
+}
+
+/// A council as the town window shows it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CouncilModel {
+    pub min_level: u8,
+    /// The player's own level: below `min_level` the buttons are off.
+    pub level: u8,
+    pub motions: Vec<MotionModel>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MotionModel {
+    pub text: String,
+    pub vote: Option<VoteModel>,
+    pub wait_secs: u32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct VoteModel {
+    pub yes: u32,
+    pub no: u32,
+    pub secs_left: u32,
+    pub voted: bool,
 }
 
 /// A piece of lore, its texts already in the player's language.
@@ -612,6 +657,10 @@ pub struct HudModel {
     pub storage: Option<StorageModel>,
     /// The journal: lore read, in reading order.
     pub journal: Vec<LoreModel>,
+    /// The town the player stands in (`None`: not in one).
+    pub town: Option<TownModel>,
+    /// The character's standing with each faction: `(name, band 0 to 4)`.
+    pub standing: Vec<(String, u8)>,
     /// Phase 9: the player's group (`None`: not in one).
     pub party: Option<PartyModel>,
     /// What the player can do for others from the player menu.
@@ -676,6 +725,8 @@ pub struct HudState {
     pub bestiary: bool,
     /// The journal window (B).
     pub journal: bool,
+    /// The town window (T).
+    pub town: bool,
     /// The piece being read and its page (from 0).
     pub reading: Option<(LoreModel, usize)>,
     /// Social, mail and market windows and what they keep.
@@ -715,7 +766,7 @@ pub struct HudState {
     /// Backpack slots as drawn last frame, for a drop between them.
     pub(crate) bag_rects: Vec<Rect>,
     /// First visible row of the windows that scroll (`Scroll::*`).
-    pub(crate) scroll: [usize; 7],
+    pub(crate) scroll: [usize; 8],
     /// `(text, shown at ms)`.
     system: Vec<(String, u64)>,
     /// Each window's fade: open or closing, since when (ms). See `anim`.
@@ -751,6 +802,7 @@ enum Scroll {
     Help = 4,
     Bestiary = 5,
     Journal = 6,
+    Town = 7,
 }
 const ATTRS: [&str; 6] = ["str", "vit", "agi", "dex", "int", "spi"];
 /// How long a refusal stays over the hotbar.
@@ -776,6 +828,10 @@ impl HudState {
 
     pub fn toggle_bestiary(&mut self) {
         self.bestiary = !self.bestiary;
+    }
+
+    pub fn toggle_town(&mut self) {
+        self.town = !self.town;
     }
 
     pub fn toggle_journal(&mut self) {
@@ -995,6 +1051,12 @@ impl HudState {
         }) {
             self.journal = false;
         }
+        let open = self.town;
+        if self.animated(f, "town", open, |s, f| {
+            town(f, m, &mut s.scroll[Scroll::Town as usize])
+        }) {
+            self.town = false;
+        }
         match self.reading.take() {
             Some((lore, mut page)) => {
                 let closed = self.appear(f, "reading", |_, f| reading(f, &lore, &mut page));
@@ -1158,6 +1220,7 @@ impl HudState {
             MenuWindow::Companions => self.companions,
             MenuWindow::Bestiary => self.bestiary,
             MenuWindow::Journal => self.journal,
+            MenuWindow::Town => self.town,
             MenuWindow::Social => self.community.social,
             MenuWindow::Mail => self.community.mail,
             MenuWindow::Market => self.community.market,
@@ -1176,6 +1239,7 @@ impl HudState {
             MenuWindow::Companions => self.toggle_companions(),
             MenuWindow::Bestiary => self.bestiary = !self.bestiary,
             MenuWindow::Journal => self.journal = !self.journal,
+            MenuWindow::Town => self.town = !self.town,
             MenuWindow::Social => self.community.social = !self.community.social,
             MenuWindow::Mail => self.community.mail = !self.community.mail,
             MenuWindow::Market => self.community.market = !self.community.market,

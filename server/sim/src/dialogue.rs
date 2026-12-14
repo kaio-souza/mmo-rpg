@@ -282,6 +282,7 @@ impl Zone {
             .world
             .query_one_mut::<&mut PlayerComp>(handle)
             .map_err(|_| Refusal::NoDialogue)?;
+        let data_factions_changed = data.factions != current.factions;
         if data != current {
             p.dirty_bag |= data.coins != current.coins || data.slots != current.slots;
             // Item counts reach the log through `dirty_bag`.
@@ -297,6 +298,9 @@ impl Zone {
         self.world_events.extend(events);
         self.donations.extend(donations);
         self.council_acts.extend(council_acts);
+        if data_factions_changed {
+            self.standing_dirty.push(player);
+        }
         for id in reads {
             let new = crate::lore::note_read(&mut p.data, &id);
             self.lore_opened.push((player, id, new));

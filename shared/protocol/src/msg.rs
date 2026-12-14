@@ -256,6 +256,20 @@ pub enum ClientMsg {
         index: u8,
         name: Option<CharacterName>,
     },
+    /// Protocol 47: put a motion of the town's council to a vote (`motion`:
+    /// its place in `CouncilInfo::motions`).
+    TownPropose {
+        motion: u8,
+    },
+    /// Protocol 47: vote yes or no on an open motion.
+    TownVote {
+        motion: u8,
+        yes: bool,
+    },
+    /// Protocol 47: give coins to the treasury of the town the player is in.
+    TownDonate {
+        coins: u32,
+    },
     /// Protocol 32: sit down to rest, or stand up.
     Rest {
         on: bool,
@@ -593,6 +607,12 @@ pub enum ServerMsg {
     /// Protocol 41: the whole journal, in reading order; sent on entering
     /// and when it grows. The client reads it again without asking.
     Journal(Vec<LoreInfo>),
+    /// Protocol 47: the town the player stands in, for the town window; sent
+    /// on entering a town and when it changes. `None`: the player left it.
+    Town(Option<Box<TownInfo>>),
+    /// Protocol 47: how the character stands with each faction it has
+    /// dealt with; sent on entering and when it changes.
+    Standing(Vec<StandingInfo>),
     /// Protocol 44: the objects of several tiles that touch this chunk
     /// (buildings, wells, stalls), sent right after its `Chunk`. An object
     /// that spans two chunks comes with both; the client draws it once.
@@ -648,6 +668,62 @@ pub struct ChunkObject {
     /// Footprint in tiles.
     pub w: u8,
     pub h: u8,
+}
+
+/// How a town stands, for the town window (protocol 47). Words, not
+/// numbers: the legitimacy shows as one of five moods.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TownInfo {
+    pub name: TextId,
+    /// 0 (the people are against the town) to 4 (they trust it); `None`:
+    /// the town has no legitimacy.
+    pub mood: Option<u8>,
+    /// Guards paid and wanted, when the town pays guards.
+    pub guards: Option<(u16, u16)>,
+    /// Names of the laws in force.
+    pub laws: Vec<TextId>,
+    /// Names of the events running.
+    pub events: Vec<TextId>,
+    /// Sums of coins a player may give the town (smallest first).
+    pub donate: Vec<u32>,
+    pub council: Option<CouncilInfo>,
+}
+
+/// A town's council as the window shows it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CouncilInfo {
+    /// Level needed to propose and vote.
+    pub min_level: u8,
+    pub motions: Vec<MotionInfo>,
+}
+
+/// One motion of a council.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MotionInfo {
+    /// The sentence it is voted by.
+    pub text: TextId,
+    /// The vote on it, if one is open.
+    pub vote: Option<VoteInfo>,
+    /// Seconds until it can be put again (0: now).
+    pub wait_secs: u32,
+}
+
+/// An open vote.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VoteInfo {
+    pub yes: u32,
+    pub no: u32,
+    pub secs_left: u32,
+    /// This player already voted.
+    pub voted: bool,
+}
+
+/// The standing with one faction, as a band (protocol 47).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StandingInfo {
+    pub faction: TextId,
+    /// 0 (hostile) to 4 (honoured).
+    pub band: u8,
 }
 
 /// A piece of lore as the client shows it: text ids of its pack.

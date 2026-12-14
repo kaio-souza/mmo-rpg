@@ -126,6 +126,8 @@ struct Conn {
     packs_sent: BTreeSet<Locale>,
     /// The client asked for the asset manifest: it hears of every change.
     wants_assets: bool,
+    /// What the town window last showed this connection (so a change is sent).
+    town_sent: Option<protocol::TownInfo>,
     /// Bytes of asset files sent on this connection (capped: a client that
     /// keeps asking is not served forever).
     asset_bytes: u64,
@@ -586,6 +588,7 @@ impl Gateway {
                         queue_sent: None,
                         packs_sent: BTreeSet::new(),
                         wants_assets: false,
+                        town_sent: None,
                         asset_bytes: 0,
                         role: Role::Player,
                         account_name: String::new(),
@@ -741,6 +744,7 @@ impl Gateway {
         self.save_goals();
         self.towns_second(unix);
         self.council_second(unix);
+        self.town_windows_second(unix);
         self.world_quests_second(unix);
         self.registrations.forget_old(now);
         self.social_second(unix);

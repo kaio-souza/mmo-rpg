@@ -670,6 +670,9 @@ impl App {
             A::LeaveParty => self.send(&ClientMsg::LeaveParty),
             A::Summon(index) => self.send(&ClientMsg::Summon { index }),
             A::Dismiss => self.send(&ClientMsg::Dismiss),
+            A::TownPropose(motion) => self.send(&ClientMsg::TownPropose { motion }),
+            A::TownVote(motion, yes) => self.send(&ClientMsg::TownVote { motion, yes }),
+            A::TownDonate(coins) => self.send(&ClientMsg::TownDonate { coins }),
             A::ReleaseCompanion(index) => self.send(&ClientMsg::ReleaseCompanion { index }),
             A::NameCompanion(index, name) => {
                 if name.is_empty() {
@@ -1227,6 +1230,7 @@ impl App {
             K::OpenCompanions => self.ui.hud.toggle_companions(),
             K::OpenBestiary => self.ui.hud.toggle_bestiary(),
             K::OpenJournal => self.ui.hud.toggle_journal(),
+            K::OpenTown => self.ui.hud.toggle_town(),
             K::OpenSocial => self.toggle_window(client_ui::MenuWindow::Social),
             K::OpenMail => self.toggle_window(client_ui::MenuWindow::Mail),
             K::OpenMarket => self.toggle_window(client_ui::MenuWindow::Market),

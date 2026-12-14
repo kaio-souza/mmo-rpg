@@ -363,3 +363,55 @@ fn a_player_puts_a_motion_to_a_vote_and_votes_on_it() {
     r.choose(1);
     assert_eq!(r.out.council, vec![act(CouncilKind::Vote(true))]);
 }
+
+#[test]
+fn the_town_window_gives_coins_and_acts_on_the_council_without_a_dialogue() {
+    use crate::types::Refusal;
+    use crate::{CouncilAct, CouncilKind, TaxKind};
+    let mut r = Run::with_coins(100);
+    // Coins to the treasury: taken whole, told as a donation.
+    r.tick(&[Command::TownDonate {
+        player: P1,
+        coins: 60,
+    }]);
+    assert_eq!(r.out.taxes, vec![("hollow".to_owned(), TaxKind::Donation, 60)]);
+    assert_eq!(r.coins(), 40);
+    // More than the player has is refused and takes nothing.
+    r.tick(&[Command::TownDonate {
+        player: P1,
+        coins: 500,
+    }]);
+    assert_eq!(
+        r.out.refused.iter().map(|(_, x)| *x).collect::<Vec<_>>(),
+        vec![Refusal::NotEnoughCoins]
+    );
+    assert!(r.out.taxes.is_empty());
+    assert_eq!(r.coins(), 40);
+    r.tick(&[Command::TownDonate { player: P1, coins: 0 }]);
+    assert_eq!(r.out.refused.len(), 1, "nothing to give");
+    // The council: the first motion of the list, proposed then voted.
+    let act = |kind| CouncilAct {
+        player: P1,
+        town: "hollow".to_owned(),
+        proposal: "p_levy".to_owned(),
+        kind,
+    };
+    r.tick(&[Command::TownPropose {
+        player: P1,
+        motion: 0,
+    }]);
+    assert_eq!(r.out.council, vec![act(CouncilKind::Propose)]);
+    r.tick(&[Command::TownVote {
+        player: P1,
+        motion: 0,
+        yes: false,
+    }]);
+    assert_eq!(r.out.council, vec![act(CouncilKind::Vote(false))]);
+    // A motion the council does not have is refused.
+    r.tick(&[Command::TownPropose {
+        player: P1,
+        motion: 5,
+    }]);
+    assert!(r.out.council.is_empty());
+    assert_eq!(r.out.refused.len(), 1);
+}

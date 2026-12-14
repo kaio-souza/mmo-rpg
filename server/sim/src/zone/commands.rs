@@ -199,6 +199,21 @@ impl Zone {
             }
             Command::Dismiss { player } => self.dismiss(*player),
             Command::Rest { player, on } => self.rest(*player, *on),
+            Command::TownPropose { player, motion } => {
+                if let Err(e) = self.town_motion(*player, *motion, crate::CouncilKind::Propose) {
+                    out.refused.push((*player, e));
+                }
+            }
+            Command::TownVote { player, motion, yes } => {
+                if let Err(e) = self.town_motion(*player, *motion, crate::CouncilKind::Vote(*yes)) {
+                    out.refused.push((*player, e));
+                }
+            }
+            Command::TownDonate { player, coins } => {
+                if let Err(e) = self.town_donate(*player, *coins) {
+                    out.refused.push((*player, e));
+                }
+            }
             Command::NameCompanion { player, index, name } => {
                 if let Err(e) = self.name_companion(*player, *index, name.clone()) {
                     out.refused.push((*player, e));
@@ -484,6 +499,7 @@ impl Zone {
         );
         out.entered.push((player, id, pos));
         self.push_journal(player, out);
+        self.push_standing(player, out);
         fight::announce(self, player, &titles, out);
         self.companion_enters(player);
         Some(h)

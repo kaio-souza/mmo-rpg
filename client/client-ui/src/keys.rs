@@ -41,6 +41,8 @@ pub enum Action {
     OpenBestiary,
     /// The journal: lore read, to read again.
     OpenJournal,
+    /// The town window: its mood, council and treasury, and reputation.
+    OpenTown,
     /// The mailbox: letters, with items and coins.
     OpenMail,
     /// The players' market.
@@ -80,6 +82,7 @@ impl Action {
             Action::OpenCompanions,
             Action::OpenBestiary,
             Action::OpenJournal,
+            Action::OpenTown,
             Action::OpenMail,
             Action::OpenMarket,
             Action::Rest,
@@ -118,6 +121,7 @@ impl Action {
             Action::OpenCompanions => "open_companions".into(),
             Action::OpenBestiary => "open_bestiary".into(),
             Action::OpenJournal => "open_journal".into(),
+            Action::OpenTown => "open_town".into(),
             Action::OpenMail => "open_mail".into(),
             Action::OpenMarket => "open_market".into(),
             Action::Rest => "rest".into(),
@@ -152,6 +156,7 @@ impl Action {
             Action::OpenCompanions => "KeyP".into(),
             Action::OpenBestiary => "KeyJ".into(),
             Action::OpenJournal => "KeyB".into(),
+            Action::OpenTown => "KeyT".into(),
             Action::OpenMail => "KeyN".into(),
             Action::OpenMarket => "KeyH".into(),
             Action::Rest => "KeyX".into(),
