@@ -102,6 +102,9 @@ pub(crate) struct PlayerData {
     pub lore_read: Vec<String>,
     /// Standing with factions, by faction id (kept as saved).
     pub factions: Vec<(String, i32)>,
+    /// Home town and the unix second it joined (kept as saved: a town gone
+    /// from the content makes no one its citizen).
+    pub home_town: Option<(String, u64)>,
 }
 
 /// Why a change cannot be done.
@@ -189,6 +192,7 @@ impl PlayerData {
             home_storage: sheet.home_storage.clone(),
             lore_read: sheet.lore_read.clone(),
             factions: sheet.factions.clone(),
+            home_town: sheet.home_town.clone(),
         }
     }
 
@@ -254,6 +258,7 @@ impl PlayerData {
         sheet.home_storage = self.home_storage.clone();
         sheet.lore_read = self.lore_read.clone();
         sheet.factions = self.factions.clone();
+        sheet.home_town = self.home_town.clone();
         sheet.recipes = self
             .recipes
             .iter()

@@ -27,6 +27,12 @@ pub enum TaxSort {
     Shop,
     /// The share of the coins in a player trade.
     Trade,
+    /// What a player who is not a citizen of the town pays on top of a
+    /// shop price ([D121](../../../docs/decisions.md)).
+    ForeignShop,
+    /// What a player who is not a citizen pays of the coins they receive
+    /// in a trade, on top of the trade tax.
+    ForeignTrade,
 }
 
 /// What a law does (appended over time).

@@ -559,4 +559,13 @@
     "ui.town.band.2": "Neutral",
     "ui.town.band.3": "Freundlich",
     "ui.town.band.4": "Geehrt",
+    "ui.town.citizenship": "Bürgerrecht",
+    "ui.town.citizen_here": "Du bist Bürger dieser Stadt.",
+    "ui.town.citizen_of": "Du bist Bürger von {town}.",
+    "ui.town.citizen_none": "Du bist Bürger keiner Stadt.",
+    "ui.town.foreign": "Nichtbürger zahlen in Läden {shop}% mehr und {trade}% der Münzen, die sie im Handel erhalten.",
+    "ui.town.join_btn": "Bürger werden ({fee})",
+    "ui.town.join_level": "Du brauchst Stufe {level}, um Bürger zu werden.",
+    "ui.town.join_wait": "Du kannst die Stadt in {time} wieder wechseln.",
+    "ui.town.join_coins": "Dir fehlen die Münzen für die Gebühr.",
 }

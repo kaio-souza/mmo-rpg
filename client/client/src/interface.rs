@@ -1437,6 +1437,17 @@ fn town_model(t: &protocol::TownInfo, level: u8, texts: &Texts) -> client_ui::To
                 })
                 .collect(),
         }),
+        citizen: match &t.citizen {
+            protocol::Citizen::Nowhere => client_ui::CitizenOf::Nowhere,
+            protocol::Citizen::Here => client_ui::CitizenOf::Here,
+            protocol::Citizen::Elsewhere(name) => client_ui::CitizenOf::Elsewhere(show(name)),
+        },
+        join: t.join.as_ref().map(|j| client_ui::JoinModel {
+            fee: j.fee,
+            min_level: j.min_level,
+            wait_secs: j.wait_secs,
+        }),
+        foreign: t.foreign,
     }
 }
 

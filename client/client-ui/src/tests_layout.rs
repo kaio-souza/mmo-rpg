@@ -430,8 +430,17 @@ fn town_model() -> HudModel {
                 },
             ],
         }),
+        citizen: CitizenOf::Nowhere,
+        join: Some(JoinModel {
+            fee: 100,
+            min_level: 2,
+            wait_secs: 0,
+        }),
+        foreign: (50, 25),
     });
     m.standing = vec![("Meadow folk".into(), 3)];
+    m.level = 5;
+    m.coins = 1000;
     m
 }
 
@@ -444,9 +453,32 @@ fn the_town_window_gives_coins_proposes_and_votes_by_buttons() {
         UiAction::TownPropose(0),
         UiAction::TownVote(1, true),
         UiAction::TownVote(1, false),
+        UiAction::TownJoin,
     ] {
         assert!(found.contains(&want), "no button for {want:?}");
     }
+}
+
+#[test]
+fn the_join_button_is_off_for_a_citizen_or_without_level_coins_or_time() {
+    let off = |change: &dyn Fn(&mut HudModel)| {
+        let mut m = town_model();
+        change(&mut m);
+        !town_clicks(&m).contains(&UiAction::TownJoin)
+    };
+    assert!(!off(&|_| {}), "a foreigner with level, coins and time joins");
+    assert!(off(&|m| m.level = 1), "below the level");
+    assert!(off(&|m| m.coins = 99), "short of the fee");
+    assert!(off(&|m| {
+        if let Some(j) = m.town.as_mut().and_then(|t| t.join.as_mut()) {
+            j.wait_secs = 300;
+        }
+    }));
+    assert!(off(&|m| {
+        if let Some(t) = m.town.as_mut() {
+            t.citizen = CitizenOf::Here;
+        }
+    }));
 }
 
 #[test]

@@ -1,2 +1,11 @@
 // The first town: 5% of each shop purchase goes to its treasury instead of being destroyed.
-(zones: ["meadow"], treasury: 1000, ceiling: 50000, taxes: (shop_permille: 50, trade_permille: 0))
+// A character becomes its citizen from the town window (T) for 200 coins, destroyed; who is not a
+// citizen pays 2% more in its shops, and that goes to the treasury too. A new citizenship waits a day.
+(
+    zones: ["meadow"],
+    treasury: 1000,
+    ceiling: 50000,
+    taxes: (shop_permille: 50, trade_permille: 0),
+    citizenship: Some((fee: 200, min_level: 1, cooldown_secs: 86400)),
+    foreign: (shop_permille: 20),
+)

@@ -531,6 +531,31 @@ pub struct TownModel {
     /// Sums the player may give.
     pub donate: Vec<u32>,
     pub council: Option<CouncilModel>,
+    /// Whose citizen the player is.
+    pub citizen: CitizenOf,
+    /// How to become its citizen; `None`: it takes none.
+    pub join: Option<JoinModel>,
+    /// Thousandths a non-citizen pays on top: shop, trade.
+    pub foreign: (u16, u16),
+}
+
+/// Whose citizen the player is (D121).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum CitizenOf {
+    #[default]
+    Nowhere,
+    Here,
+    /// Of another town, by its name.
+    Elsewhere(String),
+}
+
+/// How to become a town's citizen.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct JoinModel {
+    pub fee: u64,
+    pub min_level: u8,
+    /// Seconds until the player may join (0: now).
+    pub wait_secs: u32,
 }
 
 /// A council as the town window shows it.

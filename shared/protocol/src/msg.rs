@@ -270,6 +270,8 @@ pub enum ClientMsg {
     TownDonate {
         coins: u32,
     },
+    /// Protocol 48: become a citizen of the town the player is in.
+    TownJoin,
     /// Protocol 32: sit down to rest, or stand up.
     Rest {
         on: bool,
@@ -670,7 +672,7 @@ pub struct ChunkObject {
     pub h: u8,
 }
 
-/// How a town stands, for the town window (protocol 47). Words, not
+/// How a town stands, for the town window (protocol 47; citizenship 48). Words, not
 /// numbers: the legitimacy shows as one of five moods.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TownInfo {
@@ -687,6 +689,34 @@ pub struct TownInfo {
     /// Sums of coins a player may give the town (smallest first).
     pub donate: Vec<u32>,
     pub council: Option<CouncilInfo>,
+    /// Protocol 48: whose citizen the player is.
+    pub citizen: Citizen,
+    /// How to become its citizen; `None`: the town takes no citizens.
+    pub join: Option<JoinInfo>,
+    /// Thousandths a player who is not its citizen pays on top: of a shop
+    /// price, of the coins they receive in a trade.
+    pub foreign: (u16, u16),
+}
+
+/// Whose citizen the player is (protocol 48).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Citizen {
+    /// Of no town.
+    Nowhere,
+    /// Of the town the window shows.
+    Here,
+    /// Of another town (its name).
+    Elsewhere(TextId),
+}
+
+/// How to become a town's citizen (protocol 48).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JoinInfo {
+    /// Coins it costs (destroyed).
+    pub fee: u64,
+    pub min_level: u8,
+    /// Seconds until the player may join (0: now).
+    pub wait_secs: u32,
 }
 
 /// A town's council as the window shows it.

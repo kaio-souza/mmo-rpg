@@ -49,6 +49,8 @@ pub struct CharacterSheet {
     pub lore_read: Vec<String>,
     /// Standing with factions (sheet v18): `(faction id, standing)`.
     pub factions: Vec<(String, i32)>,
+    /// Home town (sheet v19): `(town id, unix second it joined)`.
+    pub home_town: Option<(String, u64)>,
 }
 
 /// A piece of furniture standing in the character's home.
@@ -181,6 +183,7 @@ impl CharacterSheet {
             home_storage: Vec::new(),
             lore_read: Vec::new(),
             factions: Vec::new(),
+            home_town: None,
         }
     }
 }
@@ -530,6 +533,10 @@ pub enum Command {
         player: PlayerId,
         coins: u32,
     },
+    /// A player becomes a citizen of their zone's town (D121).
+    TownJoin {
+        player: PlayerId,
+    },
     /// The world quests on offer now (`quests/<id>.ron` ids with `offer:
     /// World`): only these may be started, and `Offered` holds for them.
     WorldQuests {
@@ -628,6 +635,8 @@ pub enum CoinFlow {
     /// Sink: postage, market listings, founding a guild, a bounty's
     /// share, a wedding (`social/rules.ron`).
     Social,
+    /// Sink: the fee to become a town's citizen ([D121](../../../docs/decisions.md)).
+    CitizenFee,
 }
 
 /// How a town stands, as the gateway tells the zones.
@@ -683,6 +692,10 @@ pub enum TaxKind {
     Trade,
     /// Coins a player gave the town (`Donate`): all of them.
     Donation,
+    /// What a player who is not a citizen paid on top of a shop price.
+    ForeignShop,
+    /// What a player who is not a citizen gave on top of the trade tax.
+    ForeignTrade,
 }
 
 impl TaxKind {
@@ -692,12 +705,14 @@ impl TaxKind {
             TaxKind::Shop => "tax_shop",
             TaxKind::Trade => "tax_trade",
             TaxKind::Donation => "donation",
+            TaxKind::ForeignShop => "tax_foreign_shop",
+            TaxKind::ForeignTrade => "tax_foreign_trade",
         }
     }
 }
 
 impl CoinFlow {
-    pub const ALL: [CoinFlow; 9] = [
+    pub const ALL: [CoinFlow; 10] = [
         CoinFlow::MonsterLoot,
         CoinFlow::QuestReward,
         CoinFlow::Gift,
@@ -707,6 +722,7 @@ impl CoinFlow {
         CoinFlow::Fee,
         CoinFlow::Appraise,
         CoinFlow::Social,
+        CoinFlow::CitizenFee,
     ];
 
     /// Sources create coins; sinks destroy them.
@@ -729,6 +745,7 @@ impl CoinFlow {
             CoinFlow::Fee => "fee",
             CoinFlow::Appraise => "appraise",
             CoinFlow::Social => "social",
+            CoinFlow::CitizenFee => "citizen_fee",
         }
     }
 }
@@ -839,6 +856,9 @@ pub struct TickOutput {
     /// Standing with factions of players who entered or whose standing
     /// changed this tick, sorted by player: `(faction id, standing)`.
     pub standings: Vec<(PlayerId, Vec<(String, i32)>)>,
+    /// Home town of players who entered or joined a town this tick:
+    /// `(town id, unix second it joined)`.
+    pub citizens: Vec<(PlayerId, Option<(String, u64)>)>,
     /// Phase 9: group of each player whose group changed (`None`: left it),
     /// sorted by player.
     pub parties: Vec<(PlayerId, Option<PartyView>)>,
@@ -1010,6 +1030,7 @@ impl TickOutput {
         self.world_quests.clear();
         self.council.clear();
         self.standings.clear();
+        self.citizens.clear();
         self.parties.clear();
         self.trades.clear();
         self.invites.clear();

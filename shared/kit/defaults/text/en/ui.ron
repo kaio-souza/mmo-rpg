@@ -559,4 +559,13 @@
     "ui.town.band.2": (text: "Neutral", note: "Town window: the middle standing.", max_chars: 16),
     "ui.town.band.3": (text: "Friendly", note: "Town window: a good standing.", max_chars: 16),
     "ui.town.band.4": (text: "Honoured", note: "Town window: the best standing.", max_chars: 16),
+    "ui.town.citizenship": (text: "Citizenship", note: "Town window: heading of the citizenship rows (D121).", max_chars: 30),
+    "ui.town.citizen_here": (text: "You are a citizen of this town.", note: "Town window: the player is a citizen of the town they stand in.", max_chars: 60),
+    "ui.town.citizen_of": (text: "You are a citizen of {town}.", note: "Town window: the player is a citizen of another town; {town}: its name.", max_chars: 60),
+    "ui.town.citizen_none": (text: "You are a citizen of no town.", note: "Town window: the player has no home town.", max_chars: 60),
+    "ui.town.foreign": (text: "Non-citizens pay {shop}% more in shops and {trade}% of the coins they receive in trades.", note: "Town window: the extra a non-citizen pays; {shop}, {trade}: percents such as 5 or 2.5.", max_chars: 130),
+    "ui.town.join_btn": (text: "Join ({fee})", note: "Town window: button that makes the player a citizen of this town for {fee} copper.", max_chars: 24),
+    "ui.town.join_level": (text: "You need level {level} to become a citizen.", note: "Town window: why the join button is off; {level}: a number.", max_chars: 60),
+    "ui.town.join_wait": (text: "You can change town again in {time}.", note: "Town window: why the join button is off; {time}: ui.town.mins or secs.", max_chars: 60),
+    "ui.town.join_coins": (text: "You do not have the coins to join.", note: "Town window: why the join button is off: not enough coins for the fee.", max_chars: 60),
 }

@@ -136,6 +136,9 @@ pub enum FromZone {
     WorldQuests(Vec<(String, sim::WorldQuestEvent)>),
     /// Motions put to a vote and votes cast in this zone.
     Council(Vec<sim::CouncilAct>),
+    /// Home town of players who entered or joined a town:
+    /// `(town id, unix second it joined)`.
+    Citizens(Vec<(PlayerId, Option<(String, u64)>)>),
 }
 
 pub struct GatewayEnd {

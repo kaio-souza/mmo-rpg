@@ -66,7 +66,8 @@ Groups with a standing per town and per player (`-1000..1000`): guilds, merchant
 | **P1 Steward** | the designer in the editor | towns, treasury, taxes, guards, legitimacy, laws; changes are live and logged |
 | **P2 Rules of the town** | content rules | `leader` NPC applies a **policy table**: e.g. treasury below X → raise `shop_permille` by Y, legitimacy below Z → post "Reinforce the guard". The designer edits the table, not code |
 | **P3 Players** | players with standing | a council: proposals from a closed list (change a tax within limits, turn a law on/off, fund a project), votes weighted by standing or citizenship, a term length; the designer sets limits players cannot pass |
-| **P4 Between towns** | towns and factions | tariffs between towns, alliances, embargoes, contested regions |
+| **P4a Citizens** | players | a home town per character, joined for a fee; non-citizens pay more (done, [D121](decisions.md)) |
+| **P4b Between towns** | towns and factions | tariffs between towns, alliances, embargoes, contested regions |
 
 P3 rule: **players never get a power the designer did not allow**: every proposal kind has min/max in content.
 
@@ -96,11 +97,11 @@ Validation: rates in 0..1000, a town's regions exist and do not overlap another 
 2. Signals + world quests funded by the town — the [world quests](world-quests.md) examples.
 3. Guards and legitimacy + evasion — the spiral.
 4. Laws and factions.
-5. Policy table (P2), then council (P3), then between towns (P4).
+5. Policy table (P2), then council (P3), then citizens (P4a), then between towns (P4b).
 
 ## Decided
 
 - Decided ([D56](decisions.md)): the tax **replaces part of the shop sink**: prices do not change; the overflow above the ceiling is still destroyed.
-- Decided ([D56](decisions.md)): **one home town per character**; changing it costs a fee (a sink) and has a cooldown; citizens get their tax group, armoury loans and a vote.
+- Decided ([D56](decisions.md), [D121](decisions.md)): **one home town per character**, joined from the town window for a fee (a sink, every join) with a cooldown before the next; non-citizens pay `foreign` rates on top. Not done: citizens' armoury loans and a vote only for citizens.
 - Decided ([D56](decisions.md)): zones report taxes per (zone, window number); the gateway applies each report **once**.
 - Decided ([D56](decisions.md)): **one vote per account per town**, from a citizen character above a playtime and standing set in the editor.

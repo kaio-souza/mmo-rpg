@@ -192,6 +192,32 @@ impl Gateway {
         on.into_iter().collect()
     }
 
+    /// The foreign rate of a town as the zones apply it: the file's, or the
+    /// last law in force that sets it (D121).
+    pub(super) fn foreign_rate(
+        &self,
+        town: &defs::TownDef,
+        cat: &defs::ValidatedCatalog,
+        sort: defs::TaxSort,
+    ) -> u16 {
+        let file = match sort {
+            defs::TaxSort::ForeignShop => town.foreign.shop_permille,
+            defs::TaxSort::ForeignTrade => town.foreign.trade_permille,
+            defs::TaxSort::Shop => town.taxes.shop_permille,
+            defs::TaxSort::Trade => town.taxes.trade_permille,
+        };
+        self.laws_in(town, cat)
+            .iter()
+            .filter_map(|id| cat.laws().iter().find(|l| l.id == *id))
+            .flat_map(|l| l.effects.iter())
+            .filter_map(|e| match e {
+                defs::LawEffect::TaxRate { kind, permille } if *kind == sort => Some(*permille),
+                _ => None,
+            })
+            .next_back()
+            .unwrap_or(file)
+    }
+
     /// How each town stands (legitimacy, evasion, guards paid, laws) and the
     /// events running, to one zone (or to all when it changed since last told).
     pub(super) fn send_towns(&mut self, zone: Option<base::ZoneId>) {

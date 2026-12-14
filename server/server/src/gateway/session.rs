@@ -307,6 +307,7 @@ impl Gateway {
                 name: p.sheet.name.clone(),
                 zone: p.zone,
                 crossing: None,
+                home_town: p.sheet.home_town.clone(),
             },
         );
         self.social_level_known(player, p.sheet.progress.level);

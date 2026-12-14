@@ -163,6 +163,9 @@ struct InGame {
     /// When the seam handed it over, until the next zone takes it: the
     /// wait is logged (alpha: a hitch was felt when crossing).
     crossing: Option<Instant>,
+    /// Home town and the unix second it joined (D121): from the sheet at
+    /// login, then as the zone reports it.
+    home_town: Option<(String, u64)>,
 }
 
 /// One linked zone (phase 10).

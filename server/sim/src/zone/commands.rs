@@ -214,6 +214,10 @@ impl Zone {
                     out.refused.push((*player, e));
                 }
             }
+            Command::TownJoin { player } => match self.town_join(*player) {
+                Ok(()) => self.push_citizen(*player, out),
+                Err(e) => out.refused.push((*player, e)),
+            },
             Command::NameCompanion { player, index, name } => {
                 if let Err(e) = self.name_companion(*player, *index, name.clone()) {
                     out.refused.push((*player, e));
@@ -500,6 +504,7 @@ impl Zone {
         out.entered.push((player, id, pos));
         self.push_journal(player, out);
         self.push_standing(player, out);
+        self.push_citizen(player, out);
         fight::announce(self, player, &titles, out);
         self.companion_enters(player);
         Some(h)

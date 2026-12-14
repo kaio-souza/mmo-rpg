@@ -150,6 +150,20 @@ council: Some((vote_secs: 600, quorum: 3, min_level: 3, cooldown_secs: 3600, pro
 - The proposer's yes is the first vote; each account votes once. When `vote_secs` pass, more yes than no with at least `quorum` votes carries it: the law is switched like a live switch and everyone hears the result. The motion waits `cooldown_secs` before it can come back. A motion that would change nothing is refused.
 - Needs the character to be `min_level`. The vote is kept across a restart.
 
+### Citizenship
+
+A character is a citizen of one town at most, its home town ([D121](../decisions.md)). It joins from the **town window** (T) with the **Join** button, which is off with the reason when the level, the coins or the wait are missing:
+
+```ron
+citizenship: Some((fee: 500, min_level: 3, cooldown_secs: 604800)), // fee destroyed; a week before the next change
+foreign: (shop_permille: 50, trade_permille: 30),                   // what a non-citizen pays on top
+```
+
+- **Shop:** a non-citizen pays `shop_permille` more of the price (the shop window shows that price); it goes to the treasury. Citizens pay the price.
+- **Trade:** a non-citizen gives `trade_permille` of the coins they **receive** to the treasury, on top of the trade tax.
+- Evasion applies to both, as to every tax. A law may set them with `TaxRate(kind: ForeignShop | ForeignTrade, permille)`, so a vote or a policy row can too.
+- `foreign` needs `citizenship` (else no one could avoid it); `fee` is at least 1. Joining another town needs the cooldown since the last join; there is no leaving without joining another.
+
 ## Economy numbers
 
 `economy/formulas.ron` (all optional): selling and buying price (`sell_permille`, `buy_permille`), repair (`repair_permille`, `repair_max_loss_permille`), `appraise_permille`, durability loss (`durability_per_hit`, `death_durability_permille`, `warn_durability_permille`), crafting (`craft_xp_permille`, `craft_quality_*`), `gather_cooldown_ticks`, per-rarity tables (`rarity_power_permille`, `rarity_durability_permille`, `rarity_value_permille`, `power_chance_permille`, `hidden_chance_permille`), `npc_buy_max`, and the maker's mastery (`mastery_divisor`, `mastery_max`).

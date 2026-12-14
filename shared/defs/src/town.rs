@@ -51,6 +51,17 @@
 //!     ])),
 //! ```
 //!
+//! A character may be a **citizen** of one town, its home town
+//! ([D121](../../../docs/decisions.md)): it joins from the town window, the
+//! fee is destroyed, and it may join another only after the cooldown. Those
+//! who are not citizens pay `foreign` rates on top: a shop costs them more,
+//! a trade takes more of the coins they receive; it goes to the treasury.
+//!
+//! ```ron
+//!     citizenship: Some((fee: 500, min_level: 3, cooldown_secs: 604800)),
+//!     foreign: (shop_permille: 50, trade_permille: 20),
+//! ```
+//!
 //! Texts: `town.<id>.name`, and `town.<id>.proposal.<proposal id>` for each motion.
 
 use crate::npc::valid_id;
@@ -67,6 +78,32 @@ pub struct Taxes {
     pub shop_permille: u16,
     /// Of the coins each side gives in a player trade in the town's zones.
     pub trade_permille: u16,
+}
+
+/// What a player who is not a citizen of the town pays on top, in
+/// thousandths: of a shop price (the player pays more) and of the coins
+/// they receive in a trade ([D121](../../../docs/decisions.md)). It goes to
+/// the treasury, less what the town's people evade.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields, default)]
+pub struct Foreign {
+    pub shop_permille: u16,
+    pub trade_permille: u16,
+}
+
+/// How a character becomes a citizen of the town (its home town, one at
+/// a time). The fee is destroyed (a sink); a character that joined a town
+/// waits `cooldown_secs` before it may join another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Citizenship {
+    pub fee: u64,
+    #[serde(default)]
+    pub min_level: u8,
+    #[serde(default)]
+    pub cooldown_secs: u32,
 }
 
 /// Guards the town pays out of its treasury. The NPC that stands for them
@@ -236,6 +273,10 @@ pub struct TownDef {
     pub policy: Vec<PolicyRow>,
     /// How its players govern it.
     pub council: Option<Council>,
+    /// How a character becomes its citizen.
+    pub citizenship: Option<Citizenship>,
+    /// What those who are not its citizens pay on top.
+    pub foreign: Foreign,
 }
 
 impl TownDef {
@@ -288,6 +329,12 @@ pub(crate) struct TownFile {
     /// Motions the town's players may vote on.
     #[serde(default)]
     pub council: Option<Council>,
+    /// How a character becomes its citizen.
+    #[serde(default)]
+    pub citizenship: Option<Citizenship>,
+    /// What those who are not its citizens pay on top.
+    #[serde(default)]
+    pub foreign: Foreign,
 }
 
 /// `town.<town>.proposal.<proposal>`: the sentence a motion is voted by.
@@ -314,12 +361,22 @@ pub(crate) fn parse_town(id: &str, text: &str) -> Result<TownFile, String> {
         return Err("the starting treasury is above the ceiling".into());
     }
     for (name, v) in [
-        ("shop_permille", f.taxes.shop_permille),
-        ("trade_permille", f.taxes.trade_permille),
+        ("taxes.shop_permille", f.taxes.shop_permille),
+        ("taxes.trade_permille", f.taxes.trade_permille),
+        ("foreign.shop_permille", f.foreign.shop_permille),
+        ("foreign.trade_permille", f.foreign.trade_permille),
     ] {
         if v > 1000 {
-            return Err(format!("taxes.{name} is {v}: a rate is 0 to 1000 thousandths"));
+            return Err(format!("{name} is {v}: a rate is 0 to 1000 thousandths"));
         }
+    }
+    if let Some(c) = &f.citizenship
+        && c.fee == 0
+    {
+        return Err("citizenship: the fee is at least 1".into());
+    }
+    if f.foreign != Foreign::default() && f.citizenship.is_none() {
+        return Err("foreign rates need citizenship: else no one could avoid them".into());
     }
     if let Some(g) = &f.guards
         && (g.wanted == 0 || g.wage == 0 || g.pay_every_secs < 10)
@@ -494,6 +551,8 @@ pub(crate) fn validate_towns(
                 laws: f.laws,
                 policy: f.policy,
                 council: f.council,
+                citizenship: f.citizenship,
+                foreign: f.foreign,
             });
         }
     }
@@ -549,6 +608,8 @@ mod tests {
             laws: f.laws,
             policy: f.policy,
             council: f.council,
+            citizenship: f.citizenship,
+            foreign: f.foreign,
         };
         // The lowest band the town is under; none at 400 or more.
         assert_eq!(
@@ -612,6 +673,23 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn citizenship_and_foreign_rates_are_checked() {
+        let ok = r#"(zones: ["a"], ceiling: 100,
+            citizenship: Some((fee: 500, min_level: 3, cooldown_secs: 3600)),
+            foreign: (shop_permille: 50))"#;
+        let f = parse_town("hollow", ok).unwrap();
+        assert_eq!(f.citizenship.map(|c| (c.fee, c.min_level)), Some((500, 3)));
+        assert_eq!((f.foreign.shop_permille, f.foreign.trade_permille), (50, 0));
+        for bad in [
+            r#"(zones: ["a"], ceiling: 100, foreign: (trade_permille: 10))"#,
+            r#"(zones: ["a"], ceiling: 100, citizenship: Some((fee: 0)))"#,
+            r#"(zones: ["a"], ceiling: 100, citizenship: Some((fee: 1)), foreign: (shop_permille: 1001))"#,
+        ] {
+            assert!(parse_town("hollow", bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

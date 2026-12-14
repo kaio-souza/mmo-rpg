@@ -559,4 +559,13 @@
     "ui.town.band.2": "Нейтрально",
     "ui.town.band.3": "Дружелюбно",
     "ui.town.band.4": "Почёт",
+    "ui.town.citizenship": "Гражданство",
+    "ui.town.citizen_here": "Вы гражданин этого города.",
+    "ui.town.citizen_of": "Вы гражданин города {town}.",
+    "ui.town.citizen_none": "Вы не гражданин ни одного города.",
+    "ui.town.foreign": "Не граждане платят в лавках на {shop}% больше и {trade}% монет, полученных при обмене.",
+    "ui.town.join_btn": "Гражданство ({fee})",
+    "ui.town.join_level": "Нужен уровень {level}, чтобы стать гражданином.",
+    "ui.town.join_wait": "Сменить город снова можно через {time}.",
+    "ui.town.join_coins": "Не хватает монет на взнос.",
 }

@@ -559,4 +559,13 @@
     "ui.town.band.2": "Neutro",
     "ui.town.band.3": "Amigável",
     "ui.town.band.4": "Honrado",
+    "ui.town.citizenship": "Cidadania",
+    "ui.town.citizen_here": "Você é cidadão desta cidade.",
+    "ui.town.citizen_of": "Você é cidadão de {town}.",
+    "ui.town.citizen_none": "Você não é cidadão de nenhuma cidade.",
+    "ui.town.foreign": "Quem não é cidadão paga {shop}% a mais nas lojas e {trade}% das moedas que recebe em trocas.",
+    "ui.town.join_btn": "Virar cidadão ({fee})",
+    "ui.town.join_level": "Você precisa do nível {level} para se tornar cidadão.",
+    "ui.town.join_wait": "Você pode mudar de cidade de novo em {time}.",
+    "ui.town.join_coins": "Você não tem moedas para a taxa.",
 }

@@ -170,24 +170,17 @@ impl Zone {
         Ok((handle, nh, open.shop))
     }
 
-    /// What this zone's town takes of `amount` (a purchase, a trade's
-    /// coins): the town's id and the coins. `None` when the zone has no
-    /// town, the rate is zero or the share rounds to nothing.
-    pub(crate) fn tax_of(&self, kind: TaxKind, amount: u64) -> Option<(String, u64)> {
+    /// The rate of a tax of the zone's town, in thousandths: the town's id
+    /// and the rate its file sets, or the last law in force that sets it.
+    /// `None` when the zone has no town (or the kind is not a share).
+    pub(crate) fn tax_rate(&self, kind: TaxKind) -> Option<(String, u16)> {
         let (_, town) = self.content.catalog.town_of_zone(self.zone_id())?;
-        let permille = match kind {
-            TaxKind::Shop => town.taxes.shop_permille,
-            TaxKind::Trade => town.taxes.trade_permille,
+        let (permille, sort) = match kind {
+            TaxKind::Shop => (town.taxes.shop_permille, defs::TaxSort::Shop),
+            TaxKind::Trade => (town.taxes.trade_permille, defs::TaxSort::Trade),
+            TaxKind::ForeignShop => (town.foreign.shop_permille, defs::TaxSort::ForeignShop),
+            TaxKind::ForeignTrade => (town.foreign.trade_permille, defs::TaxSort::ForeignTrade),
             // A donation is not a share of anything: it is given whole.
-            TaxKind::Donation => 0,
-        };
-        // What the town's people evade is not collected: it goes to the sink,
-        // as every coin of a purchase did before towns.
-        let kept = 1000u16.saturating_sub(self.towns_now.get(&town.id).map_or(0, |t| t.evasion));
-        // A law may set the rate (the last one in force that names it wins).
-        let sort = match kind {
-            TaxKind::Shop => defs::TaxSort::Shop,
-            TaxKind::Trade => defs::TaxSort::Trade,
             TaxKind::Donation => return None,
         };
         let permille = self
@@ -200,8 +193,59 @@ impl Zone {
             })
             .next_back()
             .unwrap_or(permille);
-        let share = defs::TownDef::share(defs::TownDef::share(amount, permille), kept);
-        (share > 0).then(|| (town.id.clone(), share))
+        Some((town.id.clone(), permille))
+    }
+
+    /// What this zone's town takes of `amount` (a purchase, a trade's
+    /// coins): the town's id and the coins. `None` when the zone has no
+    /// town, the rate is zero or the share rounds to nothing.
+    pub(crate) fn tax_of(&self, kind: TaxKind, amount: u64) -> Option<(String, u64)> {
+        let (town, permille) = self.tax_rate(kind)?;
+        self.collected(town, defs::TownDef::share(amount, permille))
+    }
+
+    /// Of `due` coins of tax, what reaches the treasury: what the town's
+    /// people evade is not collected, it goes to the sink, as every coin of
+    /// a purchase did before towns.
+    fn collected(&self, town: String, due: u64) -> Option<(String, u64)> {
+        let kept = 1000u16.saturating_sub(self.towns_now.get(&town).map_or(0, |t| t.evasion));
+        let share = defs::TownDef::share(due, kept);
+        (share > 0).then_some((town, share))
+    }
+
+    /// Whether the player counts as a citizen of the zone's town: they are
+    /// its citizen, or the zone has no town, or the town has no citizenship
+    /// (no one could become one, so no one is a foreigner).
+    pub(crate) fn citizen_here(&self, handle: hecs::Entity) -> bool {
+        let Some((_, town)) = self.content.catalog.town_of_zone(self.zone_id()) else {
+            return true;
+        };
+        if town.citizenship.is_none() {
+            return true;
+        }
+        self.world
+            .get::<&PlayerComp>(handle)
+            .ok()
+            .and_then(|p| p.data.home_town.as_ref().map(|(t, _)| *t == town.id))
+            .unwrap_or(false)
+    }
+
+    /// What a player pays on top of `amount` for not being a citizen
+    /// (`ForeignShop`, `ForeignTrade`): the town and the coins due, before
+    /// evasion. `None` for a citizen or a zero rate.
+    pub(crate) fn surcharge(&self, kind: TaxKind, amount: u64, citizen: bool) -> Option<(String, u64)> {
+        if citizen {
+            return None;
+        }
+        let (town, permille) = self.tax_rate(kind)?;
+        let due = defs::TownDef::share(amount, permille);
+        (due > 0).then_some((town, due))
+    }
+
+    /// Of a surcharge, what reaches the treasury (the rest is evaded).
+    pub(crate) fn surcharge_collected(&self, due: Option<(String, u64)>) -> Option<(String, u64)> {
+        let (town, due) = due?;
+        self.collected(town, due)
     }
 
     /// Buys `qty` pieces of the shop line at `index`.
@@ -246,7 +290,14 @@ impl Zone {
             cat.formulas().economy.sell_permille,
             def.price_permille,
         );
-        let total = unit.saturating_mul(u64::from(qty));
+        // Who is not a citizen of the town pays a surcharge on top (D121).
+        // Per piece, so the price paid is the price the window showed.
+        let extra = self
+            .surcharge(TaxKind::ForeignShop, unit, self.citizen_here(handle))
+            .map(|(town, each)| (town, each.saturating_mul(u64::from(qty))));
+        let total = unit
+            .saturating_mul(u64::from(qty))
+            .saturating_add(extra.as_ref().map_or(0, |e| e.1));
         // Equipment is one piece at a time: each has its own identity.
         let equipment = idef.equip.is_some();
         if equipment && qty != 1 {
@@ -266,14 +317,18 @@ impl Zone {
             .map(|p| p.data.clone())
             .map_err(|_| Refusal::NoShop)?;
         // The town's share of the price goes to its treasury instead of
-        // being destroyed; the price is the same.
-        let tax = self.tax_of(TaxKind::Shop, total);
+        // being destroyed; the price is the same. The surcharge goes to the
+        // treasury too, less what is evaded.
+        let base = total.saturating_sub(extra.as_ref().map_or(0, |e| e.1));
+        let tax = self.tax_of(TaxKind::Shop, base);
+        let ftax = self.surcharge_collected(extra);
+        let to_town = tax
+            .as_ref()
+            .map_or(0, |t| t.1)
+            .saturating_add(ftax.as_ref().map_or(0, |t| t.1));
         let paid = data
-            .spend_coins(
-                CoinFlow::ShopPurchase,
-                total.saturating_sub(tax.as_ref().map_or(0, |t| t.1)),
-            )
-            .and_then(|()| data.pay_tax(tax.as_ref().map_or(0, |t| t.1)));
+            .spend_coins(CoinFlow::ShopPurchase, total.saturating_sub(to_town))
+            .and_then(|()| data.pay_tax(to_town));
         if paid.is_err() {
             self.short_of_coins(out, player, total, data.coins);
             return Err(Refusal::NotEnoughCoins);
@@ -290,6 +345,9 @@ impl Zone {
         }
         if let Some((town, amount)) = tax {
             out.taxes.push((town, TaxKind::Shop, amount));
+        }
+        if let Some((town, amount)) = ftax {
+            out.taxes.push((town, TaxKind::ForeignShop, amount));
         }
         if equipment {
             crate::fight::give_instance(self, handle, stock.item, out);
@@ -732,6 +790,7 @@ impl Zone {
     }
 
     fn shop_view(&self, handle: hecs::Entity) -> Option<ShopView> {
+        let citizen = self.citizen_here(handle);
         let open = self.world.get::<&ShopOpen>(handle).ok()?;
         let cat = &self.content.catalog;
         let def = cat.shop(open.shop)?;
@@ -745,7 +804,14 @@ impl Zone {
             .map(|(s, l)| ShopLineView {
                 item: s.item,
                 qty: (l.left != UNLIMITED).then_some(l.left),
-                price: price_of(cat, s.item, def, economy.sell_permille),
+                price: {
+                    // What this player pays: a foreigner sees the surcharge in it.
+                    let price = price_of(cat, s.item, def, economy.sell_permille);
+                    price.saturating_add(
+                        self.surcharge(TaxKind::ForeignShop, price, citizen)
+                            .map_or(0, |e| e.1),
+                    )
+                },
             })
             .collect();
         let purse = def.purse.and_then(|purse| {

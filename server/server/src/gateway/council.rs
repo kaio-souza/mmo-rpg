@@ -192,6 +192,7 @@ impl Gateway {
         town: &defs::TownDef,
         cat: &defs::ValidatedCatalog,
         voter: Option<&str>,
+        home: Option<&(String, u64)>,
         now: u64,
     ) -> protocol::TownInfo {
         // Time shown to 5 s, so a ticking clock does not resend it every second.
@@ -265,6 +266,36 @@ impl Gateway {
             events,
             donate,
             council,
+            citizen: match home {
+                None => protocol::Citizen::Nowhere,
+                Some((t, _)) if *t == town.id => protocol::Citizen::Here,
+                Some((t, _)) => cat
+                    .towns()
+                    .iter()
+                    .find(|o| o.id == *t)
+                    .map_or(protocol::Citizen::Nowhere, |o| {
+                        protocol::Citizen::Elsewhere(o.name)
+                    }),
+            },
+            join: town.citizenship.map(|c| protocol::JoinInfo {
+                fee: c.fee,
+                min_level: c.min_level,
+                wait_secs: home.map_or(0, |(_, since)| {
+                    round(
+                        since
+                            .saturating_add(u64::from(c.cooldown_secs))
+                            .saturating_sub(now),
+                    )
+                }),
+            }),
+            foreign: if town.citizenship.is_some() {
+                (
+                    self.foreign_rate(town, cat, defs::TaxSort::ForeignShop),
+                    self.foreign_rate(town, cat, defs::TaxSort::ForeignTrade),
+                )
+            } else {
+                (0, 0)
+            },
         }
     }
 
@@ -279,9 +310,10 @@ impl Gateway {
             let Some(zone) = self.in_game.get(player).map(|w| w.zone) else {
                 continue;
             };
+            let home = self.in_game.get(player).and_then(|g| g.home_town.as_ref());
             let info = cat
                 .town_of_zone(zone)
-                .map(|(_, t)| self.town_info(t, cat, self.voter_of(*player).as_deref(), now));
+                .map(|(_, t)| self.town_info(t, cat, self.voter_of(*player).as_deref(), home, now));
             if info != conn.town_sent {
                 sends.push((*c, info));
             }

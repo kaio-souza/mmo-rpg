@@ -22,7 +22,7 @@ What players get with every game made with the kit.
 | `1`–`0` | hotbar: techniques and consumables, arranged by dragging |
 | `I` `C` `K` `L` `M` `O` `G` `P` `J` | inventory, sheet, techniques, quests, map, social (friends, guild, relations, bounties), crafting, companions, bestiary |
 | `N` / `H` | mail / market ([social](social.md)) |
-| `T` | the town window: the people's mood, guards, laws, events, the council (propose and vote), giving coins to the treasury, and your reputation with factions ([D120](decisions.md)) |
+| `T` | the town window: the people's mood, guards, laws, events, the council (propose and vote), giving coins to the treasury, becoming a citizen ([D121](decisions.md)), and your reputation with factions ([D120](decisions.md)) |
 | `X` | rest: sit down or stand up (the figure sits; on touch, a button in the status strip) |
 | `Enter` | chat |
 | `F1` | help: keys and tips |

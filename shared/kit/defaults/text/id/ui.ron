@@ -559,4 +559,13 @@
     "ui.town.band.2": "Netral",
     "ui.town.band.3": "Ramah",
     "ui.town.band.4": "Terhormat",
+    "ui.town.citizenship": "Kewarganegaraan",
+    "ui.town.citizen_here": "Kamu warga kota ini.",
+    "ui.town.citizen_of": "Kamu warga {town}.",
+    "ui.town.citizen_none": "Kamu bukan warga kota mana pun.",
+    "ui.town.foreign": "Bukan warga membayar {shop}% lebih di toko dan {trade}% dari koin yang diterima dalam perdagangan.",
+    "ui.town.join_btn": "Jadi warga ({fee})",
+    "ui.town.join_level": "Kamu perlu level {level} untuk menjadi warga.",
+    "ui.town.join_wait": "Kamu bisa pindah kota lagi dalam {time}.",
+    "ui.town.join_coins": "Koinmu tidak cukup untuk biayanya.",
 }

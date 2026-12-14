@@ -559,4 +559,13 @@
     "ui.town.band.2": "中立",
     "ui.town.band.3": "友好",
     "ui.town.band.4": "尊崇",
+    "ui.town.citizenship": "市民身份",
+    "ui.town.citizen_here": "你是本城的市民。",
+    "ui.town.citizen_of": "你是{town}的市民。",
+    "ui.town.citizen_none": "你不是任何城镇的市民。",
+    "ui.town.foreign": "非市民在商店多付{shop}%，并缴纳交易中所得钱币的{trade}%。",
+    "ui.town.join_btn": "成为市民（{fee}）",
+    "ui.town.join_level": "需要{level}级才能成为市民。",
+    "ui.town.join_wait": "{time}后可再次更换城镇。",
+    "ui.town.join_coins": "你的钱币不够支付费用。",
 }

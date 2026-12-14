@@ -27,12 +27,13 @@ pub use frame::{
     encode_entity, encode_snapshot,
 };
 pub use msg::{
-    AdminCommand, AppearanceInfo, AssetEntry, BestiaryInfo, ChatChannel, ChunkObject, ClientMsg, ColorInfo,
-    CombatEvent, CompanionInfo, CouncilInfo, Diff, Entity, EntityKind, EntityName, EquipInfo, EquipSlot,
-    ErrorCode, GiftInfo, InstanceInfo, InviteKind, ItemInfo, ItemSlot, LightInfo, LoreInfo, MotionInfo,
-    NamedInfo, ObjectiveView, PartInfo, PartOptionInfo, PartyView, QuestEntry, QuestMarker, QuestState,
-    RankingId, ReasonId, RecipeInfo, ServerMsg, ShopLine, ShopView, StandingInfo, StatsInfo, StorageView,
-    TechniqueInfo, TechniqueUse, TitleBonusInfo, TownInfo, TradeView, UseInfo, VoteInfo, ZoneInfo,
+    AdminCommand, AppearanceInfo, AssetEntry, BestiaryInfo, ChatChannel, ChunkObject, Citizen, ClientMsg,
+    ColorInfo, CombatEvent, CompanionInfo, CouncilInfo, Diff, Entity, EntityKind, EntityName, EquipInfo,
+    EquipSlot, ErrorCode, GiftInfo, InstanceInfo, InviteKind, ItemInfo, ItemSlot, JoinInfo, LightInfo,
+    LoreInfo, MotionInfo, NamedInfo, ObjectiveView, PartInfo, PartOptionInfo, PartyView, QuestEntry,
+    QuestMarker, QuestState, RankingId, ReasonId, RecipeInfo, ServerMsg, ShopLine, ShopView, StandingInfo,
+    StatsInfo, StorageView, TechniqueInfo, TechniqueUse, TitleBonusInfo, TownInfo, TradeView, UseInfo,
+    VoteInfo, ZoneInfo,
 };
 pub use social::{
     AskKind, GuildInfo, GuildName, GuildTag, HomeVisits, ListingInfo, LootRule, MailInfo, MailKind,
@@ -40,7 +41,7 @@ pub use social::{
 };
 
 /// Incompatible changes bump this; the server refuses other versions.
-pub const PROTOCOL_VERSION: u16 = 47;
+pub const PROTOCOL_VERSION: u16 = 48;
 
 /// Client messages per second per connection (`server-net` enforces it).
 pub const MAX_CLIENT_MSGS_PER_SEC: u32 = 30;

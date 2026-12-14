@@ -673,6 +673,7 @@ impl App {
             A::TownPropose(motion) => self.send(&ClientMsg::TownPropose { motion }),
             A::TownVote(motion, yes) => self.send(&ClientMsg::TownVote { motion, yes }),
             A::TownDonate(coins) => self.send(&ClientMsg::TownDonate { coins }),
+            A::TownJoin => self.send(&ClientMsg::TownJoin),
             A::ReleaseCompanion(index) => self.send(&ClientMsg::ReleaseCompanion { index }),
             A::NameCompanion(index, name) => {
                 if name.is_empty() {

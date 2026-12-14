@@ -593,20 +593,30 @@ impl Zone {
         let Some(t) = self.social.trades.get(i).cloned() else {
             return Err(Refusal::NoTrade);
         };
+        // The coins each side gives pay the trade tax; a receiver who is not
+        // a citizen of the town pays the foreign rate of them on top (D121).
+        let citizen = |p: PlayerId| self.by_player.get(&p).is_none_or(|h| self.citizen_here(*h));
+        let (a_citizen, b_citizen) = (citizen(t.a.player), citizen(t.b.player));
         let taxes = [
             self.tax_of(TaxKind::Trade, t.a.coins),
             self.tax_of(TaxKind::Trade, t.b.coins),
         ];
-        match self.swap(
-            &t,
-            [
-                taxes[0].as_ref().map_or(0, |x| x.1),
-                taxes[1].as_ref().map_or(0, |x| x.1),
-            ],
-        ) {
+        let foreign = [
+            self.surcharge_collected(self.surcharge(TaxKind::ForeignTrade, t.a.coins, b_citizen)),
+            self.surcharge_collected(self.surcharge(TaxKind::ForeignTrade, t.b.coins, a_citizen)),
+        ];
+        // What is evaded of a surcharge is not taken at all: the receiver keeps it.
+        let cut = |i: usize| {
+            let of = |v: &[Option<(String, u64)>; 2]| v.get(i).and_then(|x| x.as_ref()).map_or(0, |x| x.1);
+            of(&taxes).saturating_add(of(&foreign))
+        };
+        match self.swap(&t, [cut(0), cut(1)]) {
             Ok(()) => {
                 for (town, amount) in taxes.into_iter().flatten() {
                     out.taxes.push((town, TaxKind::Trade, amount));
+                }
+                for (town, amount) in foreign.into_iter().flatten() {
+                    out.taxes.push((town, TaxKind::ForeignTrade, amount));
                 }
                 self.social.trades.remove(i);
                 for p in [t.a.player, t.b.player] {

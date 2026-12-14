@@ -245,6 +245,58 @@ fn span(f: &Frame<'_>, secs: u32) -> String {
     }
 }
 
+/// Thousandths as a percent: "5", "2.5".
+fn percent(permille: u16) -> String {
+    if permille.is_multiple_of(10) {
+        (permille / 10).to_string()
+    } else {
+        format!("{}.{}", permille / 10, permille % 10)
+    }
+}
+
+/// The citizenship rows of the town window (D121): whose citizen the
+/// player is, what foreigners pay, and the button to join, off with the
+/// reason when the player cannot.
+fn citizenship(f: &Frame<'_>, m: &HudModel, t: &TownModel, rows: &mut Vec<TownRow>) {
+    let Some(j) = &t.join else { return };
+    rows.push(TownRow::Head(f.tr("ui.town.citizenship")));
+    rows.push(TownRow::Line(match &t.citizen {
+        CitizenOf::Here => f.tr("ui.town.citizen_here"),
+        CitizenOf::Elsewhere(name) => f.tr_args("ui.town.citizen_of", &[base::Arg::Str(name.clone())]),
+        CitizenOf::Nowhere => f.tr("ui.town.citizen_none"),
+    }));
+    if t.foreign != (0, 0) {
+        rows.push(TownRow::Line(f.tr_args(
+            "ui.town.foreign",
+            &[
+                base::Arg::Str(percent(t.foreign.0)),
+                base::Arg::Str(percent(t.foreign.1)),
+            ],
+        )));
+    }
+    if t.citizen == CitizenOf::Here {
+        return;
+    }
+    let why = if m.level < j.min_level {
+        Some(f.tr_args("ui.town.join_level", &[base::Arg::Int(i64::from(j.min_level))]))
+    } else if j.wait_secs > 0 {
+        Some(f.tr_args("ui.town.join_wait", &[base::Arg::Str(span(f, j.wait_secs))]))
+    } else if m.coins < j.fee {
+        Some(f.tr("ui.town.join_coins"))
+    } else {
+        None
+    };
+    let label = f.tr_args(
+        "ui.town.join_btn",
+        &[base::Arg::Int(i64::try_from(j.fee).unwrap_or(i64::MAX))],
+    );
+    let enabled = why.is_none();
+    if let Some(why) = why {
+        rows.push(TownRow::Line(why));
+    }
+    rows.push(TownRow::Buttons(vec![(label, UiAction::TownJoin, enabled)]));
+}
+
 /// The town window (T): how the town stands (as words), its laws and
 /// events, a gift for its treasury, its council, and the character's
 /// reputation. Everything a dialogue with the town's people offers is here too.
@@ -270,6 +322,7 @@ pub(super) fn town(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> bool {
                     &[base::Arg::Int(i64::from(paid)), base::Arg::Int(i64::from(wanted))],
                 )));
             }
+            citizenship(f, m, t, &mut rows);
             rows.push(TownRow::Head(f.tr("ui.town.laws")));
             if t.laws.is_empty() {
                 rows.push(TownRow::Line(f.tr("ui.town.laws_none")));

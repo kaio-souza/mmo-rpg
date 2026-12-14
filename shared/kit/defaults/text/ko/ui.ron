@@ -559,4 +559,13 @@
     "ui.town.band.2": "중립",
     "ui.town.band.3": "우호",
     "ui.town.band.4": "존경",
+    "ui.town.citizenship": "시민권",
+    "ui.town.citizen_here": "당신은 이 마을의 시민입니다.",
+    "ui.town.citizen_of": "당신은 {town}의 시민입니다.",
+    "ui.town.citizen_none": "당신은 어느 마을의 시민도 아닙니다.",
+    "ui.town.foreign": "시민이 아닌 사람은 상점에서 {shop}% 더 내고 거래로 받는 동전의 {trade}%를 냅니다.",
+    "ui.town.join_btn": "시민 되기 ({fee})",
+    "ui.town.join_level": "시민이 되려면 레벨 {level}이 필요합니다.",
+    "ui.town.join_wait": "{time} 후에 다시 마을을 바꿀 수 있습니다.",
+    "ui.town.join_coins": "수수료를 낼 동전이 부족합니다.",
 }

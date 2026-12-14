@@ -1,11 +1,11 @@
 //! What a player does about their zone's town from the town window: give
-//! coins, put a motion of the council to a vote, vote. The dialogue effects
+//! coins, put a motion of the council to a vote, vote, become a citizen. The dialogue effects
 //! of the same names do the same; here nothing but the window is needed
 //! ([D120](../../../docs/decisions.md)). The zone checks what only it knows
 //! (the level, the coins) and hands the act to the gateway, which holds the
 //! votes and the treasury.
 
-use crate::types::{CouncilAct, CouncilKind, Refusal, TickOutput};
+use crate::types::{CoinFlow, CouncilAct, CouncilKind, Refusal, TickOutput};
 use crate::zone::{PlayerComp, Zone};
 use base::PlayerId;
 
@@ -76,6 +76,51 @@ impl Zone {
         if let Ok(p) = self.world.get::<&PlayerComp>(h) {
             out.standings.retain(|(q, _)| *q != player);
             out.standings.push((player, p.data.factions.clone()));
+        }
+    }
+
+    /// The player becomes a citizen of the zone's town (D121): the town has
+    /// a citizenship, the player is not its citizen yet, has the level, the
+    /// cooldown since they last joined a town is over, and pays the fee,
+    /// which is destroyed.
+    pub(crate) fn town_join(&mut self, player: PlayerId) -> Result<(), Refusal> {
+        let content = self.content.clone();
+        let (_, town) = content
+            .catalog
+            .town_of_zone(self.zone_id())
+            .ok_or(Refusal::RequirementsNotMet)?;
+        let rule = town.citizenship.ok_or(Refusal::RequirementsNotMet)?;
+        let now = self.now_unix;
+        let h = *self.by_player.get(&player).ok_or(Refusal::RequirementsNotMet)?;
+        let p = self
+            .world
+            .query_one_mut::<&mut PlayerComp>(h)
+            .map_err(|_| Refusal::RequirementsNotMet)?;
+        if p.growth.sheet.level < rule.min_level {
+            return Err(Refusal::RequirementsNotMet);
+        }
+        if let Some((home, since)) = &p.data.home_town
+            && (*home == town.id || now < since.saturating_add(u64::from(rule.cooldown_secs)))
+        {
+            return Err(Refusal::RequirementsNotMet);
+        }
+        p.data
+            .spend_coins(CoinFlow::CitizenFee, rule.fee)
+            .map_err(|_| Refusal::NotEnoughCoins)?;
+        p.data.home_town = Some((town.id.clone(), now));
+        p.dirty_bag = true;
+        Ok(())
+    }
+
+    /// Hands a player's home town to the output (on entering, and when they
+    /// joined a town), so the town window can show it.
+    pub(crate) fn push_citizen(&mut self, player: PlayerId, out: &mut TickOutput) {
+        let Some(&h) = self.by_player.get(&player) else {
+            return;
+        };
+        if let Ok(p) = self.world.get::<&PlayerComp>(h) {
+            out.citizens.retain(|(q, _)| *q != player);
+            out.citizens.push((player, p.data.home_town.clone()));
         }
     }
 }

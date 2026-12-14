@@ -8,6 +8,11 @@
     treasury: 2000,
     ceiling: 100000,
     taxes: (shop_permille: 50, trade_permille: 20),
+    // Citizens of the meadow (500 coins from the town window, level 3, a week before the next change)
+    // pay the prices; anyone else pays 5% more in its shops and gives 3% of the coins they receive in
+    // a trade, both to the treasury.
+    citizenship: Some((fee: 500, min_level: 3, cooldown_secs: 604800)),
+    foreign: (shop_permille: 50, trade_permille: 30),
     guards: Some((npc: Some("guard"), wanted: 4, wage: 20, pay_every_secs: 3600)),
     legitimacy: Some((start: 700, unpaid_guard: -60, quest_completed: 15, recover_per_window: 1, window_secs: 600, donation_unit: 50, donation_gain: 10)),
     evasion: [(below: 200, permille: 700), (below: 400, permille: 300)],

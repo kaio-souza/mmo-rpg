@@ -61,6 +61,8 @@ pub enum UiAction {
     TownVote(u8, bool),
     /// The town window: give this many coins to the town's treasury.
     TownDonate(u32),
+    /// The town window: become a citizen of the town.
+    TownJoin,
     /// Sit down to rest (`true`) or stand up.
     Rest(bool),
     Login {

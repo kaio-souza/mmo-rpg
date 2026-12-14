@@ -40,6 +40,8 @@ mod zone;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_citizen;
+#[cfg(test)]
 mod tests_dungeon;
 #[cfg(test)]
 mod tests_escrow;

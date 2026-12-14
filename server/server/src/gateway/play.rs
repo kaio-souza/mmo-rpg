@@ -160,6 +160,13 @@ impl Gateway {
             FromZone::Signals(rows) => self.on_signals(zone, rows),
             FromZone::WorldQuests(events) => self.on_world_quest_events(events),
             FromZone::Council(acts) => self.on_council_acts(acts),
+            FromZone::Citizens(rows) => {
+                for (player, home) in rows {
+                    if let Some(g) = self.in_game.get_mut(&player) {
+                        g.home_town = home;
+                    }
+                }
+            }
             FromZone::Load(level) => {
                 if let Some(z) = self.zones.get_mut(&zone) {
                     z.load = level;
@@ -351,6 +358,7 @@ impl Gateway {
                 | ClientMsg::TownPropose { .. }
                 | ClientMsg::TownVote { .. }
                 | ClientMsg::TownDonate { .. }
+                | ClientMsg::TownJoin
                 | ClientMsg::Rest { .. }
                 | ClientMsg::PartyLoot { .. }
                 | ClientMsg::GiveUp),

@@ -638,6 +638,7 @@ pub fn fight_command(player: PlayerId, msg: protocol::ClientMsg) -> Option<sim::
         M::TownPropose { motion } => C::TownPropose { player, motion },
         M::TownVote { motion, yes } => C::TownVote { player, motion, yes },
         M::TownDonate { coins } => C::TownDonate { player, coins },
+        M::TownJoin => C::TownJoin { player },
         M::Rest { on } => C::Rest { player, on },
         M::UseTechnique { technique, target } => C::UseTechnique {
             player,
@@ -994,6 +995,7 @@ pub fn sheet_to_sim(name: base::CharacterName, saved: &persistence::SavedSheet) 
             .collect(),
         lore_read: saved.lore_read.clone(),
         factions: saved.factions.clone(),
+        home_town: saved.home_town.clone(),
     }
 }
 
@@ -1085,6 +1087,7 @@ pub fn sheet_to_saved(sheet: &sim::CharacterSheet) -> persistence::SavedSheet {
             .collect(),
         lore_read: sheet.lore_read.clone(),
         factions: sheet.factions.clone(),
+        home_town: sheet.home_town.clone(),
     }
 }
 

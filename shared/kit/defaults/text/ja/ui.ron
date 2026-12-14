@@ -559,4 +559,13 @@
     "ui.town.band.2": "中立",
     "ui.town.band.3": "友好",
     "ui.town.band.4": "名誉",
+    "ui.town.citizenship": "市民権",
+    "ui.town.citizen_here": "あなたはこの町の市民です。",
+    "ui.town.citizen_of": "あなたは{town}の市民です。",
+    "ui.town.citizen_none": "あなたはどの町の市民でもありません。",
+    "ui.town.foreign": "市民でない者は店で{shop}%多く払い、取引で受け取る硬貨の{trade}%を納めます。",
+    "ui.town.join_btn": "市民になる（{fee}）",
+    "ui.town.join_level": "市民になるにはレベル{level}が必要です。",
+    "ui.town.join_wait": "{time}後に再び町を変えられます。",
+    "ui.town.join_coins": "手数料の硬貨が足りません。",
 }
