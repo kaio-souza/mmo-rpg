@@ -19,8 +19,14 @@ fn content() -> std::sync::Arc<crate::Content> {
 /// The same, with `relations` of the town (D122): `harbor` is a second
 /// town that takes citizens, in a zone of its own.
 fn content_with(relations: &str) -> std::sync::Arc<crate::Content> {
+    content_laws(relations, "")
+}
+
+/// The same, with the laws in force in `hollow` (`embargo` makes an
+/// embargo on `harbor`, `allied` an alliance).
+fn content_laws(relations: &str, laws: &str) -> std::sync::Arc<crate::Content> {
     let hollow = format!(
-        "(zones: [\"f\"], ceiling: 100000, citizenship: Some((fee: 100, min_level: 2, cooldown_secs: 3600)), foreign: (shop_permille: 100, trade_permille: 200), relations: [{relations}])"
+        "(zones: [\"f\"], ceiling: 100000, citizenship: Some((fee: 100, min_level: 2, cooldown_secs: 3600)), foreign: (shop_permille: 100, trade_permille: 200), relations: [{relations}], laws: [{laws}])"
     );
     let hollow: &'static str = Box::leak(hollow.into_boxed_str());
     content_build(
@@ -37,7 +43,18 @@ fn content_with(relations: &str) -> std::sync::Arc<crate::Content> {
                 "zones/g/zone.ron",
                 "(origin: (x: 1000, y: 0), view_radius: 20, spawn: (x: 1001, y: 1))",
             ),
-            ("text/en/b.ron", "{\"town.harbor.name\": \"x\"}"),
+            (
+                "text/en/b.ron",
+                "{\"town.harbor.name\": \"x\", \"law.embargo.name\": \"x\", \"law.embargo.desc\": \"x\", \"law.allied.name\": \"x\", \"law.allied.desc\": \"x\"}",
+            ),
+            (
+                "laws/embargo.ron",
+                "(effects: [Relate(town: \"harbor\", stance: Embargo)])",
+            ),
+            (
+                "laws/allied.ron",
+                "(effects: [Relate(town: \"harbor\", stance: Allied)])",
+            ),
             ("zones/g/map.ron", crate::tests_trade::MAP),
             (
                 "towns/harbor.ron",
@@ -279,4 +296,19 @@ fn an_embargo_stops_a_trade_and_nothing_moves() {
     r.tick(&[Command::TradeConfirm { player: P2 }]);
     assert_eq!(r.refusals(), vec![Refusal::NotTraded]);
     assert_eq!((r.sheet(P1).coins, r.sheet(P2).coins), (500, 500));
+}
+
+#[test]
+fn a_law_changes_the_relation_over_the_file() {
+    // The file says embargo, a law in force says allied: the law wins.
+    let mut r = Run::with(content_laws("(town: \"harbor\", stance: Embargo)", "\"allied\""));
+    r.enter(P1, (1, 1), 1_000, Some(("harbor", 1)));
+    r.buy_five_breads();
+    assert_eq!(r.refusals(), vec![]);
+    assert_eq!(r.sheet(P1).coins, 1_000 - 50);
+    // No relation in the file; a law makes the embargo.
+    let mut r = Run::with(content_laws("", "\"embargo\""));
+    r.enter(P1, (1, 1), 1_000, Some(("harbor", 1)));
+    r.buy_five_breads();
+    assert_eq!(r.refusals(), vec![Refusal::NotTraded]);
 }

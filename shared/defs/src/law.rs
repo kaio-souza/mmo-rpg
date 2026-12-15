@@ -44,6 +44,10 @@ pub enum LawEffect {
     BanItem(ItemId),
     /// Players cannot attack players in the town's zones, `Pvp` ground included.
     ForbidPvp,
+    /// The town treats the citizens of `town` this way, whatever its file's
+    /// `relations` say ([D122](../../../docs/decisions.md)); a motion, a policy
+    /// row or an event can then make an alliance, a tariff or an embargo.
+    Relate { town: String, stance: crate::Stance },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,9 +63,17 @@ pub struct LawDef {
 #[derive(Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
 pub(crate) enum LawEffectFile {
-    TaxRate { kind: TaxSort, permille: u16 },
+    TaxRate {
+        kind: TaxSort,
+        permille: u16,
+    },
     BanItem(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::ItemRef"))] String),
     ForbidPvp,
+    Relate {
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::TownRef"))]
+        town: String,
+        stance: crate::Stance,
+    },
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -93,6 +105,14 @@ pub(crate) fn parse_law(id: &str, text: &str) -> Result<LawFile, String> {
         {
             return Err(format!("TaxRate: {permille} thousandths; a rate is 0 to 1000"));
         }
+        if let LawEffectFile::Relate {
+            stance: crate::Stance::Tariff(t),
+            ..
+        } = e
+            && (t.shop_permille > 1000 || t.trade_permille > 1000)
+        {
+            return Err("Relate: a tariff is 0 to 1000 thousandths".into());
+        }
     }
     Ok(f)
 }
@@ -102,6 +122,7 @@ pub(crate) fn validate_laws(
     files: &BTreeMap<String, String>,
     keys: &i18n::KeyTable,
     item_id: impl Fn(&str) -> Option<ItemId>,
+    town_exists: impl Fn(&str) -> bool,
     mut err: impl FnMut(String, String),
 ) -> Vec<LawDef> {
     let mut out = Vec::with_capacity(files.len());
@@ -137,6 +158,17 @@ pub(crate) fn validate_laws(
                     }
                 },
                 LawEffectFile::ForbidPvp => effects.push(LawEffect::ForbidPvp),
+                LawEffectFile::Relate { town, stance } => {
+                    if town_exists(town) {
+                        effects.push(LawEffect::Relate {
+                            town: town.clone(),
+                            stance: *stance,
+                        });
+                    } else {
+                        err(path.clone(), format!("Relate: town `{town}` not found"));
+                        ok = false;
+                    }
+                }
             }
         }
         if ok {

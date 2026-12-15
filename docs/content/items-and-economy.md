@@ -106,7 +106,7 @@ Recipes are taught by NPC dialogue (`LearnRecipe`). Crafted equipment is signed 
 
 ```ron
 // laws/tax_holiday.ron
-(effects: [TaxRate(kind: Shop, permille: 0), TaxRate(kind: Trade, permille: 0)])   // also BanItem("poison"), ForbidPvp
+(effects: [TaxRate(kind: Shop, permille: 0), TaxRate(kind: Trade, permille: 0)])   // also BanItem("poison"), ForbidPvp, Relate(town: "harbor", stance: Embargo)
 ```
 
 `events/<id>.ron` lasts a while and is started and stopped on the same screen:
@@ -116,7 +116,7 @@ Recipes are taught by NPC dialogue (`LearnRecipe`). Crafted equipment is signed 
 ```
 
 - While it runs its `Law` effects are on in their towns; its `Legitimacy` effects move a town's legitimacy once, when it starts. Dialogues ask `EventActive("harvest_fair")`.
-- `BanItem`: the town's shops refuse to sell or buy the item. `ForbidPvp`: players cannot attack players in the town's zones. A `TaxRate` replaces the rate of the town's file (the last law in force that names the tax wins).
+- `BanItem`: the town's shops refuse to sell or buy the item. `ForbidPvp`: players cannot attack players in the town's zones. A `TaxRate` replaces the rate of the town's file (the last law in force that names the tax wins). `Relate(town, stance)` sets how the town treats the citizens of another ([relations](#relations-between-towns)) and wins over the file, so a council motion, a policy row or an event can make an alliance, a tariff or an embargo; the town must exist.
 - Texts: `law.<id>.name`, `law.<id>.desc`, `event.<id>.name`; the game's `system.law_on`, `system.law_off`, `system.event_on` and `system.event_off` are what everyone hears.
 
 ### Policy table
@@ -178,6 +178,7 @@ relations: [
 
 - A row looks one way: how **this** town treats the other's citizens. For both ways, both towns list each other.
 - **Embargo:** the shops of the town's zones refuse them, and a trade in its zones is cancelled when either side is under embargo.
+- A law with `Relate` changes a relation live (the last law in force wins over the file).
 - Each town named must exist and take citizens; a town does not list itself; at most 16 rows. The town window tells the player which stance holds for their home town.
 
 ## Economy numbers

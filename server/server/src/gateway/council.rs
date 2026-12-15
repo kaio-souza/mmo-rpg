@@ -296,7 +296,7 @@ impl Gateway {
             } else {
                 (0, 0)
             },
-            pair: match home.and_then(|(t, _)| town.stance_to(t)) {
+            pair: match home.and_then(|(t, _)| self.stance_of(town, cat, t)) {
                 None => protocol::PairStance::Plain,
                 Some(defs::Stance::Allied) => protocol::PairStance::Allied,
                 Some(defs::Stance::Tariff(t)) => {

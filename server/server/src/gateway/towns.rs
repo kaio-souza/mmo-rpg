@@ -192,6 +192,26 @@ impl Gateway {
         on.into_iter().collect()
     }
 
+    /// How a town treats the citizens of `home`: the last law in force that
+    /// relates to it, or the town file's relation (D122).
+    pub(super) fn stance_of(
+        &self,
+        town: &defs::TownDef,
+        cat: &defs::ValidatedCatalog,
+        home: &str,
+    ) -> Option<defs::Stance> {
+        self.laws_in(town, cat)
+            .iter()
+            .filter_map(|id| cat.laws().iter().find(|l| l.id == *id))
+            .flat_map(|l| l.effects.iter())
+            .filter_map(|e| match e {
+                defs::LawEffect::Relate { town: t, stance } if t == home => Some(*stance),
+                _ => None,
+            })
+            .next_back()
+            .or_else(|| town.stance_to(home))
+    }
+
     /// The foreign rate of a town as the zones apply it: the file's, or the
     /// last law in force that sets it (D121).
     pub(super) fn foreign_rate(

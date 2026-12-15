@@ -1222,6 +1222,7 @@ impl Catalog {
                 &self.laws,
                 &keys,
                 |name| item_names.get(name).copied(),
+                |name| self.towns.contains_key(name),
                 |path, message| p.push(ContentProblem::File { path, message }),
             )
         };

@@ -237,7 +237,17 @@ impl Zone {
         if home == town.id {
             return Standing::Citizen;
         }
-        match town.stance_to(&home) {
+        // The last law in force that relates to the home town wins over the file.
+        let by_law = self
+            .laws_in_force()
+            .iter()
+            .flat_map(|l| l.effects.iter())
+            .filter_map(|e| match e {
+                defs::LawEffect::Relate { town: t, stance } if *t == home => Some(*stance),
+                _ => None,
+            })
+            .next_back();
+        match by_law.or_else(|| town.stance_to(&home)) {
             Some(defs::Stance::Allied) => Standing::Citizen,
             Some(defs::Stance::Tariff(t)) => Standing::Tariff(t),
             Some(defs::Stance::Embargo) => Standing::Embargoed,
