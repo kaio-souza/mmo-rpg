@@ -7,7 +7,7 @@ A performance regression is a bug.
 | Metric | Target | Status |
 |---|---|---|
 | Players per world | 2000 (ceiling 3000; above that, a queue and more worlds) | one zone measured; a full spread world with combat not yet |
-| Full world, 2000 players with combat | mean tick < 10 ms and every tick < 41.7 ms (Astonia's tick) | not measured yet |
+| Full world, 2000 players with combat | mean tick < 10 ms and every tick < 41.7 ms (Astonia's tick) | sim only: slowest zone mean **5.7–6.5 ms**, worst **25–42 ms** (one run over 41.7); not measured over the network |
 | One zone, 1000 walking players | tick < 10 ms | **4.0 ms** |
 | Worst case, 2000 in one zone | every tick < 41.7 ms | worst **19.4 ms** |
 | Memory per connected player | < 32 KB | **~24 KB** |
@@ -38,6 +38,17 @@ One zone holds **~2000** players with every tick under 41.7 ms, **~3800** with t
 ## Tick with 2000 players (2026-11-18)
 
 `cargo run --release -p sim --example tick_bench -- 2000 <content> load_test` (sim only, 400 ticks, same machine), 4 runs each: mean tick from 5.4–6.7 ms down to **4.0–4.3 ms** (−33%), worst from 9.8–18.8 ms to 7.2–9.3 ms, after caching line of sight for players who did not move and a cheaper state hash. A replay recorded with 2000 bots gives the same hashes before and after.
+
+## Full world with combat (2026-12-14)
+
+`cargo run --release -p sim --example world_bench -- 2000 examples/everyday-system/content` (sim only, 600 ticks): 2000 level 10 players split evenly over the example's seven open zones, each looking for the nearest monster twice a second, walking to it and attacking; the fallen give up at once and come back. Three runs, same machine as above, zones ticked one after the other:
+
+| Players | All zones in turn (mean / worst) | Slowest zone (mean / worst) |
+|---|---|---|
+| 1000 | 14.2 ms / 40.1 ms | 2.7 ms / 12.1 ms |
+| 2000 | 31–34 ms / 92–108 ms | 5.7–6.5 ms / 24.8–42.3 ms |
+
+Zones run on a pool of threads, so a tick of the world costs about the slowest zone, not the sum: the mean target (10 ms) holds with room; the worst tick sits near the 41.7 ms limit in one run of three, so **the every-tick target is not yet met**. Not measured: sockets, the gateway, saving, and an uneven crowd (most players pile into a town and its first field). The next step is a `bots` behaviour that fights and a way to place bots in every zone, to measure it through the gateway.
 
 ## Seams (Phase 10)
 
@@ -72,6 +83,8 @@ Client: one sprite atlas; light in a shader; the floor pre-rendered per chunk; C
 Planned: lazy AI (monsters with no player near sleep), a bandwidth budget per player, CI benchmarks failing on a 5% regression.
 
 ## How to measure
+
+Whole game, sim only: `cargo run --release -p sim --example world_bench -- 2000 <content dir> [ticks]`.
 
 ```sh
 server --mode all --zone load_test --dev
