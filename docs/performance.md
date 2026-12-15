@@ -48,7 +48,9 @@ One zone holds **~2000** players with every tick under 41.7 ms, **~3800** with t
 | 1000 | 14.2 ms / 40.1 ms | 2.7 ms / 12.1 ms |
 | 2000 | 31–34 ms / 92–108 ms | 5.7–6.5 ms / 24.8–42.3 ms |
 
-Zones run on a pool of threads, so a tick of the world costs about the slowest zone, not the sum: the mean target (10 ms) holds with room; the worst tick sits near the 41.7 ms limit in one run of three, so **the every-tick target is not yet met**. Not measured: sockets, the gateway, saving, and an uneven crowd (most players pile into a town and its first field). The next step is a `bots` behaviour that fights and a way to place bots in every zone, to measure it through the gateway.
+Zones run on a pool of threads, so a tick of the world costs about the slowest zone, not the sum: the mean target (10 ms) holds with room; the worst tick sat near the limit in one run of three (42.3 ms). **The 42 ms peak** came from the bench itself: every player got its orders in the same tick, every 10 ticks, so the biggest zone paid for hundreds of paths and targets at once (spikes of 13–21 ms on ticks 0, 10, 20…, and a worse spread with `--sync`). With each player acting at its own tick (the default now; `--sync` is the worst case) the slowest zone's worst tick was 12–32 ms over six runs and its mean 4.5–6 ms, against 13–14 ms mean and 27–36 ms worst with `--sync`. The machine also ran other work, so the spread between runs is wide; a quiet machine and more ticks are needed to call the every-tick target met. A real crowd that all acts at once (an event starting, a boss) would look like `--sync`: finding paths and targets for many players in one tick is the cost to cut (spread the work over ticks, or cache paths).
+
+Not measured: sockets, the gateway, saving, and an uneven crowd (most players pile into a town and its first field). The next step is a `bots` behaviour that fights and a way to place bots in every zone, to measure it through the gateway.
 
 ## Seams (Phase 10)
 
@@ -84,7 +86,7 @@ Planned: lazy AI (monsters with no player near sleep), a bandwidth budget per pl
 
 ## How to measure
 
-Whole game, sim only: `cargo run --release -p sim --example world_bench -- 2000 <content dir> [ticks]`.
+Whole game, sim only: `cargo run --release -p sim --example world_bench -- 2000 <content dir> [ticks] [--sync]` (it prints the eight slowest zone ticks and when they happened).
 
 ```sh
 server --mode all --zone load_test --dev

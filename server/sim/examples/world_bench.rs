@@ -17,6 +17,7 @@ fn main() {
         .and_then(|a| a.parse().ok())
         .unwrap_or(2000);
     let dir = std::env::args().nth(2).unwrap();
+    let sync = std::env::args().any(|a| a == "--sync");
     let ticks: usize = std::env::args()
         .nth(3)
         .and_then(|a| a.parse().ok())
@@ -63,20 +64,26 @@ fn main() {
     }
     let (mut sum_total, mut sum_worst, mut zone_total, mut zone_worst) = (0u128, 0u128, 0u128, 0u128);
     let mut cmds: Vec<Command> = Vec::new();
+    let mut spikes: Vec<(u128, usize, usize)> = Vec::new();
     for t in 0..ticks {
         let mut sum = 0u128;
         let mut slowest = 0u128;
-        for (zone, out, mine) in &mut zones {
+        for (zi, (zone, out, mine)) in zones.iter_mut().enumerate() {
             cmds.clear();
             // Every half second each player looks for a monster in sight.
-            if t % 10 == 0 {
+            // Orders are spread: each player looks every 10 ticks, at its own
+            // tick (`--sync` gives them all in the same tick, the worst case).
+            {
                 let monsters: Vec<_> = zone
                     .entity_states()
                     .into_iter()
                     .filter(|e| e.kind == EntityKind::Monster)
                     .map(|e| (e.id, e.pos))
                     .collect();
-                for p in mine.iter() {
+                for p in mine
+                    .iter()
+                    .filter(|p| sync || (u64::from(p.get()) + t as u64).is_multiple_of(10))
+                {
                     let Some(pos) = zone.position_of(*p) else { continue };
                     cmds.push(Command::GiveUp { player: *p });
                     if let Some((id, at)) = monsters.iter().min_by_key(|(_, m)| m.distance(pos)) {
@@ -103,6 +110,7 @@ fn main() {
                 out,
             );
             let us = start.elapsed().as_micros();
+            spikes.push((us, t, zi));
             sum += us;
             slowest = slowest.max(us);
         }
@@ -110,6 +118,10 @@ fn main() {
         sum_worst = sum_worst.max(sum);
         zone_total += slowest;
         zone_worst = zone_worst.max(slowest);
+    }
+    spikes.sort_unstable_by(|a, b| b.cmp(a));
+    for (us, t, zi) in spikes.iter().take(8) {
+        println!("  spike {us} us at tick {t} in zone {zi}");
     }
     let t = ticks as u128;
     println!(
