@@ -12,10 +12,19 @@ use std::sync::Arc;
 use std::time::Instant;
 
 fn main() {
-    let n: u32 = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(2000);
-    let dir = std::env::args().nth(2).expect("content dir");
-    let ticks: usize = std::env::args().nth(3).and_then(|a| a.parse().ok()).unwrap_or(600);
-    let cat = defs::load(std::path::Path::new(&dir)).unwrap().validate().unwrap();
+    let n: u32 = std::env::args()
+        .nth(1)
+        .and_then(|a| a.parse().ok())
+        .unwrap_or(2000);
+    let dir = std::env::args().nth(2).unwrap();
+    let ticks: usize = std::env::args()
+        .nth(3)
+        .and_then(|a| a.parse().ok())
+        .unwrap_or(600);
+    let cat = defs::load(std::path::Path::new(&dir))
+        .unwrap()
+        .validate()
+        .unwrap();
     let ids: Vec<(ZoneId, TilePos)> = cat
         .zones()
         .filter(|(_, z)| z.instance.is_none())
@@ -24,7 +33,13 @@ fn main() {
     let content = Arc::new(sim::Content::new(cat));
     let mut zones: Vec<(Zone, TickOutput, Vec<PlayerId>)> = ids
         .iter()
-        .map(|(id, _)| (Zone::new(content.clone(), *id, 1).unwrap(), TickOutput::default(), Vec::new()))
+        .map(|(id, _)| {
+            (
+                Zone::new(content.clone(), *id, 1).unwrap(),
+                TickOutput::default(),
+                Vec::new(),
+            )
+        })
         .collect();
     for i in 0..n {
         let k = i as usize % zones.len();
@@ -66,9 +81,15 @@ fn main() {
                     cmds.push(Command::GiveUp { player: *p });
                     if let Some((id, at)) = monsters.iter().min_by_key(|(_, m)| m.distance(pos)) {
                         if at.distance(pos) > 1 {
-                            cmds.push(Command::Move { player: *p, destination: *at });
+                            cmds.push(Command::Move {
+                                player: *p,
+                                destination: *at,
+                            });
                         }
-                        cmds.push(Command::Attack { player: *p, target: *id });
+                        cmds.push(Command::Attack {
+                            player: *p,
+                            target: *id,
+                        });
                     }
                 }
             }
