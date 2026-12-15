@@ -97,6 +97,7 @@
     "system.title_replaced": "{old} 变成了 {new}。",
     "system.trade_cancelled": "交易已取消。",
     "system.trade_done": "交易完成。",
+    "system.trade_embargo": "这座城镇已对你的家乡禁止贸易。",
     "system.trade_expired": "交易已过期。",
     "system.vow_taken": "{technique}：你的防御提升 {seconds} 秒。",
     "system.xp": "+{amount} 经验",

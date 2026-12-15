@@ -97,6 +97,7 @@
     "system.title_replaced": "{old} стало {new}.",
     "system.trade_cancelled": "Обмен отменён.",
     "system.trade_done": "Обмен завершён.",
+    "system.trade_embargo": "Этот город закрыл торговлю для твоего родного города.",
     "system.trade_expired": "Срок обмена истёк.",
     "system.vow_taken": "{technique}: твоя защита растёт на {seconds} с.",
     "system.xp": "+{amount} XP",

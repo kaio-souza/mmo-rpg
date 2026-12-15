@@ -537,6 +537,19 @@ pub struct TownModel {
     pub join: Option<JoinModel>,
     /// Thousandths a non-citizen pays on top: shop, trade.
     pub foreign: (u16, u16),
+    /// How the town treats the player's home town (D122).
+    pub pair: PairModel,
+}
+
+/// How a town treats the player's home town (D122).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PairModel {
+    #[default]
+    Plain,
+    Allied,
+    /// Thousandths: shop, trade.
+    Tariff(u16, u16),
+    Embargo,
 }
 
 /// Whose citizen the player is (D121).

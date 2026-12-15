@@ -97,6 +97,7 @@
     "system.title_replaced": (text: "{old} became {new}.", note: "A title replaced by a higher one, which takes its place. {old}: title lost; {new}: title earned.", max_chars: 60),
     "system.trade_cancelled": (text: "Trade cancelled.", note: "The trade ended: cancelled, too far, in a fight, or someone left.", max_chars: 40),
     "system.trade_done": (text: "Trade completed.", note: "Both players confirmed and the items changed hands.", max_chars: 40),
+    "system.trade_embargo": (text: "This town has closed its trade to your home town.", note: "A trade was stopped because the town the players trade in has an embargo on one side's home town.", max_chars: 70),
     "system.trade_expired": (text: "The trade expired.", note: "Nobody touched the trade for 30 seconds.", max_chars: 40),
     "system.vow_taken": (text: "{technique}: your defense rises for {seconds} s.", note: "A buff technique was used; {technique}: its name; {seconds}: how long.", max_chars: 90),
     "system.xp": (text: "+{amount} XP", note: "Experience from a kill; {amount}: points.", max_chars: 40),

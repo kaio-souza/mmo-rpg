@@ -62,6 +62,19 @@
 //!     foreign: (shop_permille: 50, trade_permille: 20),
 //! ```
 //!
+//! A town may also say how it treats the citizens of **another town**
+//! ([D122](../../../docs/decisions.md)): an alliance (they count as its own
+//! citizens), a tariff of its own instead of `foreign`, or an embargo (they
+//! may neither buy from its shops nor trade in its zones).
+//!
+//! ```ron
+//!     relations: [
+//!         (town: "harbor", stance: Allied),
+//!         (town: "ridge", stance: Tariff((shop_permille: 150, trade_permille: 80))),
+//!         (town: "ashfall", stance: Embargo),
+//!     ],
+//! ```
+//!
 //! Texts: `town.<id>.name`, and `town.<id>.proposal.<proposal id>` for each motion.
 
 use crate::npc::valid_id;
@@ -91,6 +104,31 @@ pub struct Foreign {
     pub shop_permille: u16,
     pub trade_permille: u16,
 }
+
+/// How a town treats the citizens of another one (D122).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub enum Stance {
+    /// They count as its own citizens: no foreign rate.
+    Allied,
+    /// They pay these foreign rates instead of the town's own.
+    Tariff(Foreign),
+    /// They may not buy from its shops nor trade in its zones.
+    Embargo,
+}
+
+/// One relation: how the town treats the citizens of `town`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Relation {
+    #[cfg_attr(feature = "editor", schemars(with = "crate::editor::TownRef"))]
+    pub town: String,
+    pub stance: Stance,
+}
+
+/// Most relations a town lists.
+pub const MAX_RELATIONS: usize = 16;
 
 /// How a character becomes a citizen of the town (its home town, one at
 /// a time). The fee is destroyed (a sink); a character that joined a town
@@ -277,9 +315,17 @@ pub struct TownDef {
     pub citizenship: Option<Citizenship>,
     /// What those who are not its citizens pay on top.
     pub foreign: Foreign,
+    /// How it treats the citizens of other towns.
+    pub relations: Vec<Relation>,
 }
 
 impl TownDef {
+    /// How the town treats the citizens of `home` (`None`: no relation, the
+    /// `foreign` rates apply).
+    pub fn stance_to(&self, home: &str) -> Option<Stance> {
+        self.relations.iter().find(|r| r.town == home).map(|r| r.stance)
+    }
+
     /// The thousandths of a tax that are not collected at this legitimacy:
     /// of the lowest band the town is under.
     pub fn evasion_at(&self, legitimacy: u16) -> u16 {
@@ -335,6 +381,9 @@ pub(crate) struct TownFile {
     /// What those who are not its citizens pay on top.
     #[serde(default)]
     pub foreign: Foreign,
+    /// How it treats the citizens of other towns.
+    #[serde(default)]
+    pub relations: Vec<Relation>,
 }
 
 /// `town.<town>.proposal.<proposal>`: the sentence a motion is voted by.
@@ -377,6 +426,23 @@ pub(crate) fn parse_town(id: &str, text: &str) -> Result<TownFile, String> {
     }
     if f.foreign != Foreign::default() && f.citizenship.is_none() {
         return Err("foreign rates need citizenship: else no one could avoid them".into());
+    }
+    if f.relations.len() > MAX_RELATIONS {
+        return Err(format!("at most {MAX_RELATIONS} relations"));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for r in &f.relations {
+        if r.town == id || !seen.insert(r.town.as_str()) {
+            return Err(format!(
+                "relation with `{}`: not the town itself, and once per town",
+                r.town
+            ));
+        }
+        if let Stance::Tariff(t) = r.stance
+            && (t.shop_permille > 1000 || t.trade_permille > 1000)
+        {
+            return Err("a tariff is 0 to 1000 thousandths".into());
+        }
     }
     if let Some(g) = &f.guards
         && (g.wanted == 0 || g.wage == 0 || g.pay_every_secs < 10)
@@ -506,6 +572,22 @@ pub(crate) fn validate_towns(
                 }
             }
         }
+        for r in &f.relations {
+            match files.get(&r.town).map(|t| parse_town(&r.town, t)) {
+                Some(Ok(o)) if o.citizenship.is_some() => {}
+                Some(_) => {
+                    err(
+                        path.clone(),
+                        format!("relation: town `{}` takes no citizens, so it has none", r.town),
+                    );
+                    ok = false;
+                }
+                None => {
+                    err(path.clone(), format!("relation: town `{}` not found", r.town));
+                    ok = false;
+                }
+            }
+        }
         for law in f.laws.iter().filter(|l| !law_exists(l)) {
             err(path.clone(), format!("law `{law}` not found"));
             ok = false;
@@ -553,6 +635,7 @@ pub(crate) fn validate_towns(
                 council: f.council,
                 citizenship: f.citizenship,
                 foreign: f.foreign,
+                relations: f.relations,
             });
         }
     }
@@ -610,6 +693,7 @@ mod tests {
             council: f.council,
             citizenship: f.citizenship,
             foreign: f.foreign,
+            relations: f.relations,
         };
         // The lowest band the town is under; none at 400 or more.
         assert_eq!(
@@ -622,6 +706,30 @@ mod tests {
             r#"(zones: ["a"], ceiling: 100, legitimacy: Some((start: 500, unpaid_guard: 5, window_secs: 60)))"#,
             r#"(zones: ["a"], ceiling: 100, evasion: [(below: 400, permille: 300)])"#,
             r#"(zones: ["a"], ceiling: 100, legitimacy: Some((start: 500, unpaid_guard: -1, window_secs: 60)), evasion: [(below: 400, permille: 300), (below: 200, permille: 700)])"#,
+        ] {
+            assert!(parse_town("hollow", bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn relations_are_read_and_checked() {
+        let ok = r#"(zones: ["a"], ceiling: 100, relations: [
+            (town: "b", stance: Allied),
+            (town: "c", stance: Tariff((shop_permille: 150))),
+            (town: "d", stance: Embargo)])"#;
+        let f = parse_town("hollow", ok).unwrap();
+        assert_eq!(f.relations.len(), 3);
+        assert_eq!(
+            f.relations[1].stance,
+            Stance::Tariff(Foreign {
+                shop_permille: 150,
+                trade_permille: 0
+            })
+        );
+        for bad in [
+            r#"(zones: ["a"], ceiling: 100, relations: [(town: "hollow", stance: Allied)])"#,
+            r#"(zones: ["a"], ceiling: 100, relations: [(town: "b", stance: Allied), (town: "b", stance: Embargo)])"#,
+            r#"(zones: ["a"], ceiling: 100, relations: [(town: "b", stance: Tariff((shop_permille: 1001)))])"#,
         ] {
             assert!(parse_town("hollow", bad).is_err(), "{bad}");
         }

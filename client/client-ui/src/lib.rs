@@ -21,10 +21,10 @@ pub use hud::{
     BagSlot, BestiaryModel, CitizenOf, CommunityState, CompanionModel, CouncilModel, Dot, EmoteEntry,
     EquippedModel, GoodsModel, GuildModel, HelpModel, HotbarSlot, HudModel, HudState, InterfaceModel,
     JoinModel, LineKind, ListingModel, LogLine, LogTab, LoreModel, MailModel, MarketModel, MenuButton,
-    MenuWindow, Minimap, MotionModel, PartyMember, PartyModel, Pending, PersonModel, PlayerMenu, QuestModel,
-    RecipeModel, SheetModel, ShopLineModel, ShopMode, ShopModel, SocialModel, SocialRulesModel, SoundModel,
-    StorageLineModel, StorageModel, Support, TargetModel, TechniqueModel, TownModel, TradeLine, TradeModel,
-    VolumeSlot, VoteModel,
+    MenuWindow, Minimap, MotionModel, PairModel, PartyMember, PartyModel, Pending, PersonModel, PlayerMenu,
+    QuestModel, RecipeModel, SheetModel, ShopLineModel, ShopMode, ShopModel, SocialModel, SocialRulesModel,
+    SoundModel, StorageLineModel, StorageModel, Support, TargetModel, TechniqueModel, TownModel, TradeLine,
+    TradeModel, VolumeSlot, VoteModel,
 };
 pub use keys::{Action, Chord, KeyMap};
 pub use overlay::{FloatKind, FloatText, MarkerKind, Overhead, STICK_RADIUS};

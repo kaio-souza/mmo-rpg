@@ -13,13 +13,37 @@ const P2: PlayerId = PlayerId::new(2);
 /// price and 20% of the coins they receive in a trade. Joining costs 100,
 /// needs level 2 and waits an hour before the next change.
 fn content() -> std::sync::Arc<crate::Content> {
+    content_with("")
+}
+
+/// The same, with `relations` of the town (D122): `harbor` is a second
+/// town that takes citizens, in a zone of its own.
+fn content_with(relations: &str) -> std::sync::Arc<crate::Content> {
+    let hollow = format!(
+        "(zones: [\"f\"], ceiling: 100000, citizenship: Some((fee: 100, min_level: 2, cooldown_secs: 3600)), foreign: (shop_permille: 100, trade_permille: 200), relations: [{relations}])"
+    );
+    let hollow: &'static str = Box::leak(hollow.into_boxed_str());
     content_build(
         "(level: 1, hp: 100000, damage: (0, 0), xp: 1000, aggro_radius: 0, leash: 30, respawn_ticks: 5)",
         "(proficiency: \"mining\", cooldown_ticks: 30, loot: \"vein\", xp: 5)",
-        &[(
-            "towns/hollow.ron",
-            "(zones: [\"f\"], ceiling: 100000, citizenship: Some((fee: 100, min_level: 2, cooldown_secs: 3600)), foreign: (shop_permille: 100, trade_permille: 200))",
-        )],
+        &[
+            ("towns/hollow.ron", hollow),
+            // Two zones: one starts the game, with a safe place at its spawn.
+            (
+                "zones/f/zone.ron",
+                "(origin: (x: 0, y: 0), view_radius: 20, spawn: (x: 1, y: 1), starting: true, regions: [(kind: Workshop, min: (x: 1, y: 3), max: (x: 3, y: 3)), (kind: Safe, min: (x: 0, y: 0), max: (x: 2, y: 2))])",
+            ),
+            (
+                "zones/g/zone.ron",
+                "(origin: (x: 1000, y: 0), view_radius: 20, spawn: (x: 1001, y: 1))",
+            ),
+            ("text/en/b.ron", "{\"town.harbor.name\": \"x\"}"),
+            ("zones/g/map.ron", crate::tests_trade::MAP),
+            (
+                "towns/harbor.ron",
+                "(zones: [\"g\"], ceiling: 100000, citizenship: Some((fee: 100)))",
+            ),
+        ],
     )
 }
 
@@ -31,8 +55,12 @@ struct Run {
 
 impl Run {
     fn new() -> Run {
+        Run::with(content())
+    }
+
+    fn with(content: std::sync::Arc<crate::Content>) -> Run {
         Run {
-            zone: Zone::new(content(), ZoneId::new(0), 11).unwrap(),
+            zone: Zone::new(content, ZoneId::new(0), 11).unwrap(),
             out: TickOutput::default(),
             now: 10_000,
         }
@@ -191,4 +219,64 @@ fn a_foreigner_gives_a_share_of_the_coins_they_receive_in_a_trade() {
         r.out.taxes,
         vec![("hollow".to_owned(), TaxKind::ForeignTrade, 40)]
     );
+}
+
+#[test]
+fn a_town_treats_the_citizens_of_another_by_its_relation() {
+    let stance = |relation: &str| Run::with(content_with(relation));
+    // No relation: a harbor citizen is a foreigner here.
+    let mut r = stance("");
+    r.enter(P1, (1, 1), 1_000, Some(("harbor", 1)));
+    r.buy_five_breads();
+    assert_eq!(r.sheet(P1).coins, 1_000 - 55);
+    // Allied: they are treated as citizens.
+    let mut r = stance("(town: \"harbor\", stance: Allied)");
+    r.enter(P1, (1, 1), 1_000, Some(("harbor", 1)));
+    r.buy_five_breads();
+    assert_eq!(r.sheet(P1).coins, 1_000 - 50);
+    assert!(r.out.taxes.is_empty(), "{:?}", r.out.taxes);
+    // A tariff of its own replaces the foreign rate: 30% here.
+    let mut r = stance("(town: \"harbor\", stance: Tariff((shop_permille: 300)))");
+    r.enter(P1, (1, 1), 1_000, Some(("harbor", 1)));
+    r.buy_five_breads();
+    assert_eq!(r.sheet(P1).coins, 1_000 - 65);
+    assert_eq!(r.out.taxes, vec![("hollow".to_owned(), TaxKind::ForeignShop, 15)]);
+    // An embargo closes the shop; the others still buy.
+    let mut r = stance("(town: \"harbor\", stance: Embargo)");
+    r.enter(P1, (1, 1), 1_000, Some(("harbor", 1)));
+    r.buy_five_breads();
+    assert_eq!(r.refusals(), vec![Refusal::NotTraded]);
+    assert_eq!(r.sheet(P1).coins, 1_000);
+}
+
+#[test]
+fn an_embargo_stops_a_trade_and_nothing_moves() {
+    let mut r = Run::with(content_with("(town: \"harbor\", stance: Embargo)"));
+    r.enter(P1, (1, 1), 500, Some(("hollow", 1)));
+    r.enter(P2, (2, 2), 500, Some(("harbor", 1)));
+    let (a, b) = (r.id_of(P1), r.id_of(P2));
+    r.tick(&[Command::TradeRequest {
+        player: P1,
+        target: b,
+    }]);
+    r.tick(&[Command::TradeRequest {
+        player: P2,
+        target: a,
+    }]);
+    r.tick(&[
+        Command::TradeOffer {
+            player: P1,
+            items: vec![],
+            coins: 200,
+        },
+        Command::TradeOffer {
+            player: P2,
+            items: vec![],
+            coins: 100,
+        },
+    ]);
+    r.tick(&[Command::TradeConfirm { player: P1 }]);
+    r.tick(&[Command::TradeConfirm { player: P2 }]);
+    assert_eq!(r.refusals(), vec![Refusal::NotTraded]);
+    assert_eq!((r.sheet(P1).coins, r.sheet(P2).coins), (500, 500));
 }

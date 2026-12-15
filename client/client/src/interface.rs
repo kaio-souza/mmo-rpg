@@ -1448,6 +1448,12 @@ fn town_model(t: &protocol::TownInfo, level: u8, texts: &Texts) -> client_ui::To
             wait_secs: j.wait_secs,
         }),
         foreign: t.foreign,
+        pair: match t.pair {
+            protocol::PairStance::Plain => client_ui::PairModel::Plain,
+            protocol::PairStance::Allied => client_ui::PairModel::Allied,
+            protocol::PairStance::Tariff(s, r) => client_ui::PairModel::Tariff(s, r),
+            protocol::PairStance::Embargo => client_ui::PairModel::Embargo,
+        },
     }
 }
 

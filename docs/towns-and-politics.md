@@ -67,7 +67,7 @@ Groups with a standing per town and per player (`-1000..1000`): guilds, merchant
 | **P2 Rules of the town** | content rules | `leader` NPC applies a **policy table**: e.g. treasury below X → raise `shop_permille` by Y, legitimacy below Z → post "Reinforce the guard". The designer edits the table, not code |
 | **P3 Players** | players with standing | a council: proposals from a closed list (change a tax within limits, turn a law on/off, fund a project), votes weighted by standing or citizenship, a term length; the designer sets limits players cannot pass |
 | **P4a Citizens** | players | a home town per character, joined for a fee; non-citizens pay more (done, [D121](decisions.md)) |
-| **P4b Between towns** | towns and factions | tariffs between towns, alliances, embargoes, contested regions |
+| **P4b Between towns** | towns and factions | tariffs between towns, alliances, embargoes (first step done, [D122](decisions.md)); contested regions |
 
 P3 rule: **players never get a power the designer did not allow**: every proposal kind has min/max in content.
 

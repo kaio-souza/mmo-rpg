@@ -696,6 +696,21 @@ pub struct TownInfo {
     /// Thousandths a player who is not its citizen pays on top: of a shop
     /// price, of the coins they receive in a trade.
     pub foreign: (u16, u16),
+    /// Protocol 49: how the town treats the player's home town.
+    pub pair: PairStance,
+}
+
+/// How a town treats the citizens of the player's home town (protocol 49).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PairStance {
+    /// No relation: the town's own foreign rates apply (or the player is a citizen).
+    Plain,
+    /// Allied: they count as its citizens.
+    Allied,
+    /// A tariff of its own: thousandths of a shop price, of the coins in a trade.
+    Tariff(u16, u16),
+    /// No shop, no trade.
+    Embargo,
 }
 
 /// Whose citizen the player is (protocol 48).

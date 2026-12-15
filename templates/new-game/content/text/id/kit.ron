@@ -97,6 +97,7 @@
     "system.title_replaced": "{old} menjadi {new}.",
     "system.trade_cancelled": "Perdagangan dibatalkan.",
     "system.trade_done": "Perdagangan selesai.",
+    "system.trade_embargo": "Kota ini menutup perdagangan dengan kota asalmu.",
     "system.trade_expired": "Perdagangan sudah kedaluwarsa.",
     "system.vow_taken": "{technique}: pertahananmu naik selama {seconds} dtk.",
     "system.xp": "+{amount} XP",

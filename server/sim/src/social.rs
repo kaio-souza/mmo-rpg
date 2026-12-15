@@ -15,7 +15,7 @@ use crate::Zone;
 use crate::fight::Fighter;
 use crate::gear::Gear;
 use crate::player::{PlayerData, Slot};
-use crate::types::{InviteKind, InviteOut, PartyView, Refusal, TaxKind, TickOutput, TradeView};
+use crate::types::{InviteKind, InviteOut, PartyView, Refusal, Standing, TaxKind, TickOutput, TradeView};
 use crate::zone::{Body, PlayerComp};
 use base::{Arg, EntityId, ItemId, ItemKind, PlayerId};
 use serde::{Deserialize, Serialize};
@@ -595,8 +595,17 @@ impl Zone {
         };
         // The coins each side gives pay the trade tax; a receiver who is not
         // a citizen of the town pays the foreign rate of them on top (D121).
-        let citizen = |p: PlayerId| self.by_player.get(&p).is_none_or(|h| self.citizen_here(*h));
-        let (a_citizen, b_citizen) = (citizen(t.a.player), citizen(t.b.player));
+        let standing = |p: PlayerId| {
+            self.by_player
+                .get(&p)
+                .map_or(Standing::Citizen, |h| self.visitor_standing(*h))
+        };
+        let (a_citizen, b_citizen) = (standing(t.a.player), standing(t.b.player));
+        // A town under embargo takes no trade of its citizens' hands (D122).
+        if a_citizen == Standing::Embargoed || b_citizen == Standing::Embargoed {
+            self.end_trade(t.a.player, Some("system.trade_embargo"), out);
+            return Err(Refusal::NotTraded);
+        }
         let taxes = [
             self.tax_of(TaxKind::Trade, t.a.coins),
             self.tax_of(TaxKind::Trade, t.b.coins),

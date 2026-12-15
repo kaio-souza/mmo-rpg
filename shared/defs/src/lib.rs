@@ -111,8 +111,8 @@ pub use statuses::{StatusDef, status_desc_key, status_name_key};
 pub use tame::{Tame, TameReq};
 pub use town::{
     Citizenship, Council, Evasion, Foreign, Guards, Legitimacy, MAX_LEGITIMACY, MAX_POLICY_ROWS,
-    MAX_PROPOSALS, Motion, PolicyCond, PolicyDo, PolicyRow, Proposal, Taxes, TownDef, VOTE_SECS,
-    proposal_key, town_name_key,
+    MAX_PROPOSALS, MAX_RELATIONS, Motion, PolicyCond, PolicyDo, PolicyRow, Proposal, Relation, Stance, Taxes,
+    TownDef, VOTE_SECS, proposal_key, town_name_key,
 };
 pub use zone::{
     DENSE_SPAWN, HANDOFF_DEPTH, InstanceRule, MAX_FLOOR, MAX_VIEW_RADIUS, MAX_ZONE_SIDE, Moment,

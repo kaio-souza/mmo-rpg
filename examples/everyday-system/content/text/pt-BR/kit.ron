@@ -97,6 +97,7 @@
     "system.title_replaced": "{old} virou {new}.",
     "system.trade_cancelled": "Troca cancelada.",
     "system.trade_done": "Troca concluída.",
+    "system.trade_embargo": "Esta cidade fechou o comércio à sua cidade natal.",
     "system.trade_expired": "A troca expirou.",
     "system.vow_taken": "{technique}: sua defesa sobe por {seconds} s.",
     "system.xp": "+{amount} XP",

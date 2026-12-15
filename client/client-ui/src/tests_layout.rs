@@ -437,6 +437,7 @@ fn town_model() -> HudModel {
             wait_secs: 0,
         }),
         foreign: (50, 25),
+        pair: PairModel::Plain,
     });
     m.standing = vec![("Meadow folk".into(), 3)];
     m.level = 5;

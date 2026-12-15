@@ -97,6 +97,7 @@
     "system.title_replaced": "{old} wurde zu {new}.",
     "system.trade_cancelled": "Handel abgebrochen.",
     "system.trade_done": "Handel abgeschlossen.",
+    "system.trade_embargo": "Diese Stadt hat den Handel mit deiner Heimatstadt gesperrt.",
     "system.trade_expired": "Der Handel ist abgelaufen.",
     "system.vow_taken": "{technique}: Deine Verteidigung steigt für {seconds} s.",
     "system.xp": "+{amount} EP",

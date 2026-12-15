@@ -97,6 +97,7 @@
     "system.title_replaced": "{old}이(가) {new}(으)로 바뀌었습니다.",
     "system.trade_cancelled": "거래가 취소되었습니다.",
     "system.trade_done": "거래가 완료되었습니다.",
+    "system.trade_embargo": "이 마을은 당신의 고향과의 거래를 막았습니다.",
     "system.trade_expired": "거래가 만료되었습니다.",
     "system.vow_taken": "{technique}: {seconds}초 동안 방어가 오릅니다.",
     "system.xp": "+{amount} 경험치",

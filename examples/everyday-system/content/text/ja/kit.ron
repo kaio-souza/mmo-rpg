@@ -97,6 +97,7 @@
     "system.title_replaced": "{old} が {new} になった。",
     "system.trade_cancelled": "取引が中止された。",
     "system.trade_done": "取引が完了した。",
+    "system.trade_embargo": "この町はあなたの故郷との取引を禁じている。",
     "system.trade_expired": "取引が期限切れになった。",
     "system.vow_taken": "{technique}: {seconds} 秒間、防御が上がる。",
     "system.xp": "+{amount} XP",

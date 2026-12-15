@@ -476,7 +476,8 @@ async fn a_trade_then_a_logout_keeps_both_sides() {
     assert_eq!(r.item_owner(item).await.unwrap(), Some(taker));
     let coins = |id| sheets.iter().find(|(c, _, _)| *c == id).unwrap().2.coins;
     // The example's meadow town takes 2% of the 200 copper that changed hands
-    // (4): the taker got 196 and the town the rest.
-    assert_eq!((coins(giver), coins(taker)), (300, 196));
+    // (4), and 3% more from the taker, who is no citizen (6): the taker got
+    // 190 and the town the rest.
+    assert_eq!((coins(giver), coins(taker)), (300, 190));
     let _ = std::fs::remove_dir_all(data);
 }

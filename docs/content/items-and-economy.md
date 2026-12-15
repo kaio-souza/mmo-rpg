@@ -164,6 +164,22 @@ foreign: (shop_permille: 50, trade_permille: 30),                   // what a no
 - Evasion applies to both, as to every tax. A law may set them with `TaxRate(kind: ForeignShop | ForeignTrade, permille)`, so a vote or a policy row can too.
 - `foreign` needs `citizenship` (else no one could avoid it); `fee` is at least 1. Joining another town needs the cooldown since the last join; there is no leaving without joining another.
 
+### Relations between towns
+
+A town says how it treats the citizens of another town, one row per town ([D122](../decisions.md)). Without a row, the `foreign` rates apply:
+
+```ron
+relations: [
+    (town: "harbor", stance: Allied),                                              // they count as citizens here
+    (town: "ridge", stance: Tariff((shop_permille: 150, trade_permille: 80))),     // their own rates, in place of `foreign`
+    (town: "ashfall", stance: Embargo),                                            // no shop, no trade
+],
+```
+
+- A row looks one way: how **this** town treats the other's citizens. For both ways, both towns list each other.
+- **Embargo:** the shops of the town's zones refuse them, and a trade in its zones is cancelled when either side is under embargo.
+- Each town named must exist and take citizens; a town does not list itself; at most 16 rows. The town window tells the player which stance holds for their home town.
+
 ## Economy numbers
 
 `economy/formulas.ron` (all optional): selling and buying price (`sell_permille`, `buy_permille`), repair (`repair_permille`, `repair_max_loss_permille`), `appraise_permille`, durability loss (`durability_per_hit`, `death_durability_permille`, `warn_durability_permille`), crafting (`craft_xp_permille`, `craft_quality_*`), `gather_cooldown_ticks`, per-rarity tables (`rarity_power_permille`, `rarity_durability_permille`, `rarity_value_permille`, `power_chance_permille`, `hidden_chance_permille`), `npc_buy_max`, and the maker's mastery (`mastery_divisor`, `mastery_max`).

@@ -265,14 +265,22 @@ fn citizenship(f: &Frame<'_>, m: &HudModel, t: &TownModel, rows: &mut Vec<TownRo
         CitizenOf::Elsewhere(name) => f.tr_args("ui.town.citizen_of", &[base::Arg::Str(name.clone())]),
         CitizenOf::Nowhere => f.tr("ui.town.citizen_none"),
     }));
-    if t.foreign != (0, 0) {
-        rows.push(TownRow::Line(f.tr_args(
+    // What the player pays depends on how the town treats their home town.
+    match t.pair {
+        PairModel::Allied => rows.push(TownRow::Line(f.tr("ui.town.pair_allied"))),
+        PairModel::Embargo => rows.push(TownRow::Line(f.tr("ui.town.pair_embargo"))),
+        PairModel::Tariff(shop, trade) => rows.push(TownRow::Line(f.tr_args(
+            "ui.town.pair_tariff",
+            &[base::Arg::Str(percent(shop)), base::Arg::Str(percent(trade))],
+        ))),
+        PairModel::Plain if t.foreign != (0, 0) => rows.push(TownRow::Line(f.tr_args(
             "ui.town.foreign",
             &[
                 base::Arg::Str(percent(t.foreign.0)),
                 base::Arg::Str(percent(t.foreign.1)),
             ],
-        )));
+        ))),
+        PairModel::Plain => {}
     }
     if t.citizen == CitizenOf::Here {
         return;

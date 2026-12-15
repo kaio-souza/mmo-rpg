@@ -296,6 +296,14 @@ impl Gateway {
             } else {
                 (0, 0)
             },
+            pair: match home.and_then(|(t, _)| town.stance_to(t)) {
+                None => protocol::PairStance::Plain,
+                Some(defs::Stance::Allied) => protocol::PairStance::Allied,
+                Some(defs::Stance::Tariff(t)) => {
+                    protocol::PairStance::Tariff(t.shop_permille, t.trade_permille)
+                }
+                Some(defs::Stance::Embargo) => protocol::PairStance::Embargo,
+            },
         }
     }
 

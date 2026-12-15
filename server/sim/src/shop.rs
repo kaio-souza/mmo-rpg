@@ -12,7 +12,7 @@
 use crate::Zone;
 use crate::gear::Gear;
 use crate::player::Slot;
-use crate::types::{CoinFlow, Refusal, ShopLineView, ShopView, TaxKind, TickOutput};
+use crate::types::{CoinFlow, Refusal, ShopLineView, ShopView, Standing, TaxKind, TickOutput};
 use crate::zone::{Body, NpcComp, PlayerComp, TALK_RADIUS};
 use base::{Arg, EntityId, ItemId, PlayerId, ShopId, TextRef};
 use defs::{Purse, ShopDef, ValidatedCatalog};
@@ -173,13 +173,15 @@ impl Zone {
     /// The rate of a tax of the zone's town, in thousandths: the town's id
     /// and the rate its file sets, or the last law in force that sets it.
     /// `None` when the zone has no town (or the kind is not a share).
-    pub(crate) fn tax_rate(&self, kind: TaxKind) -> Option<(String, u16)> {
+    pub(crate) fn tax_rate(&self, kind: TaxKind, foreign: Option<defs::Foreign>) -> Option<(String, u16)> {
         let (_, town) = self.content.catalog.town_of_zone(self.zone_id())?;
+        // A tariff of a relation stands in for the file's foreign rates (D122).
+        let foreign = foreign.unwrap_or(town.foreign);
         let (permille, sort) = match kind {
             TaxKind::Shop => (town.taxes.shop_permille, defs::TaxSort::Shop),
             TaxKind::Trade => (town.taxes.trade_permille, defs::TaxSort::Trade),
-            TaxKind::ForeignShop => (town.foreign.shop_permille, defs::TaxSort::ForeignShop),
-            TaxKind::ForeignTrade => (town.foreign.trade_permille, defs::TaxSort::ForeignTrade),
+            TaxKind::ForeignShop => (foreign.shop_permille, defs::TaxSort::ForeignShop),
+            TaxKind::ForeignTrade => (foreign.trade_permille, defs::TaxSort::ForeignTrade),
             // A donation is not a share of anything: it is given whole.
             TaxKind::Donation => return None,
         };
@@ -200,7 +202,7 @@ impl Zone {
     /// coins): the town's id and the coins. `None` when the zone has no
     /// town, the rate is zero or the share rounds to nothing.
     pub(crate) fn tax_of(&self, kind: TaxKind, amount: u64) -> Option<(String, u64)> {
-        let (town, permille) = self.tax_rate(kind)?;
+        let (town, permille) = self.tax_rate(kind, None)?;
         self.collected(town, defs::TownDef::share(amount, permille))
     }
 
@@ -213,31 +215,46 @@ impl Zone {
         (share > 0).then_some((town, share))
     }
 
-    /// Whether the player counts as a citizen of the zone's town: they are
-    /// its citizen, or the zone has no town, or the town has no citizenship
-    /// (no one could become one, so no one is a foreigner).
-    pub(crate) fn citizen_here(&self, handle: hecs::Entity) -> bool {
+    /// How the zone's town sees the player (D121, D122): a citizen (or the
+    /// zone has no town, or the town takes no citizens, so no one is a
+    /// foreigner), an ally's citizen, one that pays a tariff, a foreigner or
+    /// one under embargo.
+    pub(crate) fn visitor_standing(&self, handle: hecs::Entity) -> Standing {
         let Some((_, town)) = self.content.catalog.town_of_zone(self.zone_id()) else {
-            return true;
+            return Standing::Citizen;
         };
         if town.citizenship.is_none() {
-            return true;
+            return Standing::Citizen;
         }
-        self.world
+        let home = self
+            .world
             .get::<&PlayerComp>(handle)
             .ok()
-            .and_then(|p| p.data.home_town.as_ref().map(|(t, _)| *t == town.id))
-            .unwrap_or(false)
+            .and_then(|p| p.data.home_town.as_ref().map(|(t, _)| t.clone()));
+        let Some(home) = home else {
+            return Standing::Foreign;
+        };
+        if home == town.id {
+            return Standing::Citizen;
+        }
+        match town.stance_to(&home) {
+            Some(defs::Stance::Allied) => Standing::Citizen,
+            Some(defs::Stance::Tariff(t)) => Standing::Tariff(t),
+            Some(defs::Stance::Embargo) => Standing::Embargoed,
+            None => Standing::Foreign,
+        }
     }
 
     /// What a player pays on top of `amount` for not being a citizen
     /// (`ForeignShop`, `ForeignTrade`): the town and the coins due, before
     /// evasion. `None` for a citizen or a zero rate.
-    pub(crate) fn surcharge(&self, kind: TaxKind, amount: u64, citizen: bool) -> Option<(String, u64)> {
-        if citizen {
-            return None;
-        }
-        let (town, permille) = self.tax_rate(kind)?;
+    pub(crate) fn surcharge(&self, kind: TaxKind, amount: u64, standing: Standing) -> Option<(String, u64)> {
+        let tariff = match standing {
+            Standing::Citizen => return None,
+            Standing::Tariff(t) => Some(t),
+            Standing::Foreign | Standing::Embargoed => None,
+        };
+        let (town, permille) = self.tax_rate(kind, tariff)?;
         let due = defs::TownDef::share(amount, permille);
         (due > 0).then_some((town, due))
     }
@@ -290,10 +307,15 @@ impl Zone {
             cat.formulas().economy.sell_permille,
             def.price_permille,
         );
+        // A town may shut its shops to the citizens of another (D122).
+        let standing = self.visitor_standing(handle);
+        if standing == Standing::Embargoed {
+            return Err(Refusal::NotTraded);
+        }
         // Who is not a citizen of the town pays a surcharge on top (D121).
         // Per piece, so the price paid is the price the window showed.
         let extra = self
-            .surcharge(TaxKind::ForeignShop, unit, self.citizen_here(handle))
+            .surcharge(TaxKind::ForeignShop, unit, standing)
             .map(|(town, each)| (town, each.saturating_mul(u64::from(qty))));
         let total = unit
             .saturating_mul(u64::from(qty))
@@ -790,7 +812,7 @@ impl Zone {
     }
 
     fn shop_view(&self, handle: hecs::Entity) -> Option<ShopView> {
-        let citizen = self.citizen_here(handle);
+        let standing = self.visitor_standing(handle);
         let open = self.world.get::<&ShopOpen>(handle).ok()?;
         let cat = &self.content.catalog;
         let def = cat.shop(open.shop)?;
@@ -808,7 +830,7 @@ impl Zone {
                     // What this player pays: a foreigner sees the surcharge in it.
                     let price = price_of(cat, s.item, def, economy.sell_permille);
                     price.saturating_add(
-                        self.surcharge(TaxKind::ForeignShop, price, citizen)
+                        self.surcharge(TaxKind::ForeignShop, price, standing)
                             .map_or(0, |e| e.1),
                     )
                 },

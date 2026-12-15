@@ -683,6 +683,19 @@ pub enum WorldQuestEvent {
     Paid(u64),
 }
 
+/// How a town sees a player (D121, D122).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    /// One of its own, or an ally's: no foreign rate.
+    Citizen,
+    /// Pays the town's foreign rates.
+    Foreign,
+    /// Pays the tariff its home town has with this one.
+    Tariff(defs::Foreign),
+    /// Its home town is under embargo here: no shop, no trade.
+    Embargoed,
+}
+
 /// What a town's tax was taken from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum TaxKind {
