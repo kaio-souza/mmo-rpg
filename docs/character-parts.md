@@ -51,7 +51,7 @@ Built: a screen of its own, beside *Floors and scenery*:
 
 ## 4. Art
 
-With parts apart, the tops, trousers and shoes already in `testes-arte/mvp/layers/` can become choosable options once made tintable and approved. Art still goes to `testes-arte/` for review before any game's `assets/`. The template keeps its body, its one outfit (`clothes`) and its hair as three parts until then.
+Built: the template offers a tintable **top** (`top_tunic`) and **legs** (`legs_trousers_boots`) beside its full outfit `clothes_a`. Both are the MVP layers turned to light grey (`testes-arte/layers-v2/`) so the shared `cloth` palette tints them. Each part starts on `none`, and `clothes` gained a `none` option: pick *none* for clothes and a top and legs show in the colours chosen. More shapes (shoes alone, other tops) follow the same way: a grey sprite, an option, its texts. Art still goes to `testes-arte/` for review first.
 
 ## 5. Layers are content, equipment included
 
