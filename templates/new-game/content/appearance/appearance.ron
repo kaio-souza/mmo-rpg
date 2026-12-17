@@ -17,10 +17,14 @@
         (id: "top", palette: "cloth", options: [
             (id: "none"),
             (id: "tunic", sprite: "top_tunic"),
+            (id: "vest", sprite: "top_vest"),
+            (id: "short", sprite: "top_short"),
         ]),
         (id: "legs", palette: "cloth", options: [
             (id: "none"),
             (id: "trousers_boots", sprite: "legs_trousers_boots"),
+            (id: "shorts", sprite: "legs_shorts"),
+            (id: "boots", sprite: "legs_boots"),
         ]),
         (id: "hair_style", palette: "hair_color", options: [
             (id: "short", sprite: "hair_short"),

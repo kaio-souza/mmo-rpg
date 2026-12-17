@@ -51,7 +51,7 @@ Built: a screen of its own, beside *Floors and scenery*:
 
 ## 4. Art
 
-Built: the template offers a tintable **top** (`top_tunic`) and **legs** (`legs_trousers_boots`) beside its full outfit `clothes_a`. Both are the MVP layers turned to light grey (`testes-arte/layers-v2/`) so the shared `cloth` palette tints them. Each part starts on `none`, and `clothes` gained a `none` option: pick *none* for clothes and a top and legs show in the colours chosen. More shapes (shoes alone, other tops) follow the same way: a grey sprite, an option, its texts. Art still goes to `testes-arte/` for review first.
+Built: the template offers a tintable **top** (`top_tunic`) and **legs** (`legs_trousers_boots`) beside its full outfit `clothes_a`. Both are the MVP layers turned to light grey (`testes-arte/layers-v2/`) so the shared `cloth` palette tints them. Each part starts on `none`, and `clothes` gained a `none` option: pick *none* for clothes and a top and legs show in the colours chosen. Also a vest, a short top, shorts and boots alone, cut from those two offline (`testes-arte/layers-v3/_tools/variants.py`). More shapes follow the same way: a grey sprite, an option, its texts. Art still goes to `testes-arte/` for review first.
 
 ## 5. Layers are content, equipment included
 
