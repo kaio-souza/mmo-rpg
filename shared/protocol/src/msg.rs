@@ -310,6 +310,12 @@ pub enum ClientMsg {
         hash: u64,
         indexes: Vec<u16>,
     },
+    /// Protocol 50: changes the look parts offered at creation, at a tailor
+    /// (an NPC with `wardrobe`) within talking range; others stay.
+    ChangeLook {
+        target: EntityId,
+        look: Look,
+    },
 }
 
 /// Id of a ranking of `content/rankings/` (`hunters`).
@@ -378,6 +384,10 @@ pub enum EquipSlot {
     Armor,
     /// Protocol 22: the other hand (a torch).
     Offhand,
+    /// Protocol 50: a helm.
+    Head,
+    /// Protocol 50: boots.
+    Feet,
 }
 
 /// State and answers from the server. Variant order is part of the wire
@@ -529,6 +539,8 @@ pub enum ServerMsg {
     /// client can mark them. Sent on entering and after a content reload.
     Shops {
         npcs: Vec<EntityId>,
+        /// Protocol 50: the tailors (a right click opens the wardrobe).
+        wardrobes: Vec<EntityId>,
     },
     /// The open shop. Replaces the previous one.
     Shop(Box<ShopView>),
@@ -1162,8 +1174,9 @@ pub struct ItemInfo {
     pub resist: Vec<(TextId, i16)>,
     /// Protocol 50: equipment only. The sprite it is drawn with (position
     /// plus 1 in `Definitions::sprites`, 0: none) and the look part an
-    /// armour's sprite replaces (position plus 1, 0: over the figure).
-    pub visual: (u16, u8),
+    /// armour's sprite replaces (position plus 1, 0: over the figure), and
+    /// whether it takes the wearer's colour for that part.
+    pub visual: (u16, u8, bool),
 }
 
 /// Protocol 30: an equipment piece's numbers, for its tooltip.
@@ -1269,8 +1282,9 @@ pub struct Entity {
     pub name: EntityName,
     /// HP in hundredths of the maximum.
     pub health: u8,
-    /// Visual layers of weapon, armor and (protocol 22) off hand (0: none).
-    pub equipment: (u16, u16, u16),
+    /// Visual layers by slot: weapon, armor, (protocol 22) off hand and
+    /// (protocol 50) head and feet (0: none).
+    pub equipment: [u16; 5],
     /// Protocol 22: the equipped item whose light shines around the
     /// entity, `ItemId` + 1 (its `ItemInfo::light`); 0: none.
     pub light: u32,

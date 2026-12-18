@@ -7,7 +7,7 @@
     loot: [
         (item: "wolf_fang", chance: 400),
         (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
     resist: [("water", 300)],
 )

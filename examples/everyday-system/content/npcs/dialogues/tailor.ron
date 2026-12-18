@@ -3,6 +3,18 @@
     nodes: {
         "greeting": (
             text: "npc.tailor.greeting",
+            options: [
+                (text: "npc.tailor.option.shirt", next: "fitted", effects: [SetPart("clothes", "none"), SetPart("top", "tunic"), SetPart("legs", "trousers_boots")]),
+                (text: "npc.tailor.option.vest", next: "fitted", effects: [SetPart("clothes", "none"), SetPart("top", "vest"), SetPart("legs", "shorts")]),
+                (text: "npc.tailor.option.classic", next: "fitted", effects: [SetPart("clothes", "clothes_a"), SetPart("top", "none"), SetPart("legs", "none")]),
+                (text: "npc.tailor.option.blue", next: "fitted", effects: [SetPart("clothes", "none"), SetPart("top", "tunic"), SetPart("legs", "trousers_boots"), SetPartColor("top", "blue"), SetPartColor("legs", "brown")]),
+                (text: "npc.tailor.option.red", next: "fitted", effects: [SetPart("clothes", "none"), SetPart("top", "tunic"), SetPart("legs", "trousers_boots"), SetPartColor("top", "red"), SetPartColor("legs", "black")]),
+                (text: "npc.tailor.option.green", next: "fitted", effects: [SetPart("clothes", "none"), SetPart("top", "tunic"), SetPart("legs", "trousers_boots"), SetPartColor("top", "green"), SetPartColor("legs", "brown")]),
+                (text: "npc.tailor.option.bye"),
+            ],
+        ),
+        "fitted": (
+            text: "npc.tailor.fitted",
             options: [(text: "npc.tailor.option.bye")],
         ),
     },

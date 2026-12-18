@@ -282,7 +282,34 @@ impl Zone {
                         .map(|p| p.data.adventurer_rank(&content.catalog))
                 };
                 let rank_before = rank_of(self);
+                let done_of = |z: &Self| -> Vec<base::QuestId> {
+                    z.by_player
+                        .get(player)
+                        .and_then(|h| z.world.get::<&PlayerComp>(*h).ok())
+                        .map(|p| {
+                            p.data
+                                .quests
+                                .iter()
+                                .filter(|q| q.completed)
+                                .map(|q| q.quest)
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                };
+                let done_before = done_of(self);
                 let result = self.choose(*player, *option);
+                // A quest completed by this answer may give experience.
+                let xp: u64 = done_of(self)
+                    .iter()
+                    .filter(|q| !done_before.contains(q))
+                    .filter_map(|q| content.catalog.quest(*q))
+                    .map(|d| d.xp())
+                    .sum();
+                if xp > 0
+                    && let Some(&h) = self.by_player.get(player)
+                {
+                    fight::grant_xp(self, h, xp, out);
+                }
                 let rank_after = rank_of(self);
                 if let (Some(before), Some(after)) = (rank_before, rank_after)
                     && after > before
@@ -319,6 +346,11 @@ impl Zone {
                 }
             }
             Command::CloseShop { player } => self.close_shop(*player, out),
+            Command::ChangeLook { player, target, look } => {
+                if let Err(reason) = self.change_look(*player, *target, *look) {
+                    out.refused.push((*player, reason));
+                }
+            }
             Command::Buy { player, index, qty } => {
                 if let Err(reason) = self.buy(*player, *index, *qty, out) {
                     out.refused.push((*player, reason));

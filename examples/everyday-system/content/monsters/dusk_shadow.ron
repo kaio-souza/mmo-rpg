@@ -8,7 +8,7 @@
         (item: "dark_robe", chance: 100),
         (item: "greater_vigor_elixir", chance: 150),
         (item: "wolf_fang", chance: 250),
-        (item: "health_potion", chance: 100),
+        (item: "health_potion", chance: 40),
     ],
     damage_type: "fire",
 )

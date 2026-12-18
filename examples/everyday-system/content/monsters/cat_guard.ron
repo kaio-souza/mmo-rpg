@@ -7,6 +7,6 @@
     loot: [
         (item: "cat_bell", chance: 600),
         (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
 )

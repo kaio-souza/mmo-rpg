@@ -7,7 +7,7 @@
     loot: [
         (item: "steel_shield", chance: 60),
         (item: "wolf_fang", chance: 250),
-        (item: "health_potion", chance: 100),
+        (item: "health_potion", chance: 40),
     ],
     damage_type: "frost",
 )

@@ -8,7 +8,7 @@
         (item: "ember_bow", chance: 20),
         (item: "leather", chance: 700),
         (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
     damage_type: "fire",
 )

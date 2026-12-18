@@ -7,8 +7,8 @@
     loot: [
         (item: "ember_coal", chance: 600),
         (item: "ember_staff", chance: 40),
-        (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "slime_jelly", chance: 300),
+        (item: "health_potion", chance: 32),
     ],
     damage_type: "fire",
     resist: [("fire", 500), ("water", -500)],

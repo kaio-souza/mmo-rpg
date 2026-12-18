@@ -1,0 +1,2 @@
+// The lost child's riddle: the hermit outside the gate knows what "the window" is.
+(rank: F, repeatable: false, objectives: [Talk(npc: "hermit")], rewards: [Xp(40), Coins(30)])

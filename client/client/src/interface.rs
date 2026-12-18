@@ -290,8 +290,13 @@ pub fn look_lists(state: &WorldState, texts: &Texts) -> Vec<LookList> {
         let drawn = part.options.iter().any(|o| !o.sprite.is_empty());
         // Only the options with art are offered: one without a sprite
         // draws nothing (or the placeholder), so it is no real choice.
+        // Except a part's single option without art past the first part:
+        // that is "none" (no clothes over a top and legs), a real choice.
+        let bare: Vec<usize> = (0..part.options.len())
+            .filter(|&k| part.options[k].sprite.is_empty())
+            .collect();
         let shown: Vec<usize> = (0..part.options.len())
-            .filter(|&k| !part.options[k].sprite.is_empty())
+            .filter(|&k| !part.options[k].sprite.is_empty() || (i > 0 && bare.len() == 1 && bare[0] == k))
             .collect();
         if drawn && shown.len() > 1 {
             rows.push(LookList {
@@ -338,21 +343,22 @@ fn tone(part: &protocol::PartInfo, look: Look, i: usize) -> Option<u32> {
 /// would recolour whole. The world view, the creation preview and the
 /// character list all draw these, so the preview is the character.
 pub fn look_layers(state: &WorldState, look: Look) -> Vec<(&str, Option<u32>)> {
-    worn_layers(state, look, None)
+    worn_layers(state, look, &[])
 }
 
-/// `look_layers` with an armour worn on a part: `worn` is the part's index
-/// and the armour's sprite, drawn as it is in the part's place.
+/// `look_layers` with pieces worn on parts: each of `worn` is a part's
+/// index, the piece's sprite and whether it takes the colour the wearer
+/// chose for that part (else it is drawn as it is), in the part's place.
 pub fn worn_layers<'a>(
     state: &'a WorldState,
     look: Look,
-    worn: Option<(usize, &'a str)>,
+    worn: &[(usize, &'a str, bool)],
 ) -> Vec<(&'a str, Option<u32>)> {
     let parts = &state.appearances().parts;
     let mut out = Vec::with_capacity(parts.len());
     for (i, part) in parts.iter().enumerate() {
-        if let Some((_, sprite)) = worn.filter(|w| w.0 == i) {
-            out.push((sprite, None));
+        if let Some(&(_, sprite, tinted)) = worn.iter().rev().find(|w| w.0 == i) {
+            out.push((sprite, if tinted { tone(part, look, i) } else { None }));
             continue;
         }
         let at = usize::from(look.part(i).option);
@@ -1079,6 +1085,8 @@ pub fn model(
                     protocol::EquipSlot::Weapon => 0,
                     protocol::EquipSlot::Armor => 1,
                     protocol::EquipSlot::Offhand => 2,
+                    protocol::EquipSlot::Head => 3,
+                    protocol::EquipSlot::Feet => 4,
                 };
                 // The server lists the worn pieces weapon first, then armor.
                 let piece = state.worn().iter().find(|p| p.slot == u16::from(slot));
@@ -1159,6 +1167,13 @@ pub fn model(
                         rarity: inst
                             .map_or_else(|| def.map_or(base::Rarity::Common, |d| d.rarity), |i| i.rarity),
                         unique: inst.is_some(),
+                        equippable: inst.is_some()
+                            || def.is_some_and(|d| {
+                                matches!(
+                                    d.kind,
+                                    base::ItemKind::Weapon | base::ItemKind::Armor | base::ItemKind::Offhand
+                                )
+                            }),
                         appraised: inst.and_then(|i| appraised_line(ui_text, i)),
                     }
                 })
@@ -1899,15 +1914,15 @@ mod layer_tests {
         let mut bare = look;
         bare.parts[0].option = 1;
         assert_eq!(look_layers(&w, bare)[0], (PLAYER_SPRITE, None));
-        // Rows: body and hair have one choice with art each (the second
-        // option of each draws nothing, so it is no choice), so only their
-        // skins and colours are rows; the clothes have one option and no
-        // palette, so they are no row at all.
+        // Rows: the body's second option draws nothing and the body is the
+        // first part, so it is no choice: only its skins; the hair's single
+        // option without art is "bald", a choice, so it has both rows; the
+        // clothes have one option and no palette, so they are no row at all.
         let rows: Vec<(usize, bool)> = look_lists(&w, &texts())
             .iter()
             .map(|l| (l.part, l.color))
             .collect();
-        assert_eq!(rows, vec![(0, true), (2, true)]);
+        assert_eq!(rows, vec![(0, true), (2, false), (2, true)]);
     }
 
     #[test]
@@ -1921,7 +1936,7 @@ mod layer_tests {
         // Worn on the second part: that layer is the armour as drawn,
         // still between the body and the hair.
         assert_eq!(
-            worn_layers(&w, look, Some((1, "armor_leather"))),
+            worn_layers(&w, look, &[(1, "armor_leather", false)]),
             vec![
                 ("body_a", Some(0x112233)),
                 ("armor_leather", None),
@@ -1932,10 +1947,10 @@ mod layer_tests {
         let mut none = look;
         none.parts[1].option = 1;
         assert_eq!(
-            worn_layers(&w, none, Some((1, "armor_leather")))[1].0,
+            worn_layers(&w, none, &[(1, "armor_leather", false)])[1].0,
             "armor_leather"
         );
-        assert_eq!(worn_layers(&w, look, None), look_layers(&w, look));
+        assert_eq!(worn_layers(&w, look, &[]), look_layers(&w, look));
     }
 
     #[test]

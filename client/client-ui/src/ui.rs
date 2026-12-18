@@ -47,6 +47,11 @@ pub struct Input {
 /// Everything the player can do on the interface.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UiAction {
+    /// The wardrobe window: Save, at this tailor, with this look.
+    ChangeLook {
+        npc: base::EntityId,
+        look: base::Look,
+    },
     /// The companions window: this one follows.
     Summon(u8),
     /// The companions window: the one that follows goes back.

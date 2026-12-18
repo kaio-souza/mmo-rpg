@@ -8,7 +8,7 @@
         (item: "wolf_cloak", chance: 150),
         (item: "silver_ring", chance: 40),
         (item: "wolf_fang", chance: 250),
-        (item: "health_potion", chance: 100),
+        (item: "health_potion", chance: 40),
     ],
     damage_type: "water",
     resist: [("water", 500), ("earth", -500)],

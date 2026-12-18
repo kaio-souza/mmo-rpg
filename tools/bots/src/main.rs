@@ -304,7 +304,7 @@ fn bot(
                     coins = c;
                     slots = s.iter().map(|x| x.map(|x| (x.item, x.qty))).collect();
                 }
-                ServerMsg::Shops { npcs } => shop_npcs = npcs,
+                ServerMsg::Shops { npcs, .. } => shop_npcs = npcs,
                 ServerMsg::Shop(view) => shop = Some((view.npc, view.stock.len())),
                 ServerMsg::ShopEnd => shop = None,
                 // Fallen on the way (a monster; orders are ignored while

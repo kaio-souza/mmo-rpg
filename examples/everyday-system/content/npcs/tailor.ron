@@ -1,2 +1,2 @@
-// Tailor: talks, and nothing more.
-(sprite: "merchant", dialogue: "tailor")
+// Tailor: a right click opens the wardrobe window; the dialogue offers a few outfits as a second way.
+(sprite: "merchant", dialogue: "tailor", wardrobe: true)

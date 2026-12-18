@@ -119,6 +119,72 @@ impl Zone {
         Ok(())
     }
 
+    /// At a tailor within talking range: the look parts offered at
+    /// creation take the options and colours of `look`; the others (given
+    /// by a quest or a barber) stay as they are.
+    pub(crate) fn change_look(
+        &mut self,
+        player: PlayerId,
+        target: EntityId,
+        look: base::Look,
+    ) -> Result<(), Refusal> {
+        let handle = *self.by_player.get(&player).ok_or(Refusal::NoShop)?;
+        let pos = self
+            .world
+            .get::<&Body>(handle)
+            .map(|b| b.pos)
+            .map_err(|_| Refusal::NoShop)?;
+        let th = *self.by_id.get(&target).ok_or(Refusal::NoShop)?;
+        let target_pos = self
+            .world
+            .get::<&Body>(th)
+            .map(|b| b.pos)
+            .map_err(|_| Refusal::NoShop)?;
+        let tailor = self
+            .world
+            .get::<&NpcComp>(th)
+            .ok()
+            .and_then(|n| self.content.catalog.npc(n.npc).map(|d| d.wardrobe))
+            .unwrap_or(false);
+        if !tailor {
+            return Err(Refusal::NoShop);
+        }
+        if pos.distance(target_pos) > TALK_RADIUS {
+            return Err(Refusal::TooFar);
+        }
+        let content = self.content.clone();
+        let looks = content.catalog.appearance();
+        let mut changes = Vec::new();
+        for (i, part) in looks.parts.iter().enumerate().filter(|(_, p)| p.offered) {
+            let want = look.part(i);
+            let option = part
+                .options
+                .get(usize::from(want.option))
+                .ok_or(Refusal::InvalidSlot)?;
+            let colors = looks.colors(i);
+            let color = if colors.is_empty() {
+                None
+            } else {
+                Some(
+                    colors
+                        .get(usize::from(want.color))
+                        .ok_or(Refusal::InvalidSlot)?
+                        .id
+                        .clone(),
+                )
+            };
+            changes.push((part.id.clone(), option.id.clone(), color));
+        }
+        let p = self
+            .world
+            .query_one_mut::<&mut PlayerComp>(handle)
+            .map_err(|_| Refusal::NoShop)?;
+        for (part, option, color) in changes {
+            looks.set(&mut p.sheet.look, &part, Some(&option), color.as_deref());
+        }
+        Ok(())
+    }
+
     pub(crate) fn close_shop(&mut self, player: PlayerId, out: &mut TickOutput) {
         let Some(&handle) = self.by_player.get(&player) else {
             return;
@@ -795,11 +861,23 @@ impl Zone {
             })
             .map(|(id, _)| *id)
             .collect();
+        let tailors: Vec<EntityId> = self
+            .by_id
+            .iter()
+            .filter(|(_, h)| {
+                self.world
+                    .get::<&NpcComp>(**h)
+                    .ok()
+                    .and_then(|n| cat.npc(n.npc).map(|d| d.wardrobe))
+                    .unwrap_or(false)
+            })
+            .map(|(id, _)| *id)
+            .collect();
         for (player, handle) in players {
             if let Ok(p) = self.world.query_one_mut::<&mut PlayerComp>(handle) {
                 p.dirty_shops = false;
             }
-            out.shop_npcs.push((player, keepers.clone()));
+            out.shop_npcs.push((player, keepers.clone(), tailors.clone()));
         }
     }
 

@@ -3,8 +3,8 @@
 (
     max_level: 100,
     level_xp_base: 100,
-    // 100 × n^(11/5) = 100 × n^2.2
-    level_xp_exponent: (11, 5),
+    // 100 × n^(9/5) = 100 × n^1.8: level 10 in about 30 to 40 kills of its own level.
+    level_xp_exponent: (9, 5),
     start_attribute: 5,
     free_points: 3,
     free_points_without_class: 5,

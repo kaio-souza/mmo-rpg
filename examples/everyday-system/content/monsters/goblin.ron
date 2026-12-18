@@ -7,6 +7,6 @@
     loot: [
         (item: "iron_ore", chance: 300),
         (item: "leather", chance: 400),
-        (item: "health_potion", chance: 120),
+        (item: "health_potion", chance: 48),
     ],
 )

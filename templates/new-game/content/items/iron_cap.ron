@@ -1,0 +1,2 @@
+(kind: Armor, weight: 1500, value: 300, durability: 80,
+ equip: Some(Armor(defense: 2, visual: "armor_cap", part: "head", slot: Head)))

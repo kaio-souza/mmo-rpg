@@ -1,0 +1,2 @@
+// wall_stone_y2: 1x2 tiles
+(sprite: "wall_stone_y2", w: 1, h: 2, hides: true)

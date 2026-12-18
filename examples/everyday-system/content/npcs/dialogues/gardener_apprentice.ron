@@ -3,6 +3,18 @@
     nodes: {
         "greeting": (
             text: "npc.gardener_apprentice.greeting",
+            options: [
+                (text: "npc.gardener_apprentice.option.help", next: "asked", when: Quest(quest: "garden_water", state: NotStarted), effects: [StartQuest("garden_water")]),
+                (text: "npc.gardener_apprentice.option.done", next: "thanks", when: QuestReady("garden_water"), effects: [CompleteQuest("garden_water")]),
+                (text: "npc.gardener_apprentice.option.bye"),
+            ],
+        ),
+        "asked": (
+            text: "npc.gardener_apprentice.asked",
+            options: [(text: "npc.gardener_apprentice.option.bye")],
+        ),
+        "thanks": (
+            text: "npc.gardener_apprentice.thanks",
             options: [(text: "npc.gardener_apprentice.option.bye")],
         ),
     },

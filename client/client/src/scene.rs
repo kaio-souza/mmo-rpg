@@ -450,7 +450,8 @@ pub fn build(
                         }
                     }
                     if mask != 0
-                        && let Some(s) = gfx.frame_at(&b.sprite, mask, Rgba::WHITE)
+                        && let Some(s) =
+                            gfx.frame_at(&b.sprite, mask, Rgba::WHITE, now_ms / 1000.0 + scatter(x, y))
                     {
                         items.push(ItemDesign {
                             shape: Shape::Sprite(s),
@@ -514,11 +515,15 @@ pub fn build(
         // A player is layers (body, clothes, hair); the first is the shape
         // below, the others go over it.
         // An armour made for a part takes that part's place in the stack.
-        let armor_part = state
-            .worn_part(e.equipment.1)
-            .and_then(|p| state.sprite_name(e.equipment.1).map(|n| (p, n)));
+        let on_parts: Vec<(usize, &str, bool)> = e.equipment[1..]
+            .iter()
+            .filter_map(|&v| {
+                let (part, tinted) = state.worn_part(v)?;
+                Some((part, state.sprite_name(v)?, tinted))
+            })
+            .collect();
         let layers = match e.kind {
-            EntityKind::Player => crate::interface::worn_layers(state, e.look, armor_part),
+            EntityKind::Player => crate::interface::worn_layers(state, e.look, &on_parts),
             _ => Vec::new(),
         };
         let (name, tint) = match e.kind {
@@ -612,11 +617,11 @@ pub fn build(
                 });
             }
         }
-        // Armor, then off hand and weapon, over the body (same depth:
-        // drawn in order).
-        let (weapon, armor, offhand) = e.equipment;
-        for v in [armor, offhand, weapon] {
-            if armor_part.is_some() && v == armor && e.kind == EntityKind::Player {
+        // Armor, feet, head, off hand and weapon, over the body (same
+        // depth: drawn in order), except what a player wears on a part.
+        let [weapon, armor, offhand, head, feet] = e.equipment;
+        for v in [armor, feet, head, offhand, weapon] {
+            if e.kind == EntityKind::Player && state.worn_part(v).is_some() {
                 continue;
             }
             if let Some(s) = state.sprite_name(v).and_then(|n| sprite_at(n, Rgba::WHITE, pose)) {

@@ -1,5 +1,8 @@
-// Wolves in two corners of the meadow, away from the plaza.
+// Nothing hunts inside the walls. Slimes just past the south gate for a first
+// fight; wolves far out to the south, for Grandpa Gerald's task.
 [
-    (monster: "wolf", pos: (x: 48, y: 7), count: 3, radius: 3),
-    (monster: "wolf", pos: (x: 15, y: 9), count: 3, radius: 3),
+    (monster: "slime", pos: (x: 20, y: 36), count: 4, radius: 3),
+    (monster: "wolf", pos: (x: 14, y: 50), count: 3, radius: 3),
+    (monster: "wolf", pos: (x: 60, y: 44), count: 3, radius: 3),
+    (monster: "wolf", pos: (x: 44, y: 54), count: 2, radius: 3),
 ]

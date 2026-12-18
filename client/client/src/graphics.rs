@@ -538,13 +538,20 @@ impl Graphics {
     }
 
     /// One frame of a strip, by number (an edge piece chosen by its mask).
-    pub fn frame_at(&self, name: &str, frame: u32, tint: Rgba) -> Option<Sprite> {
+    /// A strip of 4 rows marked `play: Always` plays its rows in turn at its
+    /// `fps` (an animated edge: shore water moving with the water tiles).
+    pub fn frame_at(&self, name: &str, frame: u32, tint: Rgba, secs: f64) -> Option<Sprite> {
         let e = self.sprites.get(name)?;
         let f = frame.min(e.frames.saturating_sub(1));
         let (fw, fh) = (e.placed.w / e.frames, e.placed.h / e.directions);
+        let row = if e.directions > 1 && e.play == Play::Always {
+            ((secs.max(0.0) * f64::from(e.fps)).floor() as u64 % u64::from(e.directions)) as u32
+        } else {
+            0
+        };
         let cell = Placed {
             x: e.placed.x + f * fw,
-            y: e.placed.y,
+            y: e.placed.y + row * fh,
             w: fw,
             h: fh,
         };

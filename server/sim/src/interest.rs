@@ -336,7 +336,7 @@ impl Zone {
             let (equipment, light) = self
                 .world
                 .get::<&Gear>(h)
-                .map_or(((0, 0, 0), 0), |g| (g.visuals(cat), g.light(cat)));
+                .map_or(([0; 5], 0), |g| (g.visuals(cat), g.light(cat)));
             return Some(EntityState {
                 id,
                 kind: EntityKind::Player,
@@ -361,7 +361,7 @@ impl Zone {
                 appearance,
                 label: EntityLabel::Npc(n.name),
                 health,
-                equipment: (0, 0, 0),
+                equipment: [0; 5],
                 light: 0,
                 level,
                 look: base::Look::default(),
@@ -377,7 +377,7 @@ impl Zone {
                 appearance: cat.sprite_index(&def.sprite),
                 label: EntityLabel::Node(def.name),
                 health: 100,
-                equipment: (0, 0, 0),
+                equipment: [0; 5],
                 light: 0,
                 level: 0,
                 look: base::Look::default(),
@@ -394,7 +394,7 @@ impl Zone {
                 appearance: cat.sprite_index(crate::home::sprite(cat, home, &p, today)),
                 label: EntityLabel::Node(crate::home::label(cat, home, &p)),
                 health: 100,
-                equipment: (0, 0, 0),
+                equipment: [0; 5],
                 light: 0,
                 level: 0,
                 look: base::Look::default(),
@@ -410,7 +410,7 @@ impl Zone {
                 appearance: cat.sprite_index(&def.furniture.as_ref()?.sprite),
                 label: EntityLabel::Node(def.name),
                 health: 100,
-                equipment: (0, 0, 0),
+                equipment: [0; 5],
                 light: 0,
                 level: 0,
                 look: base::Look::default(),
@@ -429,7 +429,7 @@ impl Zone {
                     None => EntityLabel::Monster(def.name),
                 },
                 health,
-                equipment: (0, 0, 0),
+                equipment: [0; 5],
                 light: 0,
                 level,
                 look: base::Look::default(),
@@ -445,7 +445,7 @@ impl Zone {
             appearance: cat.sprite_index(&def.sprite),
             label: EntityLabel::Monster(def.name),
             health,
-            equipment: (0, 0, 0),
+            equipment: [0; 5],
             light: 0,
             level,
             look: base::Look::default(),

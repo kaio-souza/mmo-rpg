@@ -38,6 +38,9 @@ pub struct NpcDef {
     pub dialogue: Option<DialogueId>,
     /// Shop this NPC keeps (phase 7); `None`: sells nothing.
     pub shop: Option<ShopId>,
+    /// A tailor: a right click opens the wardrobe window, where the player
+    /// changes the look parts offered at creation ([D125](../../../docs/decisions.md)).
+    pub wardrobe: bool,
     /// `npc.<id>.name`.
     pub name: TextId,
 }
@@ -94,6 +97,9 @@ pub(crate) struct NpcFile {
     #[serde(default)]
     #[cfg_attr(feature = "editor", schemars(with = "crate::editor::ShopRef"))]
     pub shop: String,
+    /// `true`: a tailor; a right click opens the wardrobe window.
+    #[serde(default)]
+    pub wardrobe: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize)]

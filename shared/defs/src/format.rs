@@ -553,9 +553,12 @@ mod tests {
                     .collect::<Vec<_>>()
                     .join("\n");
         }
-        // Armour on a part came later: format 1 had no `top` to wear it on.
-        for f in files.iter_mut().filter(|(p, _)| p == "items/leather_armor.ron") {
-            f.1 = f.1.replace(r#", visual: "armor_leather", part: "top""#, "");
+        // Armour on a part came later: format 1 had none of these parts to wear it on.
+        let on_parts =
+            ["leather_armor", "iron_cap", "leather_boots", "cloth_robe"].map(|i| format!("items/{i}.ron"));
+        for f in files.iter_mut().filter(|(p, _)| on_parts.contains(p)) {
+            f.1 = "(kind: Armor, weight: 1000, value: 100, durability: 50, equip: Some(Armor(defense: 1)))"
+                .into();
         }
         upgrade(&mut files).unwrap();
         let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();

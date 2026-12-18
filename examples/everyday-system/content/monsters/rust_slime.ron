@@ -7,8 +7,8 @@
     loot: [
         (item: "iron_ring", chance: 120),
         (item: "coal_dust", chance: 400),
-        (item: "wolf_fang", chance: 250),
-        (item: "health_potion", chance: 100),
+        (item: "slime_jelly", chance: 250),
+        (item: "health_potion", chance: 40),
     ],
     damage_type: "earth",
     resist: [("fire", -500)],

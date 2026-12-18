@@ -1,2 +1,2 @@
 // Thin out the wolves on the trail. Comes back every hour.
-(rank: F, repeatable: true, cooldown_secs: 3600, objectives: [Kill(monster: "wolf", qty: 5)], rewards: [Coins(200)])
+(rank: F, repeatable: true, cooldown_secs: 3600, objectives: [Kill(monster: "wolf", qty: 5)], rewards: [Coins(250), Item(item: "health_potion", qty: 1)])

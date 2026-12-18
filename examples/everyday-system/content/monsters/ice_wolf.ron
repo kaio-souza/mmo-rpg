@@ -8,7 +8,7 @@
         (item: "frost_robe", chance: 60),
         (item: "frost_shard", chance: 700),
         (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
     damage_type: "frost",
     resist: [("frost", 500), ("fire", -500)],

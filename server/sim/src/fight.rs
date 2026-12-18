@@ -498,7 +498,9 @@ pub(crate) fn strike(
     // blow that landed, the target's armor on a blow it took.
     if damage.is_some() {
         wear(z, ah, EquipSlot::Weapon, out);
-        wear(z, th, EquipSlot::Armor, out);
+        for slot in [EquipSlot::Armor, EquipSlot::Head, EquipSlot::Feet] {
+            wear(z, th, slot, out);
+        }
     }
     // Proficiency by use: only blows that landed count.
     if damage.is_some()
@@ -644,11 +646,22 @@ fn reward(z: &mut Zone, h: hecs::Entity, xp: u64, monster: &str, out: &mut TickO
     {
         p.dirty_quests = true;
     }
+    let _ = f;
+    grant_xp(z, h, xp, out);
+}
+
+/// Experience for a player (a kill, a quest): title bonuses, level-ups
+/// (which heal), titles, and the log line.
+pub(crate) fn grant_xp(z: &mut Zone, h: hecs::Entity, xp: u64, out: &mut TickOutput) {
+    let content = z.content.clone();
+    let cat = &content.catalog;
+    let Ok(p) = z.world.query_one_mut::<&mut PlayerComp>(h) else {
+        return;
+    };
     let xp = TitleBonuses::raise(xp, progression::title_bonuses(&p.growth.sheet, cat).xp_percent);
     let mut changes = progression::add_xp(&mut p.growth.sheet, xp, cat);
     changes.extend(p.growth.check_titles(cat));
     p.dirty_stats = true;
-    let _ = f;
     let player = p.player;
     if changes
         .iter()

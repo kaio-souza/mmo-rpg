@@ -26,6 +26,8 @@
             (id: "shorts", sprite: "legs_shorts"),
             (id: "boots", sprite: "legs_boots"),
         ]),
+        // Worn pieces are drawn on `feet` and `head`; nothing is chosen at creation.
+        (id: "feet", offered: false, options: [(id: "none")]),
         (id: "hair_style", palette: "hair_color", options: [
             (id: "short", sprite: "hair_short"),
             (id: "long"),
@@ -36,6 +38,7 @@
             (id: "topknot"),
             (id: "bald"),
         ]),
+        (id: "head", offered: false, options: [(id: "none")]),
     ],
     palettes: [
         (id: "skin", colors: [

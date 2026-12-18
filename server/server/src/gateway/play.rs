@@ -327,6 +327,7 @@ impl Gateway {
                 | ClientMsg::UseItemOn { .. }
                 | ClientMsg::CloseDialogue
                 | ClientMsg::OpenShop { .. }
+                | ClientMsg::ChangeLook { .. }
                 | ClientMsg::CloseShop
                 | ClientMsg::StoreItem { .. }
                 | ClientMsg::TakeStored { .. }

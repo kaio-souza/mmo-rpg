@@ -9,10 +9,13 @@
         "walls": (anchor: (32, 56)),
     },
     sprites: {
+        // Water: 8 frames of light running over the waves, always playing
+        // (each tile a little out of step; testes-arte/water-v1/).
+        "water": (frames: 8, fps: 5, play: Always),
         // Edge strips: 16 pieces chosen by the neighbours (tiles.ron, blends).
         "grass_dirt_edge": (frames: 16, fps: 1, play: Moving),
         "grass_mud_edge": (frames: 16, fps: 1, play: Moving),
-        "grass_shore_edge": (frames: 16, fps: 1, play: Moving),
+        "grass_shore_edge": (frames: 16, fps: 2.5, directions: 4, play: Always),
         "grass_stone_edge": (frames: 16, fps: 1, play: Moving),
         // Resource nodes: one still picture each, anchored at the foot of
         // the picture so it stands on its tile.

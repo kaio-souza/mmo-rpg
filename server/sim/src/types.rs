@@ -145,10 +145,20 @@ pub enum EquipSlot {
     Armor,
     /// Phase 11: the other hand (a torch).
     Offhand,
+    /// A helm.
+    Head,
+    /// Boots.
+    Feet,
 }
 
 impl EquipSlot {
-    pub const ALL: [EquipSlot; 3] = [EquipSlot::Weapon, EquipSlot::Armor, EquipSlot::Offhand];
+    pub const ALL: [EquipSlot; 5] = [
+        EquipSlot::Weapon,
+        EquipSlot::Armor,
+        EquipSlot::Offhand,
+        EquipSlot::Head,
+        EquipSlot::Feet,
+    ];
 
     /// Position in `ALL` (the worn pieces of `InventoryView`).
     pub fn index(self) -> u16 {
@@ -156,6 +166,8 @@ impl EquipSlot {
             EquipSlot::Weapon => 0,
             EquipSlot::Armor => 1,
             EquipSlot::Offhand => 2,
+            EquipSlot::Head => 3,
+            EquipSlot::Feet => 4,
         }
     }
 }
@@ -340,6 +352,12 @@ pub enum Command {
     },
     CloseShop {
         player: PlayerId,
+    },
+    /// At a tailor: the offered look parts as `look` has them.
+    ChangeLook {
+        player: PlayerId,
+        target: EntityId,
+        look: base::Look,
     },
     /// Buys from the open shop, by line of its stock.
     Buy {
@@ -853,7 +871,8 @@ pub struct TickOutput {
     pub journals: Vec<(PlayerId, Vec<String>)>,
     /// NPCs of the zone that keep a shop, for players who entered or whose
     /// content was reloaded (phase 7), sorted by player.
-    pub shop_npcs: Vec<(PlayerId, Vec<EntityId>)>,
+    /// The shopkeepers and the tailors of the zone, per player told.
+    pub shop_npcs: Vec<(PlayerId, Vec<EntityId>, Vec<EntityId>)>,
     /// Coins created and destroyed this tick, for the telemetry (phase 7).
     pub coins: Vec<(CoinFlow, u64)>,
     /// Coins taken by a town's tax this tick, by town id: they are not
@@ -1311,7 +1330,7 @@ pub struct EntityState {
     /// HP in hundredths of the maximum (100 for entities without HP).
     pub health: u8,
     /// Visual layers of weapon, armor and off hand (0: none).
-    pub equipment: (u16, u16, u16),
+    pub equipment: [u16; 5],
     /// Phase 11: the equipped item whose light is drawn around
     /// the entity, as `ItemId` + 1 (0: none).
     pub light: u32,

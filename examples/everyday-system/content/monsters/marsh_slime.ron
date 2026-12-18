@@ -7,7 +7,6 @@
     loot: [
         (item: "mana_draught", chance: 100),
         (item: "slime_jelly", chance: 800),
-        (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
 )

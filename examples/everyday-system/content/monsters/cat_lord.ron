@@ -6,7 +6,7 @@
     coins: (30, 60),
     loot: [
         (item: "vigor_elixir", chance: 800),
-        (item: "health_potion", chance: 800),
+        (item: "health_potion", chance: 320),
         (item: "wolf_pelt", chance: 1000, qty: (1, 2)),
         (item: "grandpas_diary", chance: 1000),
     ],

@@ -8,6 +8,6 @@
         (item: "hunting_bow_tool", chance: 60),
         (item: "apprentice_staff_tool", chance: 40),
         (item: "leather", chance: 400),
-        (item: "health_potion", chance: 120),
+        (item: "health_potion", chance: 48),
     ],
 )

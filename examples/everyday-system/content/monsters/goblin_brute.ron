@@ -8,6 +8,6 @@
         (item: "steel_mace", chance: 60),
         (item: "steel_axe", chance: 60),
         (item: "leather", chance: 400),
-        (item: "health_potion", chance: 120),
+        (item: "health_potion", chance: 48),
     ],
 )

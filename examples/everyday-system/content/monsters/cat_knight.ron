@@ -6,11 +6,11 @@
     coins: (8,24),
     loot: [
         (item: "cat_helm", chance: 500),
-        (item: "scale_coat", chance: 150),
+        (item: "scale_coat", chance: 30),
         (item: "mage_robe", chance: 300),
         (item: "greater_health_potion", chance: 400),
         (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
     resist: [("earth", 300)],
 )

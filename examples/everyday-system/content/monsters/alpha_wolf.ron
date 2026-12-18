@@ -7,7 +7,7 @@
     coins: (20, 40),
     loot: [
         (item: "wolf_pelt", chance: 1000, qty: (2, 3)),
-        (item: "health_potion", chance: 500),
+        (item: "health_potion", chance: 200),
     ],
     phases: [
         (below_hp_permille: 500, damage_permille: 1300, attack_ticks: Some(22)),

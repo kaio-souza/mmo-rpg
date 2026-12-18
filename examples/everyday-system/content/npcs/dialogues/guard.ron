@@ -4,6 +4,8 @@
         "greeting": (
             text: "npc.guard.greeting",
             options: [
+                // The first fight (given by the merchant): slimes just outside the south gate.
+                (text: "npc.guard.option.slimes_done", next: "slimes_paid", when: QuestReady("slime_practice"), effects: [CompleteQuest("slime_practice")]),
                 // Only while the town asks for it (its legitimacy is low and its treasury can pay).
                 (text: "npc.guard.option.reinforce", next: "taken", when: All([Offered("reinforce_the_guard"), Quest(quest: "reinforce_the_guard", state: NotStarted)]), effects: [StartQuest("reinforce_the_guard")]),
                 (text: "npc.guard.option.reinforce_done", next: "paid", when: QuestReady("reinforce_the_guard"), effects: [CompleteQuest("reinforce_the_guard")]),
@@ -15,6 +17,14 @@
                 (text: "npc.guard.option.friend", next: "friend", when: FactionStanding(faction: "meadow_folk", at_least: 20)),
                 (text: "npc.guard.option.bye"),
             ],
+        ),
+        "slimes": (
+            text: "npc.guard.slimes",
+            options: [(text: "npc.guard.option.bye")],
+        ),
+        "slimes_paid": (
+            text: "npc.guard.slimes_paid",
+            options: [(text: "npc.guard.option.bye")],
         ),
         "friend": (
             text: "npc.guard.friend",

@@ -116,7 +116,7 @@ pub struct LookList {
 
 impl LookList {
     /// The position this row picks in `look`.
-    fn pick(&self, look: &base::Look) -> u8 {
+    pub(crate) fn pick(&self, look: &base::Look) -> u8 {
         let p = look.part(self.part);
         if self.color {
             p.color
@@ -127,7 +127,7 @@ impl LookList {
         }
     }
 
-    fn set(&self, look: &mut base::Look, v: u8) {
+    pub(crate) fn set(&self, look: &mut base::Look, v: u8) {
         let v = if self.color || self.index.is_empty() {
             v
         } else {

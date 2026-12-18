@@ -8,6 +8,6 @@
         (item: "wool_tunic", chance: 100),
         (item: "wolf_fang", chance: 500),
         (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
 )

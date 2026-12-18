@@ -4,7 +4,7 @@ Examples to copy: [`examples/everyday-system/content/npcs/`](../../examples/ever
 
 ## NPCs
 
-`npcs/<id>.ron`: `(sprite: "guide", dialogue: "guide")`. Optional `shop: Some("<shop id>")` (right-click opens it). The name is the text key `npc.<id>.name`. Place NPCs with a zone's `npcs.ron` ([world](world.md#spawns)).
+`npcs/<id>.ron`: `(sprite: "guide", dialogue: "guide")`. Optional `shop: Some("<shop id>")` (right-click opens it) and `wardrobe: true`: a tailor, whose right click opens the **wardrobe** window, where the player changes the look parts offered at creation and saves ([D125](../decisions.md)). The name is the text key `npc.<id>.name`. Place NPCs with a zone's `npcs.ron` ([world](world.md#spawns)).
 
 ## Dialogues
 
@@ -67,7 +67,7 @@ The editor shows the dialogue as a map of steps, writes conditions and effects a
 ```
 
 - Objectives: `Talk(npc)` while the quest is active, `Item(item, qty)` held (taken on completion), `Kill(monster, qty)` defeated while active (by everyone who earns its XP), `Reach(pos: (x, y), radius: 2)` stood on (travel; `pos` must be walkable ground of a zone), `Craft(item, qty)` crafted while active, `Patrol(points: [(x, y), ...], radius: 2)` every point visited in any order (2 to 8 points, each walkable). The quest pointer leads to the next one: the NPC, the monsters, the place.
-- Rewards: `Item`, `Coins`, `Technique` (taught at level 1).
+- Rewards: `Item`, `Coins`, `Technique` (taught at level 1), `Xp(n)` (experience, with the level-ups it brings, as a kill's).
 - Quests start and complete through dialogue effects. The client shows the quest log, NPC markers and a direction to the next goal on the tracker and minimap.
 - Texts: `quest.<id>.name`, `quest.<id>.desc`.
 

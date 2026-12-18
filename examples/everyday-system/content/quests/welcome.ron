@@ -1,0 +1,2 @@
+// Grandpa Gerald dresses the newcomer and sends them to the merchant.
+(rank: F, repeatable: false, objectives: [Talk(npc: "merchant")], rewards: [Xp(60), Item(item: "health_potion", qty: 2)])

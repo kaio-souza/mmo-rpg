@@ -8,7 +8,7 @@
         (item: "silver_blade", chance: 80),
         (item: "steel_shield", chance: 120),
         (item: "wolf_fang", chance: 250),
-        (item: "health_potion", chance: 100),
+        (item: "health_potion", chance: 40),
     ],
     damage_type: "frost",
     resist: [("frost", 700), ("fire", -700)],

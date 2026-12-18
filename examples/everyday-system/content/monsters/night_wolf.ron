@@ -9,6 +9,6 @@
         (item: "dark_sword", chance: 60),
         (item: "greater_mana_tonic", chance: 150),
         (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
 )

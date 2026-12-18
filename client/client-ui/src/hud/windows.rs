@@ -455,6 +455,74 @@ pub(super) fn town(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> bool {
 
 /// A piece of lore open to read: its title, one page and the buttons to
 /// turn pages. Returns true when closed.
+/// The wardrobe at a tailor: each part offered at creation with < and >,
+/// the figure turning beside them, and Save. Returns (closed, saved).
+pub(super) fn wardrobe(f: &mut Frame<'_>, m: &HudModel, look: &mut base::Look) -> (bool, bool) {
+    let s = f.theme.sizes.clone();
+    let pad = f.px(s.padding);
+    let lh = f.line_height(Role::Text, s.text);
+    let c = f.theme.colors.clone();
+    let field_h = lh + pad;
+    let w = f.px(480.0).min(f.input.screen.0 - 2.0 * pad);
+    let rows = m.wardrobe_lists.len().max(1) as f32;
+    let th = f.line_height(Role::Title, s.title);
+    let h = th + rows * (field_h + pad / 2.0) + field_h + 5.0 * pad;
+    let r = Rect::new(
+        (f.input.screen.0 - w) / 2.0,
+        pad + (f.input.screen.1 - h) / 4.0,
+        w,
+        h,
+    );
+    let (mut y, closed) = window(f, r, "ui.wardrobe.title", Some(""));
+    let left_w = r.w * 0.64 - 1.5 * pad;
+    let bw = field_h;
+    for list in &m.wardrobe_lists {
+        let n = list.names.len();
+        f.label_fit(
+            Role::Text,
+            s.text,
+            (r.x + pad, y + pad / 2.0),
+            left_w * 0.36 - pad,
+            c.dim_text,
+            &list.label,
+        );
+        let bx = r.x + pad + left_w * 0.36;
+        let value_w = left_w * 0.64 - 2.0 * bw - pad;
+        let at = usize::from(list.pick(look));
+        if f.button(Rect::new(bx, y, bw, field_h), "<") && n > 0 {
+            list.set(look, ((at + n - 1) % n) as u8);
+        }
+        if f.button(Rect::new(bx + bw + value_w + pad, y, bw, field_h), ">") && n > 0 {
+            list.set(look, ((at + 1) % n) as u8);
+        }
+        let at = usize::from(list.pick(look));
+        let value = Rect::new(bx + bw + pad / 2.0, y, value_w, field_h);
+        if let Some(color) = list.colors.get(at) {
+            f.painter.rect(
+                Rect::new(value.x, value.y + value.h - f.px(3.0), value.w, f.px(3.0)),
+                *color,
+            );
+        }
+        let name = list.names.get(at).cloned().unwrap_or_default();
+        f.label_center(Role::Text, s.text, value, c.text, &name);
+        y += field_h + pad / 2.0;
+    }
+    // The figure, turning slowly, on the right.
+    if let Some(fig) = &m.wardrobe_preview {
+        let side = (r.w - left_w - 3.0 * pad).min(r.h - th - field_h - 4.0 * pad);
+        let fr = Rect::new(r.x + r.w - pad - side, r.y + th + 2.0 * pad, side, side);
+        let dir = ((f.input.now_ms / 600) % 8) as u8;
+        crate::screens::figure(f, fr, fig, dir);
+    }
+    let save_label = f.tr("ui.wardrobe.save");
+    let sw = f.fonts.measure(Role::Text, f.px(s.text), &save_label) + 3.0 * pad;
+    let saved = f.button(
+        Rect::new(r.x + r.w - pad - sw, r.y + r.h - field_h - pad, sw, field_h),
+        &save_label,
+    );
+    (closed, saved)
+}
+
 pub(super) fn reading(f: &mut Frame<'_>, lore: &LoreModel, page: &mut usize) -> bool {
     let s = f.theme.sizes.clone();
     let pad = f.px(s.padding);
@@ -886,16 +954,21 @@ pub(super) fn inventory(
     let rows = m.bag.len().div_ceil(cols).max(1);
     let lh = f.line_height(Role::Text, s.small);
     let w = inventory_width(f);
-    // Three full-width cards when the screen is tall enough; three cards
-    // side by side when it is not (1024 x 600).
+    // Five full-width cards when the screen is tall enough; five small
+    // cards on one line when it is not (1024 x 600).
     let row_h = equip_row_height(f);
     let card_h = equip_card_height(f);
     let base = f.line_height(Role::Title, s.title) + rows as f32 * (slot + pad / 2.0) + 3.0 * lh + 5.5 * pad;
-    let tall = base + 3.0 * (row_h + pad / 3.0);
+    let tall = base + EQUIP_SLOTS.len() as f32 * (row_h + pad / 3.0);
     let x = f.input.screen.0 - w - pad;
     let room = above_hotbar(f, x, w) - right_top(f);
     let compact = tall > room;
-    let h = if compact { base + card_h } else { tall };
+    let card_lines = EQUIP_SLOTS.len().div_ceil(EQUIP_COLS) as f32;
+    let h = if compact {
+        base + card_lines * card_h + (card_lines - 1.0) * pad / 3.0
+    } else {
+        tall
+    };
     let r = Rect::new(x, right_top(f), w, h);
     let (mut y, closed) = window(
         f,
@@ -1023,7 +1096,7 @@ pub(super) fn inventory(
                     });
                 }
             } else {
-                if b.unique && tap {
+                if b.equippable && tap {
                     f.actions.push(UiAction::Equip(i as u16));
                 }
                 if b.usable && tap {
@@ -1084,15 +1157,17 @@ pub(super) fn inventory(
     );
     y += lh + pad / 2.0;
     let gap = pad / 3.0;
-    let card_w = (r.w - 2.0 * pad - 2.0 * gap) / 3.0;
-    for (k, key) in [
-        (0u8, "ui.inventory.weapon"),
-        (1, "ui.inventory.armor"),
-        (2, "ui.inventory.offhand"),
-    ] {
+    let card_w = (r.w - 2.0 * pad - (EQUIP_COLS as f32 - 1.0) * gap) / EQUIP_COLS as f32;
+    for (k, key) in EQUIP_SLOTS {
         let worn = m.equipped.iter().find(|e| e.slot == k);
         let shown = if compact {
-            let cr = Rect::new(r.x + pad + f32::from(k) * (card_w + gap), y, card_w, card_h);
+            let (col, line) = (usize::from(k) % EQUIP_COLS, usize::from(k) / EQUIP_COLS);
+            let cr = Rect::new(
+                r.x + pad + col as f32 * (card_w + gap),
+                y + line as f32 * (card_h + gap),
+                card_w,
+                card_h,
+            );
             equip_card(f, cr, key, worn)
         } else {
             let rr = Rect::new(r.x + pad, y, r.w - 2.0 * pad, row_h);
@@ -1128,6 +1203,19 @@ pub(super) fn inventory(
     }
     closed
 }
+
+/// The places a character wears things, with the name of each.
+const EQUIP_SLOTS: [(u8, &str); 5] = [
+    (0, "ui.inventory.weapon"),
+    (1, "ui.inventory.armor"),
+    (2, "ui.inventory.offhand"),
+    (3, "ui.inventory.head"),
+    (4, "ui.inventory.feet"),
+];
+
+/// Cards side by side on a short screen: all five on one line, so the
+/// window keeps the height it had with three slots (1024 x 600).
+const EQUIP_COLS: usize = 5;
 
 /// Height of one equipment card: the icon, or two lines of text and the wear
 /// bar, whichever is taller.

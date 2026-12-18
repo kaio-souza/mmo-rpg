@@ -1,7 +1,7 @@
 // The texts of this game's own content: the wolf and what it drops.
 {
     "item.health_potion.desc": (text: "restores a moderate amount of health"),
-    "item.health_potion.name": (text: "health potion"),
+    "item.health_potion.name": (text: "Health potion"),
     "item.mana_tonic.desc": (text: "restores MP"),
     "item.mana_tonic.name": (text: "mana tonic"),
     "item.vigor_elixir.desc": (text: "restores stamina"),
@@ -21,7 +21,7 @@
     "title.wolf_hunter.name": (text: "Wolf Hunter", note: "Title name.", max_chars: 30),
     "title.wolf_hunter.desc": (text: "25 wolves defeated. +2 STR.", note: "Title description: 25 wolves defeated, +2 STR.", max_chars: 120),
     "title.undying.name": (text: "Undying", note: "Title name.", max_chars: 30),
-    "title.undying.desc": (text: "You died once and came back. +10 max HP.", note: "Title description: died once, +10 max HP.", max_chars: 120),
+    "title.undying.desc": (text: "You died five times and kept coming back. +10 max HP.", note: "Title description: died once, +10 max HP.", max_chars: 120),
     "title.iron_fist.name": (text: "Iron Fist", note: "Title name.", max_chars: 30),
     "title.iron_fist.desc": (text: "Unarmed reached 25. +5% damage.", note: "Title description: Unarmed 25, +5% damage.", max_chars: 120),
     "title.dungeon_runner.name": (text: "Dungeon Runner", note: "Title name.", max_chars: 30),
@@ -33,4 +33,6 @@
     "ranking.level.name": (text: "Highest level", note: "Ranking of the highest-level characters.", max_chars: 30),
     "ranking.hunters.name": (text: "Great hunters", note: "Ranking of the characters who defeated the most monsters.", max_chars: 30),
     "ranking.fastest.name": (text: "Fastest dungeon clears", note: "Ranking of the fastest clears of the instant dungeon, by group.", max_chars: 40),
+    "item.leather_boots.name": (text: "Leather boots", note: "Item name.", max_chars: 40),
+    "item.leather_boots.desc": (text: "Sturdy boots of tanned hide.", note: "Item description.", max_chars: 160),
 }

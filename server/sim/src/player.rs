@@ -596,7 +596,8 @@ impl PlayerData {
                 Reward::Coins(n) => self.gain_coins(CoinFlow::QuestReward, *n),
                 // The sheet is not here: whoever completes the quest
                 // teaches `QuestDef::techniques` (`dialogue::choose`).
-                Reward::Technique(_) => {}
+                // Experience too: given by the caller, with the level-ups.
+                Reward::Technique(_) | Reward::Xp(_) => {}
             }
         }
         if let Ok(i) = self.quests.binary_search_by_key(&quest, |q| q.quest)

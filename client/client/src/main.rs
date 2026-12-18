@@ -331,6 +331,8 @@ struct App {
     asset_sync: asset_sync::AssetSync,
     /// NPC clicked from afar: `Talk` once the player is close enough.
     talk_to: Option<EntityId>,
+    /// A tailor clicked from afar: its wardrobe opens on arrival.
+    wardrobe_at: Option<EntityId>,
     /// Phase 8: a node clicked from afar; gathered on arrival.
     gather_at: Option<EntityId>,
     /// Phase 11: a tile that switches (a brazier) clicked from
@@ -430,6 +432,7 @@ impl App {
             texts,
             asset_sync: asset_sync::AssetSync::none(),
             talk_to: None,
+            wardrobe_at: None,
             gather_at: None,
             use_at: None,
             shop_at: None,

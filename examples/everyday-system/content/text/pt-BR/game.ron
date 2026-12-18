@@ -21,7 +21,7 @@
     "title.wolf_hunter.name": "Caçador de Lobos",
     "title.wolf_hunter.desc": "25 lobos derrotados. +2 de FOR.",
     "title.undying.name": "Imortal",
-    "title.undying.desc": "Você morreu uma vez e voltou. +10 de HP máximo.",
+    "title.undying.desc": "Você morreu cinco vezes e sempre voltou. +10 de HP máximo.",
     "title.iron_fist.name": "Punho de Ferro",
     "title.iron_fist.desc": "Desarmado chegou a 25. +5% de dano.",
     "title.dungeon_runner.name": "Desbravador",
@@ -33,4 +33,6 @@
     "ranking.level.name": "Maior nível",
     "ranking.hunters.name": "Grandes caçadores",
     "ranking.fastest.name": "Dungeons mais rápidas",
+    "item.leather_boots.name": "Botas de couro",
+    "item.leather_boots.desc": "Botas resistentes de couro curtido.",
 }

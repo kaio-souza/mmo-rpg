@@ -131,6 +131,16 @@ pub struct UseEffect {
     pub mp: u32,
 }
 
+/// Where an armour is worn: each place holds one piece.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub enum ArmorSlot {
+    #[default]
+    Body,
+    Head,
+    Feet,
+}
+
 /// What equipping the item does (phase 4).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Equip {
@@ -154,12 +164,32 @@ pub enum Equip {
         /// in the drawing order, instead of over the whole figure; empty:
         /// over the figure ([character parts](../../../docs/character-parts.md)).
         part: String,
+        /// Drawn in the colour the wearer chose for `part`; `false`: as drawn.
+        tinted: bool,
+        /// Which place on the body holds it.
+        slot: ArmorSlot,
     },
     /// Phase 11: the other hand (a torch).
-    Offhand { defense: u32, visual: String },
+    Offhand {
+        defense: u32,
+        visual: String,
+        /// As on `Armor`: the look part it is drawn on; empty: over the figure.
+        part: String,
+        tinted: bool,
+    },
 }
 
 impl Equip {
+    /// The look part the piece is drawn on (empty: over the figure) and
+    /// whether it takes the wearer's colour for that part; weapons are
+    /// always drawn over the figure.
+    pub fn worn_on(&self) -> (&str, bool) {
+        match self {
+            Equip::Weapon { .. } => ("", false),
+            Equip::Armor { part, tinted, .. } | Equip::Offhand { part, tinted, .. } => (part, *tinted),
+        }
+    }
+
     /// Sprite drawn over the body; empty: none.
     pub fn visual(&self) -> &str {
         match self {
@@ -220,6 +250,10 @@ pub(crate) enum EquipFile {
         #[serde(default)]
         #[cfg_attr(feature = "editor", schemars(with = "crate::editor::PartRef"))]
         part: String,
+        #[serde(default)]
+        tinted: bool,
+        #[serde(default)]
+        slot: ArmorSlot,
     },
     Offhand {
         #[serde(default)]
@@ -227,6 +261,11 @@ pub(crate) enum EquipFile {
         #[serde(default)]
         #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
         visual: String,
+        #[serde(default)]
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::PartRef"))]
+        part: String,
+        #[serde(default)]
+        tinted: bool,
     },
 }
 

@@ -324,6 +324,12 @@ impl House {
 
 // ---------- walls, gate, tower ----------
 
+/// Cells a gate of `len` tiles leaves free in its middle: three from five
+/// tiles on, else one.
+pub fn gate_free(len: u32) -> u32 {
+    if len >= 5 { 3 } else { 1 }
+}
+
 pub fn wall_piece(w: u32, h: u32, gate: bool) -> Image {
     let mut a = Canvas::new(w, h, 88 + 24, 8);
     let mut hw = 64.0;
@@ -333,13 +339,16 @@ pub fn wall_piece(w: u32, h: u32, gate: bool) -> Image {
     let stone = Material::Stone;
     let none: [Placed; 0] = [];
     if gate {
-        hw += 14.0;
+        // The arch spans the free cells (one, or three from five tiles on);
+        // its opening is see-through, so the road shows under it.
+        let free = gate_free(cells) as f32;
+        hw += if free > 1.0 { 34.0 } else { 14.0 };
         let arch = Placed {
             item: Item::Arch,
             at: 0.0,
             z: 0.0,
-            w: 36.0,
-            h: 74.0,
+            w: free * 32.0 - 4.0,
+            h: if free > 1.0 { 88.0 } else { 74.0 },
         };
         let mid = (cells / 2) as f32 + 0.5;
         if along_x {

@@ -31,7 +31,7 @@ pub struct VisibleEntity {
     pub direction: Direction,
     /// HP in hundredths, weapon and armor layers, level (phase 4).
     pub health: u8,
-    pub equipment: (u16, u16, u16),
+    pub equipment: [u16; 5],
     /// Protocol 22: `ItemId` + 1 of the item whose light shines here.
     pub light: u32,
     pub level: u8,
@@ -270,6 +270,8 @@ pub struct WorldState {
     recipes: Vec<protocol::RecipeInfo>,
     /// Phase 7: NPCs of the zone that keep a shop.
     shop_npcs: std::collections::BTreeSet<EntityId>,
+    /// Protocol 50: the tailors of the zone.
+    wardrobe_npcs: std::collections::BTreeSet<EntityId>,
     /// Phase 9: the player's group and trade, and the invites not answered
     /// yet (oldest first).
     party: Option<protocol::PartyView>,
@@ -623,7 +625,10 @@ impl WorldState {
             }
             ServerMsg::Appearances(a) => self.appearances = a,
             ServerMsg::Gifts(g) => self.gifts = g,
-            ServerMsg::Shops { npcs } => self.shop_npcs = npcs.into_iter().collect(),
+            ServerMsg::Shops { npcs, wardrobes } => {
+                self.shop_npcs = npcs.into_iter().collect();
+                self.wardrobe_npcs = wardrobes.into_iter().collect();
+            }
             ServerMsg::Shop(view) => {
                 self.shop = Some(*view);
                 self.shop_changed = true;
@@ -820,12 +825,13 @@ impl WorldState {
     }
 
     /// The look part (index in `appearances().parts`) an equipment visual
-    /// is drawn on in place of that part's layer; `None`: over the figure.
-    pub fn worn_part(&self, n: u16) -> Option<usize> {
+    /// is drawn on in place of that part's layer, and whether it takes the
+    /// wearer's colour for it; `None`: over the figure.
+    pub fn worn_part(&self, n: u16) -> Option<(usize, bool)> {
         self.items
             .iter()
-            .find(|i| i.visual.0 == n && i.visual.1 != 0)
-            .and_then(|i| usize::from(i.visual.1).checked_sub(1))
+            .find(|i| n != 0 && i.visual.0 == n && i.visual.1 != 0)
+            .and_then(|i| Some((usize::from(i.visual.1).checked_sub(1)?, i.visual.2)))
     }
 
     /// Icon name of an `icon` number; `None` for the generic icon.
@@ -1040,6 +1046,11 @@ impl WorldState {
     /// Forgets the newest invite (the player answered it).
     pub fn answer_invite(&mut self) {
         self.invites.pop();
+    }
+
+    /// Is this NPC a tailor (a right click opens the wardrobe)?
+    pub fn keeps_wardrobe(&self, id: EntityId) -> bool {
+        self.wardrobe_npcs.contains(&id)
     }
 
     /// Does this NPC keep a shop (phase 7)?
@@ -1303,7 +1314,7 @@ mod tests {
             appearance: 0,
             name: EntityName::Player(CharacterName::try_from("abc").unwrap()),
             health: 100,
-            equipment: (0, 0, 0),
+            equipment: [0; 5],
             light: 0,
             level: 1,
             look: Look::default(),

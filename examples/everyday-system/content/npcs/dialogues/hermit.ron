@@ -3,6 +3,13 @@
     nodes: {
         "greeting": (
             text: "npc.hermit.greeting",
+            options: [
+                (text: "npc.hermit.option.window", next: "window", when: Quest(quest: "find_the_window", state: Active)),
+                (text: "npc.hermit.option.bye"),
+            ],
+        ),
+        "window": (
+            text: "npc.hermit.window",
             options: [(text: "npc.hermit.option.bye")],
         ),
     },

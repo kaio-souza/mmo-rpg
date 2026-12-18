@@ -3,6 +3,18 @@
     nodes: {
         "greeting": (
             text: "npc.lost_child.greeting",
+            options: [
+                (text: "npc.lost_child.option.help", next: "asked", when: Quest(quest: "find_the_window", state: NotStarted), effects: [StartQuest("find_the_window")]),
+                (text: "npc.lost_child.option.found", next: "thanks", when: QuestReady("find_the_window"), effects: [CompleteQuest("find_the_window"), Karma(10)]),
+                (text: "npc.lost_child.option.bye"),
+            ],
+        ),
+        "asked": (
+            text: "npc.lost_child.asked",
+            options: [(text: "npc.lost_child.option.bye")],
+        ),
+        "thanks": (
+            text: "npc.lost_child.thanks",
             options: [(text: "npc.lost_child.option.bye")],
         ),
     },

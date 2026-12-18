@@ -1,20 +1,22 @@
-// The merchant, the herbalist and Grandpa Gerald on the plaza.
+// Everyone lives inside the walls: Grandpa Gerald beside the spawn on the plaza,
+// the merchant on its east side, the guards at the two gates. Only the hermit
+// lives outside, south west of the gate.
 [
-    (npc: "merchant", pos: (x: 7, y: 24)),
-    (npc: "herbalist", pos: (x: 39, y: 24)),
-    (npc: "gerald", pos: (x: 51, y: 25)),
-    (npc: "bard", pos: (x: 45, y: 3)),
-    (npc: "tailor", pos: (x: 35, y: 28)),
-    (npc: "dyer", pos: (x: 40, y: 34)),
+    (npc: "gerald", pos: (x: 20, y: 12)),
+    (npc: "merchant", pos: (x: 25, y: 15)),
+    (npc: "herbalist", pos: (x: 14, y: 15)),
+    (npc: "bard", pos: (x: 18, y: 10)),
+    (npc: "tailor", pos: (x: 12, y: 19)),
+    (npc: "dyer", pos: (x: 15, y: 23)),
     // The town pays four guards; the ones its treasury cannot pay leave their post (the first ones in this list stay longest).
-    (npc: "guard", pos: (x: 24, y: 31)),
-    (npc: "guard", pos: (x: 27, y: 31)),
-    (npc: "guard", pos: (x: 21, y: 31)),
-    (npc: "guard", pos: (x: 24, y: 34)),
+    (npc: "guard", pos: (x: 19, y: 26)),
+    (npc: "guard", pos: (x: 36, y: 12)),
+    (npc: "guard", pos: (x: 21, y: 26)),
+    (npc: "guard", pos: (x: 36, y: 18)),
     (npc: "hermit", pos: (x: 11, y: 33)),
     (npc: "cook", pos: (x: 31, y: 6)),
-    (npc: "lost_child", pos: (x: 9, y: 4)),
-    (npc: "nun", pos: (x: 43, y: 17)),
-    (npc: "gardener_apprentice", pos: (x: 30, y: 35)),
-    (npc: "baker", pos: (x: 54, y: 2)),
+    (npc: "lost_child", pos: (x: 10, y: 3)),
+    (npc: "nun", pos: (x: 6, y: 23)),
+    (npc: "gardener_apprentice", pos: (x: 31, y: 10)),
+    (npc: "baker", pos: (x: 27, y: 7)),
 ]

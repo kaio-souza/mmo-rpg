@@ -5,7 +5,7 @@
     aggro_radius: 3, leash: 10, respawn_ticks: 300, xp: 15, sprite: "slime", icon: "",
     coins: (1, 4),
     loot: [
-        (item: "health_potion", chance: 100),
+        (item: "health_potion", chance: 40),
         (item: "herb", chance: 300),
     ],
     resist: [("water", 500)],

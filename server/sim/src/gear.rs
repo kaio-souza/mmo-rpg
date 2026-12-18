@@ -333,7 +333,12 @@ impl Gear {
     /// The defense of armor and off hand, with what their rarity adds.
     pub fn defense(&self, cat: &ValidatedCatalog) -> u32 {
         let mut total = 0u64;
-        for slot in [EquipSlot::Armor, EquipSlot::Offhand] {
+        for slot in [
+            EquipSlot::Armor,
+            EquipSlot::Offhand,
+            EquipSlot::Head,
+            EquipSlot::Feet,
+        ] {
             if let (Some(Equip::Armor { defense, .. } | Equip::Offhand { defense, .. }), Some(i)) =
                 (self.equip_def(slot, cat), self.slot(slot))
             {
@@ -346,13 +351,12 @@ impl Gear {
         u32::try_from(total).unwrap_or(u32::MAX)
     }
 
-    /// Sprites of weapon, armor and off hand drawn over the body.
-    pub fn visuals(&self, cat: &ValidatedCatalog) -> (u16, u16, u16) {
-        let v = |slot| {
+    /// Sprites worn, by slot (`EquipSlot::ALL` order).
+    pub fn visuals(&self, cat: &ValidatedCatalog) -> [u16; 5] {
+        EquipSlot::ALL.map(|slot| {
             self.equip_def(slot, cat)
                 .map_or(0, |e| cat.sprite_index(e.visual()))
-        };
-        (v(EquipSlot::Weapon), v(EquipSlot::Armor), v(EquipSlot::Offhand))
+        })
     }
 
     /// The equipped piece with the brightest light, as `ItemId` + 1 (0:
@@ -388,7 +392,11 @@ fn load_power(p: &SavedPower, cat: &ValidatedCatalog) -> Option<ItemPower> {
 pub(crate) fn slot_of(e: Option<&Equip>) -> Option<EquipSlot> {
     match e? {
         Equip::Weapon { .. } => Some(EquipSlot::Weapon),
-        Equip::Armor { .. } => Some(EquipSlot::Armor),
+        Equip::Armor { slot, .. } => Some(match slot {
+            defs::ArmorSlot::Body => EquipSlot::Armor,
+            defs::ArmorSlot::Head => EquipSlot::Head,
+            defs::ArmorSlot::Feet => EquipSlot::Feet,
+        }),
         Equip::Offhand { .. } => Some(EquipSlot::Offhand),
     }
 }

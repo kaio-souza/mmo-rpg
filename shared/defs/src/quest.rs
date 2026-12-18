@@ -139,6 +139,8 @@ pub enum Reward {
     /// (already known is not an error). It lives in the sheet, so the
     /// simulation gives it where it holds the sheet, not in `PlayerData`.
     Technique(TechniqueId),
+    /// Experience, given with the level-ups it brings, like a kill's.
+    Xp(u64),
 }
 
 impl Rank {
@@ -207,6 +209,14 @@ impl QuestDef {
             Offer::World(w) => Some(w),
             Offer::Always => None,
         }
+    }
+
+    /// Experience the quest gives on completion.
+    pub fn xp(&self) -> u64 {
+        self.rewards
+            .iter()
+            .map(|r| if let Reward::Xp(n) = r { *n } else { 0 })
+            .sum()
     }
 
     /// Techniques the quest teaches on completion.
@@ -323,6 +333,7 @@ pub(crate) enum RewardFile {
     },
     Coins(u64),
     Technique(#[cfg_attr(feature = "editor", schemars(with = "crate::editor::TechniqueRef"))] String),
+    Xp(u64),
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -435,6 +446,7 @@ pub(crate) fn parse_quest(
                 }
             }
             RewardFile::Coins(n) => rewards.push(Reward::Coins(*n)),
+            RewardFile::Xp(n) => rewards.push(Reward::Xp(*n)),
             RewardFile::Technique(t) => match names.techniques.get(t) {
                 Some(t) => rewards.push(Reward::Technique(*t)),
                 None => problems.push(format!("technique `{t}` not found")),

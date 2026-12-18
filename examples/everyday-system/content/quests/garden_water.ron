@@ -1,0 +1,2 @@
+// The apprentice gardener needs three herbs from the patches in town.
+(rank: F, repeatable: false, objectives: [Item(item: "herb", qty: 3)], rewards: [Xp(40), Coins(40), Item(item: "vigor_elixir", qty: 1)])

@@ -1,15 +1,17 @@
-// The meadow: players appear on the plaza, which is safe.
+// The meadow: players appear on the plaza of a walled, safe town.
 (
     origin: (x: 0, y: 0),
     view_radius: 20,
     spawn: (x: 20, y: 15),
     spawn_radius: 2,
     starting: true,
-    // The door of the instant dungeon, on the corner of the plaza.
+    // The door of the instant dungeon, in the town's south east corner,
+    // away from where newcomers walk.
     portals: [
-        (min: (x: 24, y: 18), max: (x: 24, y: 18), to: (x: 402, y: 2)),
+        (min: (x: 33, y: 26), max: (x: 33, y: 26), to: (x: 402, y: 2)),
     ],
     regions: [
-        (kind: Safe, min: (x: 16, y: 12), max: (x: 24, y: 18)),
+        // The whole town inside the walls is safe.
+        (kind: Safe, min: (x: 2, y: 2), max: (x: 36, y: 27)),
     ],
 )

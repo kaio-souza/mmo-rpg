@@ -6,8 +6,7 @@
     coins: (4,12),
     loot: [
         (item: "slime_jelly", chance: 900),
-        (item: "wolf_pelt", chance: 300),
-        (item: "health_potion", chance: 80),
+        (item: "health_potion", chance: 32),
     ],
     resist: [("earth", 300)],
 )

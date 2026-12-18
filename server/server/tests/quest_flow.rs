@@ -17,13 +17,9 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-/// The example's meadow: Grandpa Gerald on the east side of the town gives
-/// the first task, out of sight from the spawn on the plaza.
-const GUIDE: TilePos = TilePos::new(51, 25);
-/// On the way there: a `Move` goes at most 32 tiles, and the straight line
-/// from the spawn crosses the dungeon's portal at the plaza's corner.
-const ROAD: TilePos = TilePos::new(30, 15);
-const FIELD: TilePos = TilePos::new(36, 24);
+/// The example's meadow: Grandpa Gerald stands on the plaza beside the
+/// spawn and gives the first quest.
+const GUIDE: TilePos = TilePos::new(20, 12);
 
 struct Server(Child);
 
@@ -177,10 +173,6 @@ impl Client {
         i18n::format(self.bundle.as_ref().unwrap(), &TextRef::new(id))
     }
 
-    async fn walk_next_to(&mut self, npc: TilePos) {
-        self.walk(TilePos::new(npc.x + 1, npc.y)).await;
-    }
-
     async fn walk(&mut self, to: TilePos) {
         self.send(&ClientMsg::Move { destination: to }).await;
         let me = self.me;
@@ -297,25 +289,25 @@ async fn quest_from_content_saved_and_reloaded() {
         })
         .count();
     assert_eq!(c.items.len(), item_files);
-    // Gerald is out of sight from the plaza: walk toward him.
-    c.walk(ROAD).await;
-    c.walk(FIELD).await;
+    // Gerald is on the plaza, in sight from the spawn.
     let guide = npc_at(&mut c, GUIDE, None).await;
 
-    // He gives the first task: three wolves, then back to him.
-    c.walk_next_to(GUIDE).await;
+    // He gives the first quest: a starting kit, then a word with the merchant.
+    // Beside him, left: the stall is on his right, and the spawn (radius 2
+    // around the plaza's middle) never puts a player on this tile.
+    c.walk(TilePos::new(GUIDE.x - 1, GUIDE.y)).await;
     let (_, options) = c.talk(guide).await;
     assert_eq!(options.len(), 4, "{options:?}");
-    c.pick(&options, "What do I do first?").await;
+    c.pick(&options, "I'm new here.").await;
     let log = c.quests(|q| !q.is_empty()).await;
-    assert_eq!(c.say(log[0].name), "Grandpa's First Task");
+    assert_eq!(c.say(log[0].name), "A Warm Welcome");
     assert_eq!(log[0].state, QuestState::Active);
     assert!(matches!(
         log[0].objectives[0],
-        ObjectiveView::Kill { have: 0, need: 3, .. }
+        ObjectiveView::Talk { done: false, .. }
     ));
     let (offered, options) = c.node().await;
-    assert!(offered.starts_with("Three wolves"), "{offered}");
+    assert!(offered.starts_with("Take this sword"), "{offered}");
     assert_eq!(options, ["Goodbye"]);
 
     // Logging in again: the quest was saved.
@@ -331,7 +323,7 @@ async fn quest_from_content_saved_and_reloaded() {
     let text = std::fs::read_to_string(&world).unwrap();
     std::fs::write(
         &world,
-        text.replace("Ah, a new face.", "Ah, a new face, welcome back."),
+        text.replace("Welcome to the meadow!", "Welcome back to the meadow!"),
     )
     .unwrap();
     let hash = c
@@ -350,10 +342,7 @@ async fn quest_from_content_saved_and_reloaded() {
     let new_guide = npc_at(&mut c, GUIDE, Some(guide)).await;
     // Still next to Gerald: the character came back where it left.
     let (greeting, _) = c.talk(new_guide).await;
-    assert!(
-        greeting.starts_with("Ah, a new face, welcome back."),
-        "{greeting}"
-    );
+    assert!(greeting.starts_with("Welcome back to the meadow!"), "{greeting}");
 
     // Broken content is not loaded: no new hash, and the guide still talks.
     std::fs::write(content.join("items/broken.ron"), "(kind: Nonsense)").unwrap();

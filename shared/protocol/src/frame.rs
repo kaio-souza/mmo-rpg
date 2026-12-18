@@ -163,7 +163,7 @@ mod tests {
             appearance: 300,
             name: EntityName::Player(CharacterName::try_from("Kai_99").unwrap()),
             health: 75,
-            equipment: (3, 0, 0),
+            equipment: [3, 0, 0, 0, 0],
             light: 0,
             level: 12,
             look: {
@@ -449,7 +449,7 @@ mod tests {
                     }),
                     damage_type: Some(TextId::new(9)),
                     resist: vec![(TextId::new(9), -250)],
-                    visual: (1, 1),
+                    visual: (1, 1, true),
                 }],
                 classes: vec![crate::NamedInfo {
                     name: TextId::new(3),

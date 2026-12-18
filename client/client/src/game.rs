@@ -139,6 +139,11 @@ impl App {
         if let Some(l) = self.state.take_lore() {
             self.ui.hud.read(interface::lore_model(&l, &self.texts));
         }
+        // The wardrobe at a tailor: the rows and the look being tried.
+        if let Some((_, look)) = self.ui.hud.wardrobe {
+            model.wardrobe_lists = interface::look_lists(&self.state, &self.texts);
+            model.wardrobe_preview = interface::figure_of(&self.state, &self.graphics, look).map(Box::new);
+        }
         model.sound = self.sound.model();
         model.interface = self.prefs.model();
         model.overhead = interface::overhead(
@@ -331,10 +336,15 @@ impl App {
                 });
             }
             if mine || Some(c.target) == self.target {
-                let (a, t) = (
-                    interface::entity_name(&self.state, &self.texts, c.attacker),
-                    interface::entity_name(&self.state, &self.texts, c.target),
-                );
+                // A being out of sight has no name here: "Something", not its number.
+                let named = |id: base::EntityId| {
+                    if self.state.entity(id).is_some() {
+                        interface::entity_name(&self.state, &self.texts, id)
+                    } else {
+                        self.ui.text.t("ui.combat.unseen")
+                    }
+                };
+                let (a, t) = (named(c.attacker), named(c.target));
                 let amount = c.damage.map_or_else(
                     || "—".to_owned(),
                     |d| format!("{d}{}", if c.crit { "!" } else { "" }),
@@ -402,6 +412,16 @@ impl App {
         {
             self.send(&ClientMsg::UseTile { pos });
             self.use_at = None;
+        }
+        if let (Some(npc), Some(me)) = (self.wardrobe_at, self.state.me()) {
+            match self.state.entity(npc) {
+                Some(e) if e.pos.distance(me.pos) <= TALK_RADIUS => {
+                    self.wardrobe_at = None;
+                    self.open_wardrobe(npc);
+                }
+                Some(_) => {}
+                None => self.wardrobe_at = None,
+            }
         }
         if let (Some(npc), Some(me)) = (self.talk_to, self.state.me()) {
             match self.state.entity(npc) {
@@ -598,6 +618,17 @@ impl App {
             }
             A::Equip(slot) => {
                 self.mark_bag(slot);
+                // Said in the log, so the change on the character has a name.
+                let worn = self
+                    .state
+                    .inventory()
+                    .and_then(|inv| inv.slots.get(usize::from(slot)).cloned().flatten())
+                    .and_then(|s| self.state.item(s.item))
+                    .map(|d| self.texts.show(&TextRef::new(d.name)));
+                if let Some(name) = worn {
+                    let line = self.ui.text.t_args("ui.inventory.wearing", &[Arg::Str(name)]);
+                    self.log.push(client_ui::LineKind::Quest, line);
+                }
                 self.send(&ClientMsg::Equip { slot });
             }
             A::Appraise(slot) => {
@@ -613,6 +644,8 @@ impl App {
                 let slot = match i {
                     0 => protocol::EquipSlot::Weapon,
                     2 => protocol::EquipSlot::Offhand,
+                    3 => protocol::EquipSlot::Head,
+                    4 => protocol::EquipSlot::Feet,
                     _ => protocol::EquipSlot::Armor,
                 };
                 self.send(&ClientMsg::Unequip { slot });
@@ -668,6 +701,7 @@ impl App {
             }
             A::Player { target, name, act } => self.player_act(target, &name, act),
             A::LeaveParty => self.send(&ClientMsg::LeaveParty),
+            A::ChangeLook { npc, look } => self.send(&ClientMsg::ChangeLook { target: npc, look }),
             A::Summon(index) => self.send(&ClientMsg::Summon { index }),
             A::Dismiss => self.send(&ClientMsg::Dismiss),
             A::TownPropose(motion) => self.send(&ClientMsg::TownPropose { motion }),
@@ -1152,6 +1186,7 @@ impl App {
     /// dialogue, shop or gathering does not open later, out of the blue.
     fn cancel_intents(&mut self) {
         self.talk_to = None;
+        self.wardrobe_at = None;
         self.shop_at = None;
         self.gather_at = None;
         self.use_at = None;
@@ -1273,9 +1308,22 @@ impl App {
     /// Right click: opens the shop of an NPC that keeps one (phase 7; the
     /// server answers `NoShop` when it keeps none), or the menu of another
     /// player (trade, group, whisper).
+    fn open_wardrobe(&mut self, npc: EntityId) {
+        let look = self.state.me().map(|e| e.look).unwrap_or_default();
+        self.ui.hud.wardrobe = Some((npc, look));
+    }
+
     fn right_click(&mut self, tile: TilePos) {
         self.cancel_intents();
-        let player = self.entity_under(tile, &[EntityKind::Player]);
+        // A shopkeeper wins over a player standing on it: a crowded plaza
+        // must not hide the shop (the player menu is a click on the player
+        // away from the NPC).
+        let shopkeeper = self
+            .entity_under(tile, &[EntityKind::Npc])
+            .filter(|npc| self.state.keeps_shop(*npc));
+        let player = self
+            .entity_under(tile, &[EntityKind::Player])
+            .filter(|_| shopkeeper.is_none());
         if let Some(target) = player {
             self.ui.hud.player_menu = Some(client_ui::PlayerMenu {
                 target,
@@ -1297,7 +1345,7 @@ impl App {
             });
             return;
         }
-        let Some(target) = self.entity_under(tile, &[EntityKind::Npc]) else {
+        let Some(target) = shopkeeper.or_else(|| self.entity_under(tile, &[EntityKind::Npc])) else {
             return;
         };
         let tile = self.state.entity(target).map_or(tile, |e| e.pos);
@@ -1305,10 +1353,31 @@ impl App {
             .state
             .me()
             .is_some_and(|me| me.pos.distance(tile) <= TALK_RADIUS);
+        // A tailor opens the wardrobe window with the look worn now.
+        if self.state.keeps_wardrobe(target) && !self.state.keeps_shop(target) {
+            if near {
+                self.open_wardrobe(target);
+            } else {
+                self.wardrobe_at = Some(target);
+                self.send(&ClientMsg::Move { destination: tile });
+                self.destination = Some(tile);
+            }
+            return;
+        }
+        // An NPC without a shop is talked to, not told "there is no shop here".
+        let shop = self.state.keeps_shop(target);
         if near {
-            self.send(&ClientMsg::OpenShop { target });
+            if shop {
+                self.send(&ClientMsg::OpenShop { target });
+            } else {
+                self.send(&ClientMsg::Talk { target });
+            }
         } else {
-            self.shop_at = Some(target);
+            if shop {
+                self.shop_at = Some(target);
+            } else {
+                self.talk_to = Some(target);
+            }
             self.send(&ClientMsg::Move { destination: tile });
             self.destination = Some(tile);
         }

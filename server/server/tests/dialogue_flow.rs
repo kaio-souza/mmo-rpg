@@ -14,7 +14,7 @@ use tokio::net::TcpStream;
 
 /// Where `content/zones/meadow/npcs.ron` puts the merchant, the first NPC
 /// the example's main line sends a new player to.
-const GUIDE: TilePos = TilePos::new(7, 24);
+const GUIDE: TilePos = TilePos::new(25, 15);
 
 struct Server(Child);
 

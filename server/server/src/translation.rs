@@ -444,8 +444,11 @@ pub fn player_frames(out: &TickOutput) -> Vec<(PlayerId, Bytes)> {
         };
         push(&mut frames, *player, &msg);
     }
-    for (player, npcs) in &out.shop_npcs {
-        let msg = ServerMsg::Shops { npcs: npcs.clone() };
+    for (player, npcs, tailors) in &out.shop_npcs {
+        let msg = ServerMsg::Shops {
+            npcs: npcs.clone(),
+            wardrobes: tailors.clone(),
+        };
         push(&mut frames, *player, &msg);
     }
     for (player, storage) in &out.storages {
@@ -557,6 +560,8 @@ pub fn equip_slot(s: sim::EquipSlot) -> protocol::EquipSlot {
         sim::EquipSlot::Weapon => protocol::EquipSlot::Weapon,
         sim::EquipSlot::Armor => protocol::EquipSlot::Armor,
         sim::EquipSlot::Offhand => protocol::EquipSlot::Offhand,
+        sim::EquipSlot::Head => protocol::EquipSlot::Head,
+        sim::EquipSlot::Feet => protocol::EquipSlot::Feet,
     }
 }
 
@@ -667,6 +672,8 @@ pub fn fight_command(player: PlayerId, msg: protocol::ClientMsg) -> Option<sim::
                 protocol::EquipSlot::Weapon => sim::EquipSlot::Weapon,
                 protocol::EquipSlot::Armor => sim::EquipSlot::Armor,
                 protocol::EquipSlot::Offhand => sim::EquipSlot::Offhand,
+                protocol::EquipSlot::Head => sim::EquipSlot::Head,
+                protocol::EquipSlot::Feet => sim::EquipSlot::Feet,
             },
         },
         M::Appraise { slot } => C::Appraise { player, slot },
@@ -675,6 +682,7 @@ pub fn fight_command(player: PlayerId, msg: protocol::ClientMsg) -> Option<sim::
         M::UseItemOn { slot, target } => C::UseItemOn { player, slot, target },
         M::CloseDialogue => C::CloseDialogue { player },
         M::OpenShop { target } => C::OpenShop { player, target },
+        M::ChangeLook { target, look } => C::ChangeLook { player, target, look },
         M::CloseShop => C::CloseShop { player },
         M::StoreItem { slot, qty } => C::StoreItem { player, slot, qty },
         M::TakeStored { index, qty } => C::TakeStored { player, index, qty },
@@ -742,20 +750,14 @@ pub fn definitions(catalog: &defs::ValidatedCatalog) -> Result<Bytes, protocol::
                     .iter()
                     .filter_map(|(t, v)| Some((catalog.damage_type(*t)?.name, *v)))
                     .collect(),
-                visual: d.equip.as_ref().map_or((0, 0), |e| {
+                visual: d.equip.as_ref().map_or((0, 0, false), |e| {
                     let sprite = catalog.sprite_index(e.visual());
                     let part = usize::from(sprite)
                         .checked_sub(1)
                         .and_then(|i| catalog.sprite_parts().get(i))
-                        .copied();
-                    (
-                        sprite,
-                        if matches!(e, defs::Equip::Armor { .. }) {
-                            part.unwrap_or(0)
-                        } else {
-                            0
-                        },
-                    )
+                        .copied()
+                        .unwrap_or(0);
+                    (sprite, part, e.worn_on().1)
                 }),
                 equip: d.equip.as_ref().map(|e| match e {
                     defs::Equip::Weapon {
@@ -1114,6 +1116,8 @@ fn item_to_sim(i: &persistence::SavedItem) -> sim::SavedItem {
         place: match i.equipped {
             Some(0) => sim::ItemPlace::Equipped(sim::EquipSlot::Weapon),
             Some(2) => sim::ItemPlace::Equipped(sim::EquipSlot::Offhand),
+            Some(3) => sim::ItemPlace::Equipped(sim::EquipSlot::Head),
+            Some(4) => sim::ItemPlace::Equipped(sim::EquipSlot::Feet),
             Some(_) => sim::ItemPlace::Equipped(sim::EquipSlot::Armor),
             None => sim::ItemPlace::Backpack(i.slot),
         },
@@ -1145,6 +1149,8 @@ fn item_to_saved(i: &sim::SavedItem) -> persistence::SavedItem {
             sim::ItemPlace::Equipped(sim::EquipSlot::Weapon) => Some(0),
             sim::ItemPlace::Equipped(sim::EquipSlot::Armor) => Some(1),
             sim::ItemPlace::Equipped(sim::EquipSlot::Offhand) => Some(2),
+            sim::ItemPlace::Equipped(sim::EquipSlot::Head) => Some(3),
+            sim::ItemPlace::Equipped(sim::EquipSlot::Feet) => Some(4),
             sim::ItemPlace::Backpack(_) => None,
         },
         slot: match i.place {

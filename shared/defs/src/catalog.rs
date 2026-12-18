@@ -642,14 +642,26 @@ impl Catalog {
                                 defense,
                                 visual,
                                 part,
+                                tinted,
+                                slot,
                             }) => Some(Equip::Armor {
                                 defense,
                                 visual,
                                 part,
+                                tinted,
+                                slot,
                             }),
-                            Some(EquipFile::Offhand { defense, visual }) => {
-                                Some(Equip::Offhand { defense, visual })
-                            }
+                            Some(EquipFile::Offhand {
+                                defense,
+                                visual,
+                                part,
+                                tinted,
+                            }) => Some(Equip::Offhand {
+                                defense,
+                                visual,
+                                part,
+                                tinted,
+                            }),
                             Some(EquipFile::Weapon {
                                 damage,
                                 attack_ticks,
@@ -788,6 +800,7 @@ impl Catalog {
                 sprite: file.sprite,
                 dialogue,
                 shop,
+                wardrobe: file.wardrobe,
                 name,
             });
         }
@@ -1417,7 +1430,8 @@ impl Catalog {
         let mut worn_on: std::collections::BTreeMap<String, (String, usize)> =
             std::collections::BTreeMap::new();
         for i in &items {
-            let Some(Equip::Armor { visual, part, .. }) = &i.equip else {
+            let Some(Equip::Armor { visual, part, .. } | Equip::Offhand { visual, part, .. }) = &i.equip
+            else {
                 continue;
             };
             let at = if part.is_empty() {
@@ -1435,7 +1449,7 @@ impl Catalog {
                 if at != 0 {
                     problems.push(ContentProblem::File {
                         path: format!("items/{}.ron", i.id),
-                        message: "an armour drawn on a part needs a `visual`".into(),
+                        message: "a piece drawn on a part needs a `visual`".into(),
                     });
                 }
                 continue;

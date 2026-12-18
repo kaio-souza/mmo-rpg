@@ -5,6 +5,9 @@
 
 pub const TW: f32 = 32.0;
 pub const TH: f32 = 16.0;
+
+/// Painted where a wall is open (a gate's arch): left transparent.
+pub const HOLE: Rgb = [1, 2, 3];
 /// Empty pixels left on each side of a sprite (the eaves go there).
 pub const PAD: i32 = 20;
 
@@ -82,8 +85,10 @@ impl Canvas {
             return;
         }
         let i = (y as usize * self.w as usize + x as usize) * 4;
+        // An opening (a gate's arch) stays see-through: the ground shows.
+        let a = if c == HOLE { 0 } else { 255 };
         if let Some(p) = self.img.rgba.get_mut(i..i + 4) {
-            p.copy_from_slice(&[c[0], c[1], c[2], 255]);
+            p.copy_from_slice(&[c[0], c[1], c[2], a]);
         }
     }
 
@@ -370,7 +375,7 @@ impl Placed {
                 let rim = du < 3.0
                     || du >= w - 3.0
                     || (dv > h - r && (du - r).powi(2) + (dv - (h - r)).powi(2) > (r - 3.0).powi(2));
-                Some(if rim { hex(0xa8b1b8) } else { hex(0x1b1a2d) })
+                Some(if rim { hex(0xa8b1b8) } else { HOLE })
             }
             Item::Slit => Some(hex(0x16151f)),
         }

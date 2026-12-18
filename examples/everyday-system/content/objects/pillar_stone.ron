@@ -1,0 +1,2 @@
+// pillar_stone: 1x1 tiles, the inner end of a gate's pillar
+(sprite: "pillar_stone", w: 1, h: 1, hides: true)

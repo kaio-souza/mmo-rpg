@@ -1,0 +1,2 @@
+// gate_wide_y: 1x5 tiles, the three middle ones open
+(sprite: "gate_wide_y", w: 1, h: 5, solid: ["x", ".", ".", ".", "x"], hides: true)

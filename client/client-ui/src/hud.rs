@@ -85,6 +85,9 @@ pub struct BagSlot {
     pub count: u32,
     /// Item with identity: can be equipped and appraised.
     pub unique: bool,
+    /// Equipment, with identity or not yet (a piece given by a dialogue or
+    /// a quest is a plain stack until worn; the server gives it one).
+    pub equippable: bool,
     /// Hidden bonuses once appraised, already written out.
     pub appraised: Option<String>,
     /// Phase 5: the tooltip under the name (description, what using it
@@ -697,6 +700,10 @@ pub struct HudModel {
     pub journal: Vec<LoreModel>,
     /// The town the player stands in (`None`: not in one).
     pub town: Option<TownModel>,
+    /// The rows of the wardrobe window (the parts offered at creation) and
+    /// the figure of the look being tried in it.
+    pub wardrobe_lists: Vec<crate::LookList>,
+    pub wardrobe_preview: Option<Box<crate::Figure>>,
     /// The character's standing with each faction: `(name, band 0 to 4)`.
     pub standing: Vec<(String, u8)>,
     /// Phase 9: the player's group (`None`: not in one).
@@ -767,6 +774,9 @@ pub struct HudState {
     pub town: bool,
     /// The piece being read and its page (from 0).
     pub reading: Option<(LoreModel, usize)>,
+    /// The wardrobe window open at a tailor: the tailor and the look being
+    /// tried (sent only on Save).
+    pub wardrobe: Option<(base::EntityId, base::Look)>,
     /// Social, mail and market windows and what they keep.
     pub community: CommunityState,
     /// The chat channel the field speaks in (`HudModel::chat_channels`).
@@ -932,6 +942,8 @@ impl HudState {
         } else if self.player_menu.is_some() || self.emotes_open {
             self.player_menu = None;
             self.emotes_open = false;
+        } else if self.wardrobe.is_some() {
+            self.wardrobe = None;
         } else if self.reading.is_some() {
             self.reading = None;
         } else if self.chat_open {
@@ -1094,6 +1106,17 @@ impl HudState {
             town(f, m, &mut s.scroll[Scroll::Town as usize])
         }) {
             self.town = false;
+        }
+        match self.wardrobe.take() {
+            Some((npc, mut look)) => {
+                let (closed, save) = self.appear(f, "wardrobe", |_, f| wardrobe(f, m, &mut look));
+                if save {
+                    f.actions.push(UiAction::ChangeLook { npc, look });
+                } else if !closed {
+                    self.wardrobe = Some((npc, look));
+                }
+            }
+            None => self.gone("wardrobe"),
         }
         match self.reading.take() {
             Some((lore, mut page)) => {

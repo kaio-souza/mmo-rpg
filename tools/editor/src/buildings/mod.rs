@@ -132,15 +132,17 @@ pub fn build(p: &Params) -> Result<Built, String> {
             }
             let (fw, fh) = if along_x(p) { (len, 1) } else { (1, len) };
             let mid = (len / 2) as usize;
+            let half = (pieces::gate_free(len) / 2) as usize;
+            let open = |j: usize| j.abs_diff(mid) <= half;
             solid = match (gate, along_x(p)) {
                 (false, _) => Vec::new(),
                 (true, true) => vec![
                     (0..len as usize)
-                        .map(|j| if j == mid { '.' } else { 'x' })
+                        .map(|j| if open(j) { '.' } else { 'x' })
                         .collect(),
                 ],
                 (true, false) => (0..len as usize)
-                    .map(|i| if i == mid { ".".to_owned() } else { "x".to_owned() })
+                    .map(|i| if open(i) { ".".to_owned() } else { "x".to_owned() })
                     .collect(),
             };
             (w, h, hides, light) = (fw, fh, true, None);
@@ -374,7 +376,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             (g.w, g.h, g.solid),
-            (1, 5, ["x", "x", ".", "x", "x"].map(String::from).to_vec())
+            (1, 5, ["x", ".", ".", ".", "x"].map(String::from).to_vec())
         );
     }
 

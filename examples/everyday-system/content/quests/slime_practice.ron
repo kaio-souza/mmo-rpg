@@ -1,0 +1,2 @@
+// The merchant sends the newcomer out of the south gate: three slimes, then a word with a guard there.
+(rank: F, repeatable: false, objectives: [Kill(monster: "slime", qty: 3), Talk(npc: "guard")], rewards: [Xp(80), Coins(50), Item(item: "leather_boots", qty: 1)])

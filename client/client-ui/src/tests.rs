@@ -462,6 +462,7 @@ fn phase_six_hud_parts_draw_and_act() {
         name: "Bread".into(),
         count: 2,
         unique: false,
+        equippable: false,
         appraised: None,
         description: "Dense bread.".into(),
         details: vec!["Use: +30 HP".into()],
@@ -865,6 +866,7 @@ fn trade_window_offers_confirms_and_answers() {
         name: "Sword".into(),
         count: 1,
         unique: true,
+        equippable: true,
         appraised: None,
         description: String::new(),
         details: Vec::new(),
@@ -1188,6 +1190,7 @@ fn bread() -> BagSlot {
         name: "Bread".into(),
         count: 2,
         unique: false,
+        equippable: false,
         appraised: None,
         description: String::new(),
         details: vec![],
@@ -1256,6 +1259,7 @@ fn the_shop_mode_decides_what_a_click_does() {
     m.target = None;
     m.bag[0] = Some(BagSlot {
         unique: true,
+        equippable: true,
         can_repair: true,
         can_shop_appraise: true,
         durability: Some((5, 10)),

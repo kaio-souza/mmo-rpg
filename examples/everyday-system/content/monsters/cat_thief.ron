@@ -8,6 +8,6 @@
         (item: "honey_bread", chance: 400),
         (item: "bronze_axe", chance: 50),
         (item: "wolf_fang", chance: 250),
-        (item: "health_potion", chance: 100),
+        (item: "health_potion", chance: 40),
     ],
 )
