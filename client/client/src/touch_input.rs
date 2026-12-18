@@ -21,6 +21,8 @@ pub struct Prefs {
     /// Camera shake and hit flashes; off for players sensitive to motion
     /// or flashing.
     pub motion: bool,
+    /// Names over beings (a key and the Options window turn them off).
+    pub names: bool,
 }
 
 impl Default for Prefs {
@@ -29,6 +31,7 @@ impl Default for Prefs {
             scale_pct: 100,
             stick: true,
             motion: true,
+            names: true,
         }
     }
 }
@@ -52,8 +55,8 @@ impl Prefs {
     fn save(&self) {
         let Some(dir) = config_dir() else { return };
         let text = format!(
-            "// Interface: size in percent ({} to {}), the thumb stick on phones, camera shake and hit flashes.\n(scale_pct: {}, stick: {}, motion: {})\n",
-            SCALE_RANGE.0, SCALE_RANGE.1, self.scale_pct, self.stick, self.motion
+            "// Interface: size in percent ({} to {}), the thumb stick on phones, camera shake and hit flashes, names over beings.\n(scale_pct: {}, stick: {}, motion: {}, names: {})\n",
+            SCALE_RANGE.0, SCALE_RANGE.1, self.scale_pct, self.stick, self.motion, self.names
         );
         let written =
             client_files::create_dir_all(&dir).and_then(|()| client_files::write(dir.join(FILE), text));
@@ -83,11 +86,17 @@ impl Prefs {
         self.save();
     }
 
+    pub fn toggle_names(&mut self) {
+        self.names = !self.names;
+        self.save();
+    }
+
     pub fn model(&self) -> client_ui::InterfaceModel {
         client_ui::InterfaceModel {
             scale_pct: self.scale_pct,
             stick: self.stick,
             motion: self.motion,
+            names: self.names,
         }
     }
 }

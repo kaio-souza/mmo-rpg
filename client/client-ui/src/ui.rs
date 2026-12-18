@@ -209,6 +209,8 @@ pub enum UiAction {
     ToggleStick,
     /// Options window: camera shake and hit flashes on or off.
     ToggleMotion,
+    /// Names over beings on or off.
+    ToggleNames,
     /// Leaves the world for the character selection (Options window).
     Logout,
 }

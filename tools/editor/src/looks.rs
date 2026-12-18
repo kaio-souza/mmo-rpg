@@ -93,6 +93,18 @@ pub struct Layout {
     pub directions: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub play: Option<Play>,
+    /// Where the name over the being goes (`Above` when missing).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<NamePlace>,
+}
+
+/// Where the name of a being drawn with a sprite is written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub enum NamePlace {
+    Above,
+    Face,
+    Below,
+    Hidden,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -347,6 +359,9 @@ fn layout_ron(l: &Layout) -> String {
     }
     if let Some(p) = l.play {
         f.push(format!("play: {p:?}"));
+    }
+    if let Some(n) = l.name {
+        f.push(format!("name: {n:?}"));
     }
     format!("({})", f.join(", "))
 }

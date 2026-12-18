@@ -151,6 +151,7 @@ impl App {
             &self.texts,
             self.target,
             (&cfg, &cam, &self.juice),
+            (&self.graphics, self.prefs.names),
             now_ms,
         );
         model.floats = interface::floats(&self.state, &self.floats, (&cfg, &cam), now_ms);
@@ -594,6 +595,7 @@ impl App {
             A::UiScaleStep { up } => self.prefs.step_scale(up),
             A::ToggleStick => self.prefs.toggle_stick(),
             A::ToggleMotion => self.prefs.toggle_motion(),
+            A::ToggleNames => self.prefs.toggle_names(),
             A::SoundMute => self.sound.toggle_mute(),
             A::SoundTest => self.sound.play(SoundEvent::CombatHit, None, 0),
             A::HotbarAdd(t) => match self.bar.free() {
@@ -1277,6 +1279,7 @@ impl App {
             K::OpenHelp => self.ui.hud.toggle_help(),
             K::OpenOptions => self.ui.hud.toggle_options(),
             K::ToggleMute => self.sound.toggle_mute(),
+            K::ShowNames => self.prefs.toggle_names(),
             K::Screenshot => self.screenshot(),
             K::TargetClear | K::Menu => {
                 // What the mouse carries, the shop, then the windows, the

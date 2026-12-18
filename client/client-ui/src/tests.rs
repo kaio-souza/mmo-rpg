@@ -486,6 +486,7 @@ fn phase_six_hud_parts_draw_and_act() {
     m.overhead = vec![Overhead {
         at: (300.0, 300.0),
         name: Some("Guide".into()),
+        name_at: None,
         health: Some(50),
         marker: Some(MarkerKind::Ready),
         target: false,

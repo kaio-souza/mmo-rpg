@@ -25,6 +25,9 @@ pub enum MarkerKind {
 pub struct Overhead {
     pub at: (f32, f32),
     pub name: Option<String>,
+    /// The name's own point (its top centre) when it is not stacked over
+    /// the head: under the feet.
+    pub name_at: Option<(f32, f32)>,
     /// Hundredths of the maximum; `None` hides the bar.
     pub health: Option<u8>,
     pub marker: Option<MarkerKind>,
@@ -73,15 +76,21 @@ pub(crate) fn overheads(f: &mut Frame<'_>, list: &[Overhead]) {
             f.painter.bar(f.theme, r, u64::from(h.min(100)), 100, c.life);
         }
         if let Some(name) = &o.name {
-            y -= lh;
+            let (nx, ny) = match o.name_at {
+                Some(at) => at,
+                None => {
+                    y -= lh;
+                    (x, y)
+                }
+            };
             let color = if o.target { c.highlight } else { c.text };
             let px = f.px(s.small);
             let w = f.fonts.measure(Role::Text, px, name);
             f.painter.rect(
-                Rect::new(x - w / 2.0 - f.px(3.0), y, w + f.px(6.0), lh),
+                Rect::new(nx - w / 2.0 - f.px(3.0), ny, w + f.px(6.0), lh),
                 shade(c.background, 0.55),
             );
-            f.label(Role::Text, s.small, (x - w / 2.0, y), color, name);
+            f.label(Role::Text, s.small, (nx - w / 2.0, ny), color, name);
         }
         if let Some(m) = o.marker {
             let (glyph, color) = match m {

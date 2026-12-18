@@ -21,6 +21,7 @@ function looksDirty() { return !!L.tiles && JSON.stringify(L.tiles) !== L.saved;
 // ---------- sprite layout ----------
 
 const PLAY = ["Always", "Moving"];
+const NAME_PLACE = ["Above", "Face", "Below", "Hidden"];
 const DIRS = ["S", "W", "N", "E"];
 
 function imageOf(name) { return S.art?.kinds.sprite.images.find((i) => i.name === name); }
@@ -251,6 +252,9 @@ async function layoutDialog(target, folder) {
   const play = el("select", { onchange: (e) => { if (e.target.value) draft.play = e.target.value; else delete draft.play; } },
     el("option", { value: "" }, `— ${t("editor.looks.play_" + (base.play ?? "Always").toLowerCase())}`),
     PLAY.map((p) => el("option", { value: p, selected: draft.play === p }, t("editor.looks.play_" + p.toLowerCase()))));
+  const namePlace = el("select", { onchange: (e) => { if (e.target.value) draft.name = e.target.value; else delete draft.name; } },
+    el("option", { value: "" }, `— ${t("editor.looks.name_" + (base.name ?? "Above").toLowerCase())}`),
+    NAME_PLACE.map((p) => el("option", { value: p, selected: draft.name === p }, t("editor.looks.name_" + p.toLowerCase()))));
   const note = el("p", { class: "hint warnline" });
   const diag = el("div");
   const quick = el("div", { class: "btnrow" });
@@ -295,9 +299,9 @@ async function layoutDialog(target, folder) {
     const from = e.target.value;
     if (!from) return;
     const own = L.manifest.sprites[from] || {};
-    for (const k of ["anchor", "frames", "fps", "directions", "play"]) { if (own[k] !== undefined) draft[k] = structuredClone(own[k]); else delete draft[k]; }
+    for (const k of ["anchor", "frames", "fps", "directions", "play", "name"]) { if (own[k] !== undefined) draft[k] = structuredClone(own[k]); else delete draft[k]; }
     ax.value = draft.anchor?.[0] ?? ""; ay.value = draft.anchor?.[1] ?? "";
-    frames.value = draft.frames ?? ""; fps.value = draft.fps ?? ""; dirs.value = draft.directions ?? ""; play.value = draft.play ?? "";
+    frames.value = draft.frames ?? ""; fps.value = draft.fps ?? ""; dirs.value = draft.directions ?? ""; play.value = draft.play ?? ""; namePlace.value = draft.name ?? "";
     e.target.value = "";
     warn();
   } }, el("option", { value: "" }, t("editor.looks.copy_from")),
@@ -317,6 +321,8 @@ async function layoutDialog(target, folder) {
           el("div", { class: "fld" }, el("label", {}, t("editor.looks.fps")), fps)),
         el("div", { class: "row2" }, el("div", { class: "fld" }, el("label", {}, t("editor.looks.directions")), dirs),
           el("div", { class: "fld" }, el("label", {}, t("editor.looks.play")), play)),
+        el("div", { class: "fld" }, el("label", {}, t("editor.looks.name_place")), namePlace),
+        el("p", { class: "hint" }, t("editor.looks.name_hint")),
         el("p", { class: "hint" }, t("editor.looks.strip_hint")), note, quick,
         isFolder ? null : lightFields(() => light, (v) => { light = v; }, () => {}))),
   ];

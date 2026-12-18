@@ -178,6 +178,8 @@ pub struct InterfaceModel {
     pub stick: bool,
     /// Camera shake and hit flashes are on.
     pub motion: bool,
+    /// Names show over beings.
+    pub names: bool,
 }
 
 /// The help window: what each key does and a few tips.

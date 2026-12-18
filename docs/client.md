@@ -27,7 +27,7 @@ What players get with every game made with the kit.
 | `Enter` | chat |
 | `F1` | help: keys and tips |
 | `F9` / `F10` | mute all sound / options (volume per channel, test sound, interface size, log out to the character selection, quit) |
-| `Alt` | show names |
+| `V` | show or hide the names over beings (also a button in the options window, F10; kept on the device) |
 | `F12` | screenshot, saved as PNG in the user folder's `screenshots/` |
 
 Clicking a creature's body or its feet picks it: left click attacks a monster or talks to an NPC, right click opens an NPC's shop, a player's menu (whisper, trade, invite, revive, add friend, invite to guild, mentor, propose; for a group member, visit home) or a monster's menu (attack, tame). The button left of the chat field picks the channel (Near, Group, World, Trade, Guild); the group panel shows the loot rule, which the leader changes with a click. `Tab` only selects a target; techniques on the hotbar act on it. Every key can be changed in `keybinds.ron` in the user folder (`~/.config/<game>/` on Linux, `%APPDATA%\<game>\` on Windows); a missing file means the defaults. `<game>` is the game's English title (`ui.game.title`) in lower case, with anything but letters, digits, `-` and `_` turned into `_`, so two games on one computer keep separate settings.

@@ -2,6 +2,7 @@
 //! is checked every second and reloaded when it changes: no rebuild), the
 //! key map from the user folder, and the HUD model built from `WorldState`.
 
+use crate::graphics::NamePlace;
 use crate::hotbar::{Bind, Hotbar};
 use crate::text::Texts;
 use base::ItemKind;
@@ -834,6 +835,7 @@ pub fn overhead(
     texts: &Texts,
     target: Option<EntityId>,
     (cfg, cam, juice): (&RenderConfig, &Camera, &crate::juice::Juice),
+    (gfx, names): (&crate::graphics::Graphics, bool),
     now_ms: f64,
 ) -> Vec<Overhead> {
     let me = state.my_id();
@@ -867,10 +869,23 @@ pub fn overhead(
                 EntityKind::Companion => (true, (hurt || is_target).then_some(drawn)),
                 EntityKind::Monster => (is_target || hurt, (hurt || is_target).then_some(drawn)),
             };
-            // Over the head of the figure (about two tile heights up).
+            // The sprite says where its name goes (`name` in sprites.ron);
+            // a player, drawn in layers, keeps the fixed height.
+            let face = sy - cfg.tile_h * cam.zoom * 1.1;
+            let place = match e.kind {
+                EntityKind::Player => None,
+                _ => state.sprite_name(e.appearance).and_then(|n| gfx.name_place(n)),
+            };
+            let (head, name_at, shown) = match place {
+                Some((NamePlace::Above, top)) => (sy - top * cam.zoom, None, true),
+                Some((NamePlace::Below, top)) => (sy - top * cam.zoom, Some((sx, sy + 2.0 * cam.zoom)), true),
+                Some((NamePlace::Hidden, top)) => (sy - top * cam.zoom, None, false),
+                Some((NamePlace::Face, _)) | None => (face, None, true),
+            };
             Some(Overhead {
-                at: (sx, sy - cfg.tile_h * cam.zoom * 1.1),
-                name: name.then(|| name_of(state, texts, &e.name)),
+                at: (sx, head),
+                name_at,
+                name: (name && shown && names).then(|| name_of(state, texts, &e.name)),
                 health,
                 marker,
                 target: is_target,
@@ -1295,6 +1310,7 @@ fn help(keys: &client_ui::KeyMap, ui: &UiText) -> client_ui::HelpModel {
         (A::OpenHelp, "ui.help.open_help"),
         (A::OpenOptions, "ui.help.open_options"),
         (A::ToggleMute, "ui.help.toggle_mute"),
+        (A::ShowNames, "ui.help.show_names"),
     ] {
         let label = key(a);
         if !label.is_empty() {

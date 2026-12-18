@@ -154,6 +154,20 @@ impl DayLight {
     }
 }
 
+/// Where the name of a being drawn with this sprite is written.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub enum NamePlace {
+    /// Over the top of the picture, clear of the face.
+    #[default]
+    Above,
+    /// Just over the head, a fixed height (the older look).
+    Face,
+    /// Under the feet.
+    Below,
+    /// No name; the health bar and markers stay.
+    Hidden,
+}
+
 /// When the frames of a strip play.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 pub enum Play {
@@ -183,6 +197,9 @@ struct Layout {
     directions: Option<u32>,
     #[serde(default)]
     play: Option<Play>,
+    /// Where the name is written; `Above` when missing.
+    #[serde(default)]
+    name: Option<NamePlace>,
 }
 
 impl Layout {
@@ -193,6 +210,7 @@ impl Layout {
             fps: self.fps.or(base.fps),
             directions: self.directions.or(base.directions),
             play: self.play.or(base.play),
+            name: self.name.or(base.name),
         }
     }
 }
@@ -223,6 +241,7 @@ struct Entry {
     directions: u32,
     fps: f32,
     play: Play,
+    name: NamePlace,
 }
 
 /// What a frame is drawn for: the time, and for a being where it faces and
@@ -537,6 +556,13 @@ impl Graphics {
         })
     }
 
+    /// Where a sprite's name goes and how many picture pixels the figure
+    /// stands above its anchor; `None` when the sprite is unknown.
+    pub fn name_place(&self, name: &str) -> Option<(NamePlace, f32)> {
+        let e = self.sprites.get(name)?;
+        Some((e.name, e.anchor.1))
+    }
+
     /// One frame of a strip, by number (an edge piece chosen by its mask).
     /// A strip of 4 rows marked `play: Always` plays its rows in turn at its
     /// `fps` (an animated edge: shore water moving with the water tiles).
@@ -680,6 +706,7 @@ fn entry(img: &Image, placed: Placed) -> Entry {
         directions,
         fps: l.fps.filter(|f| *f > 0.0).unwrap_or(FPS),
         play: l.play.unwrap_or_default(),
+        name: l.name.unwrap_or_default(),
     }
 }
 
@@ -833,6 +860,7 @@ mod tests {
                 fps: Some(2.0),
                 directions: Some(4),
                 play: Some(play),
+                name: None,
             },
             w: 128,
             h: 64,

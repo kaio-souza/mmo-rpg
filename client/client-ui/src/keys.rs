@@ -161,7 +161,7 @@ impl Action {
             Action::OpenMarket => "KeyH".into(),
             Action::Rest => "KeyX".into(),
             Action::ToggleMute => "F9".into(),
-            Action::ShowNames => "AltLeft".into(),
+            Action::ShowNames => "KeyV".into(),
             Action::Screenshot => "F12".into(),
         }
     }
