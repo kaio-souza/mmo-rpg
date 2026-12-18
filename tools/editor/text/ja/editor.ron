@@ -251,6 +251,7 @@
     "editor.field.vigor_per_vit": "活力体力ごとの活力",
     "editor.field.vigor_regen_permille": "活力の回復",
     "editor.field.visual": "装備時の見た目",
+    "editor.field.part": "描画するパーツ",
     "editor.field.vit": "活力体力",
     "editor.field.weapon_prof": "武器の習熟",
     "editor.field.weight": "重さ",

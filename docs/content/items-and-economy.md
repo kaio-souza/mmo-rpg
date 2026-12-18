@@ -24,13 +24,13 @@ Examples to copy: [`templates/new-game/content/items/`](../../templates/new-game
 | `rarity` | `Common`, `Rare`, `Epic`, `Unique`, `Legendary`, `Mythic`; crafted pieces roll it |
 | `durability` | 0 for items that do not wear; equipment loses it with use and breaks at zero |
 | `use` | `hp`, `vigor`, `mp`, `revive_permille` (revives a fallen ally), `cooldown_ticks` |
-| `equip` | `Weapon(damage, attack_ticks, attribute, proficiency, range, visual, vigor)`, `Armor(defense, visual)`, `Offhand(defense, visual)` |
+| `equip` | `Weapon(damage, attack_ticks, attribute, proficiency, range, visual, vigor)`, `Armor(defense, visual, part)`, `Offhand(defense, visual)` |
 | `hidden` | attribute bonuses rolled on each piece, revealed by appraisal |
 | `damage_type`, `resist` | weapons: the type of their blows; equipment: `[("frost", 100)]` resistance while worn ([damage types](../damage-types.md)) |
 | `light` | `Some((radius: 4))`: equipped, it lights the wearer (picture only); `burn` wears it per minute equipped |
 | `unique` | `true`: a relic, one piece on the whole server ([D65](../decisions.md)). While it exists it never drops and cannot be crafted (the player is told why); once it breaks or is sold it may appear again. Equipment only; never in a shop |
 | `lore` | a book or a letter: using it opens that piece of [lore](lore.md) to read and adds it to the journal; the item is kept. Not with `equip`, `use` or `furniture` |
-| `icon` | icon name; `visual` names the layer drawn over the body |
+| `icon` | icon name; `visual` names the layer drawn over the body. An armour's `part` (an id from `appearance.ron`, e.g. `"top"`) draws it, as it is, in that part's place in the stack instead of over the whole figure, so the hair and anything above stay on top ([character parts](../character-parts.md#5-layers-are-content-equipment-included)). `part` needs a `visual`, must exist, and one sprite serves one part |
 
 Every non-stackable item has its own identity, stored with exactly one owner; items can never be copied ([security](../security.md)).
 

@@ -184,6 +184,9 @@ pub struct ValidatedCatalog {
     /// Sprite names used by NPCs, monsters and equipment, sorted; entity
     /// `appearance` and equipment visuals are the position + 1 (0: none).
     sprites: Vec<String>,
+    /// Parallel to `sprites`: position + 1 of the look part an armour
+    /// sprite is drawn on; 0: over the whole figure.
+    sprite_parts: Vec<u8>,
     /// Icon names used by content, sorted; position + 1 (0: generic).
     icons: Vec<String>,
     hash: u64,
@@ -635,9 +638,15 @@ impl Catalog {
                         description,
                         equip: match f.equip {
                             None => None,
-                            Some(EquipFile::Armor { defense, visual }) => {
-                                Some(Equip::Armor { defense, visual })
-                            }
+                            Some(EquipFile::Armor {
+                                defense,
+                                visual,
+                                part,
+                            }) => Some(Equip::Armor {
+                                defense,
+                                visual,
+                                part,
+                            }),
                             Some(EquipFile::Offhand { defense, visual }) => {
                                 Some(Equip::Offhand { defense, visual })
                             }
@@ -1403,6 +1412,42 @@ impl Catalog {
                 bundles.push(b);
             }
         }
+        // Armour drawn on a look part: the part exists, and a sprite is
+        // worn on one part only (the client finds the part by the sprite).
+        let mut worn_on: std::collections::BTreeMap<String, (String, usize)> =
+            std::collections::BTreeMap::new();
+        for i in &items {
+            let Some(Equip::Armor { visual, part, .. }) = &i.equip else {
+                continue;
+            };
+            let at = if part.is_empty() {
+                0
+            } else if let Some(k) = appearance.part_index(part) {
+                k + 1
+            } else {
+                problems.push(ContentProblem::File {
+                    path: format!("items/{}.ron", i.id),
+                    message: format!("part `{part}` is not a part of appearance/appearance.ron"),
+                });
+                continue;
+            };
+            if visual.is_empty() {
+                if at != 0 {
+                    problems.push(ContentProblem::File {
+                        path: format!("items/{}.ron", i.id),
+                        message: "an armour drawn on a part needs a `visual`".into(),
+                    });
+                }
+                continue;
+            }
+            match worn_on.insert(visual.clone(), (i.id.clone(), at)) {
+                Some((other, was)) if was != at => problems.push(ContentProblem::File {
+                    path: format!("items/{}.ron", i.id),
+                    message: format!("sprite `{visual}` is worn on a different part by `{other}`"),
+                }),
+                _ => {}
+            }
+        }
         // Graphics by name.
         let mut sprites = std::collections::BTreeSet::new();
         let mut icons = std::collections::BTreeSet::new();
@@ -1589,6 +1634,15 @@ impl Catalog {
             statuses,
             homes,
             crops,
+            sprite_parts: sprites
+                .iter()
+                .map(|s| {
+                    worn_on
+                        .get(s.as_str())
+                        .and_then(|(_, at)| u8::try_from(*at).ok())
+                        .unwrap_or(0)
+                })
+                .collect(),
             sprites: sprites.into_iter().collect(),
             icons: icons.into_iter().collect(),
             hash: hash.finish(),
@@ -1604,6 +1658,12 @@ impl ValidatedCatalog {
     /// Sprite names in use, sorted (`appearance` = position + 1).
     pub fn sprites(&self) -> &[String] {
         &self.sprites
+    }
+
+    /// Parallel to [`Self::sprites`]: the look part (position + 1) a
+    /// worn sprite replaces; 0 for the rest.
+    pub fn sprite_parts(&self) -> &[u8] {
+        &self.sprite_parts
     }
 
     /// Icon names in use, sorted (icon number = position + 1).
@@ -2215,6 +2275,71 @@ mod tests {
         assert!(matches!(bye.when, Some(Condition::All(ref v)) if v.len() == 2));
         assert_eq!(bye.effects.len(), 3);
         assert_eq!(bye.effects[2], Effect::TopUpItem { item: herb, qty: 3 });
+    }
+
+    /// `quest_content` plus two armours and a look with one part, `top`.
+    fn worn_content(mail: &str, hood: &str) -> Vec<(String, String)> {
+        let mut files = quest_content();
+        for (path, text) in files.iter_mut() {
+            if path.starts_with("text/") {
+                *text = text.replace(
+                    "\"npc.elder.name\": \"Elder\",",
+                    "\"npc.elder.name\": \"Elder\", \"item.mail.name\": \"Mail\", \"item.mail.desc\": \"Mail.\", \"item.hood.name\": \"Hood\", \"item.hood.desc\": \"Hood.\", \"appearance.part.top\": \"Top\", \"appearance.part.head\": \"Head\", \"appearance.top.none\": \"None\", \"appearance.head.none\": \"None\",",
+                );
+            }
+        }
+        files.push(("items/mail.ron".into(), mail.into()));
+        files.push(("items/hood.ron".into(), hood.into()));
+        files.push((
+            "appearance/appearance.ron".into(),
+            r#"(parts: [(id: "top", options: [(id: "none")]), (id: "head", options: [(id: "none")])], palettes: [])"#.into(),
+        ));
+        files
+    }
+
+    fn armor(visual: &str, part: &str) -> String {
+        format!(
+            r#"(kind: Armor, weight: 1, durability: 10, equip: Some(Armor(defense: 1, visual: "{visual}", part: "{part}")))"#
+        )
+    }
+
+    #[test]
+    fn an_armour_names_the_part_it_is_drawn_on() {
+        let files = worn_content(&armor("mail_top", "top"), &armor("hood_head", ""));
+        let c = from_text(&refs(&files)).unwrap().validate().unwrap();
+        let at = |name: &str| {
+            c.sprites()
+                .iter()
+                .position(|s| s == name)
+                .map(|i| c.sprite_parts()[i])
+        };
+        assert_eq!(at("mail_top"), Some(1), "the first part: position + 1");
+        assert_eq!(at("hood_head"), Some(0), "no part: over the figure");
+    }
+
+    #[test]
+    fn an_armour_part_must_exist_and_a_sprite_serves_one_part() {
+        let text = |files: Vec<(String, String)>| {
+            from_text(&refs(&files))
+                .unwrap()
+                .validate()
+                .unwrap_err()
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let gone = text(worn_content(&armor("mail_top", "cape"), &armor("hood_head", "")));
+        assert!(
+            gone.contains("items/mail.ron: part `cape` is not a part"),
+            "{gone}"
+        );
+        let bare = text(worn_content(&armor("", "top"), &armor("hood_head", "")));
+        assert!(bare.contains("needs a `visual`"), "{bare}");
+        let shared = text(worn_content(&armor("same", "top"), &armor("same", "head")));
+        assert!(shared.contains("is worn on a different part"), "{shared}");
+        let over = text(worn_content(&armor("same", "top"), &armor("same", "")));
+        assert!(over.contains("is worn on a different part"), "{over}");
     }
 
     #[test]

@@ -251,6 +251,7 @@
     "editor.field.vigor_per_vit": "체력당 활력",
     "editor.field.vigor_regen_permille": "활력 회복",
     "editor.field.visual": "장착 시 외형",
+    "editor.field.part": "그려지는 부위",
     "editor.field.vit": "체력",
     "editor.field.weapon_prof": "무기 숙련도",
     "editor.field.weight": "무게",

@@ -251,6 +251,7 @@
     "editor.field.vigor_per_vit": "每点体质的活力",
     "editor.field.vigor_regen_permille": "活力恢复",
     "editor.field.visual": "装备时的外观",
+    "editor.field.part": "绘制在部位",
     "editor.field.vit": "体质",
     "editor.field.weapon_prof": "武器熟练度",
     "editor.field.weight": "重量",

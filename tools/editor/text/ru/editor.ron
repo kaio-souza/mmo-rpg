@@ -251,6 +251,7 @@
     "editor.field.vigor_per_vit": "Бодрость за живучесть",
     "editor.field.vigor_regen_permille": "Восстановление бодрости",
     "editor.field.visual": "Внешний вид при надевании",
+    "editor.field.part": "Рисуется на части",
     "editor.field.vit": "Живучесть",
     "editor.field.weapon_prof": "Навык оружия",
     "editor.field.weight": "Вес",

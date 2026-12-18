@@ -556,6 +556,7 @@ refs! {
     GatherNodeRef => "gather_node",
     TextKey => "text",
     SpriteRef => "sprite",
+    PartRef => "part",
     IconRef => "icon",
     CounterFamilyRef => "counter_family",
     CounterKeyRef => "counter_key",

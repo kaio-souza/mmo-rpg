@@ -742,6 +742,21 @@ pub fn definitions(catalog: &defs::ValidatedCatalog) -> Result<Bytes, protocol::
                     .iter()
                     .filter_map(|(t, v)| Some((catalog.damage_type(*t)?.name, *v)))
                     .collect(),
+                visual: d.equip.as_ref().map_or((0, 0), |e| {
+                    let sprite = catalog.sprite_index(e.visual());
+                    let part = usize::from(sprite)
+                        .checked_sub(1)
+                        .and_then(|i| catalog.sprite_parts().get(i))
+                        .copied();
+                    (
+                        sprite,
+                        if matches!(e, defs::Equip::Armor { .. }) {
+                            part.unwrap_or(0)
+                        } else {
+                            0
+                        },
+                    )
+                }),
                 equip: d.equip.as_ref().map(|e| match e {
                     defs::Equip::Weapon {
                         damage,

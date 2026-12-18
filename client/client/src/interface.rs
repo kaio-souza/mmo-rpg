@@ -338,9 +338,23 @@ fn tone(part: &protocol::PartInfo, look: Look, i: usize) -> Option<u32> {
 /// would recolour whole. The world view, the creation preview and the
 /// character list all draw these, so the preview is the character.
 pub fn look_layers(state: &WorldState, look: Look) -> Vec<(&str, Option<u32>)> {
+    worn_layers(state, look, None)
+}
+
+/// `look_layers` with an armour worn on a part: `worn` is the part's index
+/// and the armour's sprite, drawn as it is in the part's place.
+pub fn worn_layers<'a>(
+    state: &'a WorldState,
+    look: Look,
+    worn: Option<(usize, &'a str)>,
+) -> Vec<(&'a str, Option<u32>)> {
     let parts = &state.appearances().parts;
     let mut out = Vec::with_capacity(parts.len());
     for (i, part) in parts.iter().enumerate() {
+        if let Some((_, sprite)) = worn.filter(|w| w.0 == i) {
+            out.push((sprite, None));
+            continue;
+        }
         let at = usize::from(look.part(i).option);
         let sprite = part
             .options
@@ -1894,6 +1908,34 @@ mod layer_tests {
             .map(|l| (l.part, l.color))
             .collect();
         assert_eq!(rows, vec![(0, true), (2, true)]);
+    }
+
+    #[test]
+    fn an_armour_takes_the_place_of_its_part() {
+        let w = world(vec![
+            part(&["body_a"], &[0x112233]),
+            part(&["top_tunic", ""], &[0x778899]),
+            part(&["hair_short"], &[0x445566]),
+        ]);
+        let look = Look::default();
+        // Worn on the second part: that layer is the armour as drawn,
+        // still between the body and the hair.
+        assert_eq!(
+            worn_layers(&w, look, Some((1, "armor_leather"))),
+            vec![
+                ("body_a", Some(0x112233)),
+                ("armor_leather", None),
+                ("hair_short", Some(0x445566)),
+            ]
+        );
+        // It covers a part that drew nothing too.
+        let mut none = look;
+        none.parts[1].option = 1;
+        assert_eq!(
+            worn_layers(&w, none, Some((1, "armor_leather")))[1].0,
+            "armor_leather"
+        );
+        assert_eq!(worn_layers(&w, look, None), look_layers(&w, look));
     }
 
     #[test]

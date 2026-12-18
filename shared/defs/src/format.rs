@@ -553,6 +553,10 @@ mod tests {
                     .collect::<Vec<_>>()
                     .join("\n");
         }
+        // Armour on a part came later: format 1 had no `top` to wear it on.
+        for f in files.iter_mut().filter(|(p, _)| p == "items/leather_armor.ron") {
+            f.1 = f.1.replace(r#", visual: "armor_leather", part: "top""#, "");
+        }
         upgrade(&mut files).unwrap();
         let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
         let cat = crate::from_text(&refs).unwrap();

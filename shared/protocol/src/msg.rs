@@ -1160,6 +1160,10 @@ pub struct ItemInfo {
     /// Protocol 34: resistances while worn, by damage type name, in
     /// thousandths (negative: a weakness).
     pub resist: Vec<(TextId, i16)>,
+    /// Protocol 50: equipment only. The sprite it is drawn with (position
+    /// plus 1 in `Definitions::sprites`, 0: none) and the look part an
+    /// armour's sprite replaces (position plus 1, 0: over the figure).
+    pub visual: (u16, u8),
 }
 
 /// Protocol 30: an equipment piece's numbers, for its tooltip.

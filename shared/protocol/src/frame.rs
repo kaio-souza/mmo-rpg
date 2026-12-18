@@ -449,6 +449,7 @@ mod tests {
                     }),
                     damage_type: Some(TextId::new(9)),
                     resist: vec![(TextId::new(9), -250)],
+                    visual: (1, 1),
                 }],
                 classes: vec![crate::NamedInfo {
                     name: TextId::new(3),

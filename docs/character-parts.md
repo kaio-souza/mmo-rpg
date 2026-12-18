@@ -57,7 +57,7 @@ Built: the template offers a tintable **top** (`top_tunic`) and **legs** (`legs_
 
 There is no fixed rule for armour or any other item. Every layer drawn on a character, a look part or an equipped item, is a **layer** the game defines in the editor: its id, its place in the drawing order and its sprites. An item names the layer it draws on; an item drawn over the clothes is just a layer placed after them ([decisions](decisions.md) D31).
 
-Next: look parts are built; equipment still draws its own sprite over the whole figure (weapon, armour, off hand). Items naming a part to draw on comes after.
+Built for armour ([D123](decisions.md)): `Armor(defense: 5, visual: "armor_leather", part: "top")` draws the sprite, as drawn, in the place of that look part while worn, so the hair and every later part stay over it; without `part` it is drawn over the whole figure as before. The wire carries each piece's sprite and part in `ItemInfo.visual` (protocol 50), and the client finds the part by the worn sprite; the editor's item form picks the part from a list. Weapons and the off hand are still drawn over the figure. The template's leather armour is drawn on `top`. Next: the same for the off hand, one armour per part (a helm, boots), art made to match.
 
 - The designer adds, splits and reorders layers on the "Character" screen and manages each layer's sprites there.
 - The template starts with the parts it already has (body, hair, top, legs); any other layer is added from the editor, not from code.

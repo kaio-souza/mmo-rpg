@@ -819,6 +819,15 @@ impl WorldState {
             .map(String::as_str)
     }
 
+    /// The look part (index in `appearances().parts`) an equipment visual
+    /// is drawn on in place of that part's layer; `None`: over the figure.
+    pub fn worn_part(&self, n: u16) -> Option<usize> {
+        self.items
+            .iter()
+            .find(|i| i.visual.0 == n && i.visual.1 != 0)
+            .and_then(|i| usize::from(i.visual.1).checked_sub(1))
+    }
+
     /// Icon name of an `icon` number; `None` for the generic icon.
     pub fn icon_name(&self, n: u16) -> Option<&str> {
         usize::from(n)

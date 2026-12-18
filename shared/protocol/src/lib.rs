@@ -41,7 +41,7 @@ pub use social::{
 };
 
 /// Incompatible changes bump this; the server refuses other versions.
-pub const PROTOCOL_VERSION: u16 = 49;
+pub const PROTOCOL_VERSION: u16 = 50;
 
 /// Client messages per second per connection (`server-net` enforces it).
 pub const MAX_CLIENT_MSGS_PER_SEC: u32 = 30;

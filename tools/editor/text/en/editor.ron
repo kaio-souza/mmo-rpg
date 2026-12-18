@@ -251,6 +251,7 @@
     "editor.field.vigor_per_vit": (text: "Vigor per vitality", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.field.vigor_regen_permille": (text: "Vigor regeneration", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.field.visual": (text: "Look when equipped", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
+    "editor.field.part": (text: "Drawn on part", note: "Label of the content editor (a tool for game designers): the look part an armour is drawn on, in that part's place; empty draws it over the whole figure.", max_chars: 80),
     "editor.field.vit": (text: "Vitality", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.field.weapon_prof": (text: "Weapon proficiency", note: "Label of the content editor (a tool for game designers).", max_chars: 80),
     "editor.field.weight": (text: "Weight", note: "Label of the content editor (a tool for game designers).", max_chars: 80),

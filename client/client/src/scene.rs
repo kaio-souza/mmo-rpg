@@ -513,8 +513,12 @@ pub fn build(
         };
         // A player is layers (body, clothes, hair); the first is the shape
         // below, the others go over it.
+        // An armour made for a part takes that part's place in the stack.
+        let armor_part = state
+            .worn_part(e.equipment.1)
+            .and_then(|p| state.sprite_name(e.equipment.1).map(|n| (p, n)));
         let layers = match e.kind {
-            EntityKind::Player => crate::interface::look_layers(state, e.look),
+            EntityKind::Player => crate::interface::worn_layers(state, e.look, armor_part),
             _ => Vec::new(),
         };
         let (name, tint) = match e.kind {
@@ -612,6 +616,9 @@ pub fn build(
         // drawn in order).
         let (weapon, armor, offhand) = e.equipment;
         for v in [armor, offhand, weapon] {
+            if armor_part.is_some() && v == armor && e.kind == EntityKind::Player {
+                continue;
+            }
             if let Some(s) = state.sprite_name(v).and_then(|n| sprite_at(n, Rgba::WHITE, pose)) {
                 items.push(ItemDesign {
                     shape: Shape::Sprite(s),

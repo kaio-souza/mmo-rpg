@@ -725,6 +725,20 @@ async fn content(State(app): State<Shared>) -> Response {
         .and_then(|(_, t)| ron::from_str::<Vec<String>>(t).ok())
         .unwrap_or_default();
     ids.insert("counter_family", families);
+    // The parts of a look: an armour may be drawn on one of them.
+    let parts = files
+        .iter()
+        .find(|(p, _)| p == "appearance/appearance.ron")
+        .and_then(|(_, t)| defs::editor::to_json("appearance", t).ok())
+        .and_then(|v| v.get("parts").cloned())
+        .and_then(|v| v.as_array().cloned())
+        .map(|a| {
+            a.iter()
+                .filter_map(|p| p.get("id").and_then(Value::as_str).map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    ids.insert("part", parts);
     // A file git does not have yet can still change its id (nobody has it).
     let tracked = app.store.tracked();
     for (path, text) in &files {

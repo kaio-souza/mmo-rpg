@@ -150,12 +150,13 @@ pub enum Equip {
     Armor {
         defense: u32,
         visual: String,
+        /// Id of the look part the piece is drawn on, in that part's place
+        /// in the drawing order, instead of over the whole figure; empty:
+        /// over the figure ([character parts](../../../docs/character-parts.md)).
+        part: String,
     },
     /// Phase 11: the other hand (a torch).
-    Offhand {
-        defense: u32,
-        visual: String,
-    },
+    Offhand { defense: u32, visual: String },
 }
 
 impl Equip {
@@ -216,6 +217,9 @@ pub(crate) enum EquipFile {
         #[serde(default)]
         #[cfg_attr(feature = "editor", schemars(with = "crate::editor::SpriteRef"))]
         visual: String,
+        #[serde(default)]
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::PartRef"))]
+        part: String,
     },
     Offhand {
         #[serde(default)]
