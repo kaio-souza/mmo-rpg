@@ -1,0 +1,2 @@
+// house_timber_large: 4x4 tiles, two storeys
+(sprite: "house_timber_large", w: 4, h: 4, solid: ["xxxx", "x..x", "x..x", "xx.x"], hides: true, inside: "house_timber_large_open", night: "house_timber_large_lit")

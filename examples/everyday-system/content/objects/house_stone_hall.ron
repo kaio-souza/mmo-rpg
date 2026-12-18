@@ -1,0 +1,2 @@
+// house_stone_hall: 5x4 tiles, two storeys
+(sprite: "house_stone_hall", w: 5, h: 4, solid: ["xxxxx", "x...x", "x...x", "xx.xx"], hides: true, inside: "house_stone_hall_open", night: "house_stone_hall_lit")

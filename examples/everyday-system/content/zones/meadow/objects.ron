@@ -1,12 +1,12 @@
 // The town: houses on the north street, shops east of the plaza, the plaza's well, stalls and lamps, a gatehouse on the south road.
 [
-    (object: "house_stone_small", pos: (x: 22, y: 2)),
-    (object: "house_timber_small", pos: (x: 26, y: 2)),
-    (object: "house_stone_tall", pos: (x: 30, y: 2)),
-    (object: "house_timber_long", pos: (x: 4, y: 17)),
-    (object: "house_stone_small", pos: (x: 8, y: 11)),
-    (object: "house_stone_small", pos: (x: 28, y: 12)),
-    (object: "house_timber_small", pos: (x: 33, y: 12)),
+    (object: "house_stone_large", pos: (x: 21, y: 2)),
+    (object: "house_timber_large", pos: (x: 26, y: 2)),
+    (object: "house_stone_large", pos: (x: 31, y: 2)),
+    (object: "house_stone_hall", pos: (x: 3, y: 16)),
+    (object: "house_timber_large", pos: (x: 7, y: 9)),
+    (object: "house_stone_large", pos: (x: 27, y: 11)),
+    (object: "house_timber_large", pos: (x: 32, y: 11)),
     (object: "well_stone", pos: (x: 16, y: 12)),
     (object: "stall_red", pos: (x: 21, y: 12)),
     (object: "stall_blue", pos: (x: 21, y: 18)),
@@ -23,7 +23,7 @@
     (object: "lamp_post", pos: (x: 24, y: 27)),
     (object: "fence_x", pos: (x: 28, y: 9)),
     (object: "fence_x", pos: (x: 33, y: 9)),
-    (object: "lamp_post", pos: (x: 27, y: 14)),
+    (object: "lamp_post", pos: (x: 27, y: 16)),
     // The town wall: south and east, each with a wide gate on its road (three tiles open); water closes north and west.
     (object: "wall_stone_x", pos: (x: 2, y: 29)),
     (object: "wall_stone_x", pos: (x: 5, y: 29)),
