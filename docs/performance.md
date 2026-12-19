@@ -6,8 +6,8 @@ A performance regression is a bug.
 
 | Metric | Target | Status |
 |---|---|---|
-| Players per world | 2000 (ceiling 3000; above that, a queue and more worlds) | one zone measured; a full spread world with combat not yet |
-| Full world, 2000 players with combat | mean tick < 10 ms and every tick < 41.7 ms (Astonia's tick) | sim only: slowest zone mean **5.7–6.5 ms**, worst **25–42 ms** (one run over 41.7); not measured over the network |
+| Players per world | 2000 (ceiling 3000; above that, a queue and more worlds) | 2000 fighting bots over seven zones held with no drop; ticks over target (next row) |
+| Full world, 2000 players with combat | mean tick < 10 ms and every tick < 41.7 ms (Astonia's tick) | **not met** through the gateway on a 4-core i5-10210U: zone means **11–31 ms**, worst **59–161 ms**, N1 in turns ([below](#full-world-through-the-gateway-2026-12-19)); sim only on the i7-1355U: slowest zone mean 5.7–6.5 ms |
 | One zone, 1000 walking players | tick < 10 ms | **4.0 ms** |
 | Worst case, 2000 in one zone | every tick < 41.7 ms | worst **19.4 ms** |
 | Memory per connected player | < 32 KB | **~24 KB** |
@@ -50,7 +50,29 @@ One zone holds **~2000** players with every tick under 41.7 ms, **~3800** with t
 
 Zones run on a pool of threads, so a tick of the world costs about the slowest zone, not the sum: the mean target (10 ms) holds with room; the worst tick sat near the limit in one run of three (42.3 ms). **The 42 ms peak** came from the bench itself: every player got its orders in the same tick, every 10 ticks, so the biggest zone paid for hundreds of paths and targets at once (spikes of 13–21 ms on ticks 0, 10, 20…, and a worse spread with `--sync`). With each player acting at its own tick (the default now; `--sync` is the worst case) the slowest zone's worst tick was 12–32 ms over six runs and its mean 4.5–6 ms, against 13–14 ms mean and 27–36 ms worst with `--sync`. The machine also ran other work, so the spread between runs is wide; a quiet machine and more ticks are needed to call the every-tick target met. A real crowd that all acts at once (an event starting, a boss) would look like `--sync`: finding paths and targets for many players in one tick is the cost to cut (spread the work over ticks, or cache paths).
 
-Not measured: sockets, the gateway, saving, and an uneven crowd (most players pile into a town and its first field). The next step is a `bots` behaviour that fights and a way to place bots in every zone, to measure it through the gateway.
+## Full world through the gateway (2026-12-19)
+
+2000 `bots --behavior combat` (level 1, new characters) against one `server --dev` (mode `all`) with the example: sockets, the gateway, the zones and saving, 300 s, measured from 60 s. Each bot walks to the nearest monster in sight and attacks, or roams; the fallen give up and rise at their zone's spawn. Placement: seven groups (286 each, 284 for the last) created one zone at a time with `--start-zone`, so each enters the zone it was made in ([how](#how-to-measure)). Machine: **i5-10210U, 4 cores / 8 threads, 10 GB**, slower than the laptop above (`world_bench` here: slowest zone mean **13.1 ms**, worst 46 ms, against 5.7–6.5 ms).
+
+| Run | Zone means (5 s windows) | Worst tick | Windows over 41.7 ms | Server CPU / memory |
+|---|---|---|---|---|
+| Server and bots sharing all 8 threads | 8.5–31.7 ms | 97–205 ms | 96 of 315 | 344% / 325 MB |
+| Server on 3 cores (`--threads 6`), bots on the 4th | 11.1–31.1 ms | 59–161 ms | 153 of 329 | 351% / 339 MB |
+
+| Zone (pinned run) | Players | Mean | Worst |
+|---|---|---|---|
+| frost_pass | 330–431 | 31.1 ms | 102 ms |
+| flame_ruins | 296–337 | 29.6 ms | 98 ms |
+| wolf_trail | 359–464 | 21.2 ms | 161 ms |
+| meadow | 196–329 | 20.2 ms | 106 ms |
+| mud_marsh | 197–286 | 18.7 ms | 59 ms |
+| stone_quarry | 103–180 | 12.6 ms | 94 ms |
+| herb_hollow | 191–246 | 11.1 ms | 132 ms |
+
+- **Held:** nobody failed or was dropped; the overload level went to N1 and back 135 times (no N2 when pinned; N2 33 and N3 6 times when sharing); every bot fought (about 11 000 blows, 970 kills, 72 bots fallen in 300 s); 3 seam crossings over 150 ms (22 when sharing).
+- **Not met:** the 10 ms mean and the 41.7 ms worst. Almost all of a tick is the sim (`sim_us` is 91–95% of the mean), so the gateway and sockets are not the cost.
+- **Why worse than `world_bench` on the same machine (2–2.5×):** the crowd drifts across seams (frost_pass and wolf_trail reach 430–460, stone_quarry falls to 103); seven zones share six threads with the gateway and the network; level 1 bots fall and walk back more. The bots' own core was full (rtt p50 37–70 ms seen by the bots), so they sent fewer orders than real players would, not more.
+- **Next:** profile the sim tick of a crowded combat zone (paths and target search, the cost named in [Full world with combat](#full-world-with-combat-2026-12-14)), repeat on the i7-1355U to compare with the sim numbers, and run the bots from a second machine.
 
 ## Seams (Phase 10)
 
@@ -72,7 +94,7 @@ Gateway and two zones in three processes on one machine, `--threads 2` each, `bo
 | EVE Online | 1 s | one world, 54–63 thousand | 1800 per system without slowdown; 6739 with time dilation |
 | Albion Online | event queue | one world per region | 300 per map |
 | New World | — | 2000 | — |
-| **This kit (measured)** | **50 ms** | target 2000 | **~2000** with every tick < 41.7 ms (bots walking, no combat) |
+| **This kit (measured)** | **50 ms** | target 2000 | **~2000** with every tick < 41.7 ms (bots walking, no combat, one zone); 2000 fighting over seven zones held, ticks over target |
 
 No game with separate worlds goes beyond ~3500 per world; everyone grows with more worlds. Per area this kit is above all of them, with the caveat that our numbers are walking bots, theirs real play.
 
@@ -94,3 +116,14 @@ bots --count 1000 --behavior walk --seconds 60
 ```
 
 The server logs tick statistics every 5 s (mean, sim time, worst) and each zone's load level.
+
+Full world through the gateway: create each group of bots in its zone once, then run them all against one server (`--dev` keeps names as characters, so each returns where it stopped):
+
+```sh
+for z in flame_ruins frost_pass herb_hollow meadow mud_marsh stone_quarry wolf_trail; do
+  server --dev --start-zone $z &           # stop it once the group has entered
+  bots --count 286 --behavior idle --prefix ${z}_ --seconds 10
+done
+server --dev --threads 6 &                 # pin with taskset to keep the bots apart
+for z in ...; do bots --count 286 --behavior combat --prefix ${z}_ --seconds 300 & done
+```

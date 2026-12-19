@@ -92,6 +92,8 @@ struct Stats {
     blows: AtomicU64,
     kills: AtomicU64,
     deaths: AtomicU64,
+    /// Attacks the server refused (the target gone or out of reach).
+    refused: AtomicU64,
 }
 
 fn main() -> ExitCode {
@@ -159,10 +161,11 @@ fn main() -> ExitCode {
         }
         if args.behavior == Behavior::Combat {
             println!(
-                "        blows landed {}  kills {}  bots killed {}",
+                "        blows landed {}  kills {}  bots killed {}  attacks refused {}",
                 stats.blows.load(Ordering::Relaxed),
                 stats.kills.load(Ordering::Relaxed),
                 stats.deaths.load(Ordering::Relaxed),
+                stats.refused.load(Ordering::Relaxed),
             );
         }
         last_msgs = msgs;
@@ -252,6 +255,9 @@ fn bot(
     let mut next_combat = epoch + Duration::from_millis(rng.next(300) + 300);
     // `combat`: down after a fall, until the server says otherwise.
     let mut down = false;
+    // The last monster attacked: dropped from sight when the server refuses
+    // it (out of reach, already fallen), so the bot looks for another.
+    let mut last_target: Option<EntityId> = None;
     let mut ping_n = 0u32;
     let mut sent_at: Vec<(u32, Instant)> = Vec::new();
     // What the trading bot keeps: who is around, what it carries and
@@ -352,6 +358,14 @@ fn bot(
                         }
                     }
                 }
+                ServerMsg::Error {
+                    code: protocol::ErrorCode::InvalidTarget,
+                    ..
+                } if last_target.is_some() => {
+                    stats.refused.fetch_add(1, Ordering::Relaxed);
+                    let t = last_target.take();
+                    monsters.retain(|(x, _)| Some(*x) != t);
+                }
                 ServerMsg::Error { code, .. } => {
                     eprintln!("bot {i}: server error {code:?}");
                 }
@@ -384,6 +398,7 @@ fn bot(
                         conn.send(&ClientMsg::Move { destination: *p });
                     }
                     conn.send(&ClientMsg::Attack { target: *target });
+                    last_target = Some(*target);
                 }
                 // Nothing to fight: carry the loot to a shop, or go hunting.
                 (None, None) => {
@@ -479,7 +494,10 @@ fn bot(
                 Some((_, at)) if at.distance(pos) > 1 => {
                     conn.send(&ClientMsg::Move { destination: *at });
                 }
-                Some((target, _)) => conn.send(&ClientMsg::Attack { target: *target }),
+                Some((target, _)) => {
+                    conn.send(&ClientMsg::Attack { target: *target });
+                    last_target = Some(*target);
+                }
                 // Nothing in sight (a town): roam up to 20 tiles, and let the
                 // walk take 3–5 s before looking again.
                 None => {
