@@ -41,7 +41,8 @@ pub struct Step {
     pub tick: u64,
     pub took: Duration,
     /// `Some((got, recorded))` when the state hash differs: the simulation
-    /// diverged here and the rest of the log means nothing.
+    /// diverged here (or on one of the ticks since the last check,
+    /// `sim::HASH_EVERY`) and the rest of the log means nothing.
     pub diverged: Option<(u64, u64)>,
 }
 
@@ -106,11 +107,15 @@ impl Replay {
         let start = Instant::now();
         self.zone.tick(&input, &mut self.out);
         let took = start.elapsed();
-        let hash = self.zone.state_hash();
+        // Only the ticks that carry a hash are checked.
+        let diverged = rec.state_hash.and_then(|recorded| {
+            let hash = self.zone.state_hash();
+            (hash != recorded).then_some((hash, recorded))
+        });
         Some(Step {
             tick: rec.tick.0,
             took,
-            diverged: (hash != rec.state_hash).then_some((hash, rec.state_hash)),
+            diverged,
         })
     }
 

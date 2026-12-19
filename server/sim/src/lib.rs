@@ -64,7 +64,7 @@ mod tests_world;
 
 pub use gear::LOW_ITEM_IDS;
 pub use player::BACKPACK_SLOTS;
-pub use replay::{ReplayLog, SEGMENT_TICKS, TickRecord, ZoneState};
+pub use replay::{HASH_EVERY, ReplayLog, SEGMENT_TICKS, TickRecord, ZoneState};
 pub use seam::{Arrival, ENTITY_ID_BITS, GHOST_TIMEOUT_TICKS, GhostDiff, world_map};
 pub use social::{INVITE_TICKS, MAX_PARTY, SHARE_RADIUS, TRADE_RADIUS, TRADE_TICKS};
 pub use types::{

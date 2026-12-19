@@ -49,6 +49,12 @@ pub struct TileMap {
     /// at every step, and a bit set stays in cache where the tiles do not.
     /// What a tile blocks never changes (`switch` keeps it).
     hides: Vec<u64>,
+    /// Per tile and quadrant ([`quadrant`]), how far sight is open: every
+    /// other tile of the closed quadrant within this Chebyshev distance is on
+    /// the map and hides nothing (up to 255). A line walk only visits tiles
+    /// of one quadrant of each end, so a line no longer than that from
+    /// either end is clear without a walk.
+    open: Vec<[u8; 4]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,6 +75,63 @@ impl fmt::Display for MapError {
 }
 
 impl std::error::Error for MapError {}
+
+/// Quadrant of `(dx, dy)` in `open`: bit 0 for `dx < 0`, bit 1 for
+/// `dy < 0`. A step along an axis is in two closed quadrants; either works.
+pub(crate) fn quadrant(dx: i32, dy: i32) -> usize {
+    usize::from(dx < 0) | (usize::from(dy < 0) << 1)
+}
+
+/// `open` of every tile, per quadrant. For quadrant `(ex, ey)` first the
+/// Chebyshev distance `q` from each tile to the nearest tile of its closed
+/// quadrant that hides or is off the map (0 on such a tile; else one more
+/// than the least of its three neighbours toward the quadrant, one pass
+/// from the far corner), then per tile the least `q` of those three
+/// neighbours: the nearest hiding tile of the quadrant other than the tile
+/// itself is one step past it.
+fn open_around(width: i32, height: i32, hides: &[u64]) -> Vec<[u8; 4]> {
+    let (w, h) = (width as i64, height as i64);
+    let hidden = |x: i64, y: i64| {
+        let i = (y * w + x) as usize;
+        hides.get(i / 64).is_some_and(|b| b >> (i % 64) & 1 == 1)
+    };
+    let mut open = vec![[0u8; 4]; (w * h) as usize];
+    let mut q = vec![0u16; (w * h) as usize];
+    for (quad, (ex, ey)) in [(1i64, 1i64), (-1, 1), (1, -1), (-1, -1)].into_iter().enumerate() {
+        let at = |q: &[u16], x: i64, y: i64| -> u16 {
+            if x < 0 || y < 0 || x >= w || y >= h {
+                0
+            } else {
+                q.get((y * w + x) as usize).copied().unwrap_or(0)
+            }
+        };
+        let xs: Vec<i64> = if ex > 0 {
+            (0..w).rev().collect()
+        } else {
+            (0..w).collect()
+        };
+        let ys: Vec<i64> = if ey > 0 {
+            (0..h).rev().collect()
+        } else {
+            (0..h).collect()
+        };
+        for &y in &ys {
+            for &x in &xs {
+                let near = at(&q, x + ex, y)
+                    .min(at(&q, x, y + ey))
+                    .min(at(&q, x + ex, y + ey));
+                let v = if hidden(x, y) { 0 } else { near.saturating_add(1) };
+                if let Some(c) = q.get_mut((y * w + x) as usize) {
+                    *c = v;
+                }
+                if let Some(o) = open.get_mut((y * w + x) as usize).and_then(|o| o.get_mut(quad)) {
+                    *o = near.min(255) as u8;
+                }
+            }
+        }
+    }
+    open
+}
 
 /// Largest side of a zone map.
 const MAX_SIDE: i32 = 4096;
@@ -99,12 +162,14 @@ impl TileMap {
                 *w |= 1 << (i % 64);
             }
         }
+        let open = open_around(width, height, &hides);
         Ok(TileMap {
             origin,
             width,
             height,
             tiles,
             hides,
+            open,
         })
     }
 
@@ -124,7 +189,21 @@ impl TileMap {
         self.index(p).is_some()
     }
 
-    fn index(&self, p: TilePos) -> Option<usize> {
+    /// The tile at `index` (the inverse of `index`).
+    pub(crate) fn pos_of(&self, index: usize) -> TilePos {
+        let w = self.width as usize;
+        TilePos::new(
+            self.origin.x + (index % w) as i32,
+            self.origin.y + (index / w) as i32,
+        )
+    }
+
+    /// Number of tiles.
+    pub(crate) fn len(&self) -> usize {
+        self.tiles.len()
+    }
+
+    pub(crate) fn index(&self, p: TilePos) -> Option<usize> {
         let lx = p.x.checked_sub(self.origin.x)?;
         let ly = p.y.checked_sub(self.origin.y)?;
         if (0..self.width).contains(&lx) && (0..self.height).contains(&ly) {
@@ -154,6 +233,15 @@ impl TileMap {
     pub(crate) fn hides_local(&self, x: i32, y: i32) -> bool {
         let i = (y * self.width + x) as usize;
         self.hides.get(i / 64).is_none_or(|w| w >> (i % 64) & 1 == 1)
+    }
+
+    /// How far sight is open from a tile already known to be on the map,
+    /// toward quadrant `quad` (see `open`).
+    pub(crate) fn open_local(&self, x: i32, y: i32, quad: usize) -> u32 {
+        self.open
+            .get((y * self.width + x) as usize)
+            .and_then(|o| o.get(quad))
+            .map_or(0, |&o| u32::from(o))
     }
 
     /// Outside the map blocks.
@@ -216,6 +304,55 @@ impl TileMap {
             })
             .collect();
         TileMap::new(origin, width, height, tiles)
+    }
+}
+
+#[cfg(test)]
+mod open_tests {
+    use super::*;
+
+    /// `open` against its definition, tile by tile, on a random map.
+    #[test]
+    fn open_is_the_nearest_hiding_tile_of_each_quadrant() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let rows: Vec<String> = (0..13)
+            .map(|_| {
+                (0..17)
+                    .map(|_| {
+                        seed ^= seed << 13;
+                        seed ^= seed >> 7;
+                        seed ^= seed << 17;
+                        if seed % 100 < 12 { '#' } else { '.' }
+                    })
+                    .collect()
+            })
+            .collect();
+        let refs: Vec<&str> = rows.iter().map(String::as_str).collect();
+        let m = TileMap::from_rows(TilePos::new(0, 0), &refs).unwrap();
+        for y in 0..13 {
+            for x in 0..17 {
+                for (ex, ey) in [(1, 1), (-1, 1), (1, -1), (-1, -1)] {
+                    let mut want = u32::MAX;
+                    for d in 1..40i32 {
+                        let hit = (0..=d).any(|i| {
+                            [(i, d), (d, i)].into_iter().any(|(a, b)| {
+                                let p = TilePos::new(x + ex * a, y + ey * b);
+                                m.blocks_sight(p)
+                            })
+                        });
+                        if hit {
+                            want = (d - 1) as u32;
+                            break;
+                        }
+                    }
+                    assert_eq!(
+                        m.open_local(x, y, quadrant(ex, ey)),
+                        want.min(255),
+                        "({x}, {y}) toward ({ex}, {ey})"
+                    );
+                }
+            }
+        }
     }
 }
 

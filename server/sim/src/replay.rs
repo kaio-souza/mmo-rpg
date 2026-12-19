@@ -13,14 +13,20 @@ use std::collections::VecDeque;
 /// Records between checkpoints: 5 minutes at 20 Hz.
 pub const SEGMENT_TICKS: usize = 6000;
 
+/// The state hash is taken on every tick divisible by this (half a second
+/// at 20 Hz): hashing the whole zone every tick cost about a tenth of a
+/// crowded tick, and a replay still finds a divergence within this many
+/// ticks.
+pub const HASH_EVERY: u64 = 10;
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TickRecord {
     pub tick: Tick,
     pub now_unix: u64,
     pub load: LoadLevel,
     pub commands: Vec<Command>,
-    /// `Zone::state_hash` after this tick.
-    pub state_hash: u64,
+    /// `Zone::state_hash` after this tick, on the ticks [`HASH_EVERY`] divides.
+    pub state_hash: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

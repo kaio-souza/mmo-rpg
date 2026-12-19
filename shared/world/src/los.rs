@@ -45,6 +45,16 @@ pub fn line_of_sight(map: &TileMap, a: TilePos, b: TilePos) -> bool {
 /// the map (sides up to 4096, so `i32` never overflows).
 fn clear_on_map(map: &TileMap, (fx, fy): (i32, i32), (tx, ty): (i32, i32)) -> bool {
     let (dx, dy) = (tx - fx, ty - fy);
+    // Every tile the walk checks is strictly between the ends, so within
+    // `d - 1` of either end: when sight is that open around one of them,
+    // nothing on the line can hide and the walk would find the line clear.
+    let d = dx.unsigned_abs().max(dy.unsigned_abs());
+    let between = d.saturating_sub(1);
+    if between <= map.open_local(fx, fy, crate::map::quadrant(dx, dy))
+        || between <= map.open_local(tx, ty, crate::map::quadrant(-dx, -dy))
+    {
+        return true;
+    }
     let (adx, ady) = (dx.abs(), dy.abs());
     let (sx, sy) = (dx.signum(), dy.signum());
     let mut err = adx - ady;
@@ -135,6 +145,52 @@ mod tests {
             }
             if map.blocks_sight(TilePos::new(x as i32, y as i32)) {
                 return false;
+            }
+        }
+    }
+
+    /// Random maps, dense and sparse: the open-area shortcut and the walk
+    /// give the same answer for every pair of tiles.
+    #[test]
+    fn the_open_area_shortcut_matches_the_reference() {
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for (w, h, permille) in [
+            (23, 17, 30),
+            (19, 21, 150),
+            (31, 9, 400),
+            (12, 12, 0),
+            (1, 9, 100),
+        ] {
+            let rows: Vec<String> = (0..h)
+                .map(|_| {
+                    (0..w)
+                        .map(|_| if next() % 1000 < permille { '#' } else { '.' })
+                        .collect()
+                })
+                .collect();
+            let refs: Vec<&str> = rows.iter().map(String::as_str).collect();
+            let m = TileMap::from_rows(TilePos::new(4, -2), &refs).unwrap();
+            for ax in 2..w + 6 {
+                for ay in -4..h {
+                    for _ in 0..40 {
+                        let b = TilePos::new(
+                            2 + (next() % (w as u64 + 4)) as i32,
+                            -4 + (next() % (h as u64 + 2)) as i32,
+                        );
+                        let a = TilePos::new(ax, ay);
+                        assert_eq!(
+                            line_of_sight(&m, a, b),
+                            reference(&m, a, b),
+                            "{a:?} {b:?} in {rows:?}"
+                        );
+                    }
+                }
             }
         }
     }

@@ -49,6 +49,8 @@ pub(crate) struct Observer {
     /// slots.
     seen: Vec<(EntityId, TilePos)>,
     seen_next: Vec<(EntityId, TilePos)>,
+    /// The other half of the radix sort of `seen_next`.
+    sort_tmp: Vec<(EntityId, TilePos)>,
     seen_from: Option<(PlayerId, hecs::Entity, TilePos)>,
     /// Overload N2: far entities that moved on a thinned tick, sent on the
     /// next one (sorted by id). Kept across ticks for the same player.
@@ -67,6 +69,7 @@ impl Default for Observer {
             changed: false,
             seen: Vec::new(),
             seen_next: Vec::new(),
+            sort_tmp: Vec::new(),
             seen_from: None,
             pending: Vec::new(),
         }
@@ -209,6 +212,48 @@ pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
     z.scratch.observers = observers;
 }
 
+/// Sorts by entity id with a radix sort of the id's bytes (stable, one
+/// pass per byte that differs). Ids in a zone share their high bytes, so a
+/// view of a few hundred bodies takes one or two passes instead of the
+/// thousands of comparisons of a comparison sort.
+fn sort_by_id(v: &mut Vec<(EntityId, TilePos)>, tmp: &mut Vec<(EntityId, TilePos)>) {
+    if v.len() < 32 {
+        v.sort_unstable_by_key(|s| s.0);
+        return;
+    }
+    let mut counts = [[0usize; 256]; 4];
+    let byte = |id: EntityId, b: u32| (id.get().wrapping_shr(b.saturating_mul(8)) & 0xff) as usize;
+    for (id, _) in v.iter() {
+        for (b, c) in (0u32..).zip(counts.iter_mut()) {
+            if let Some(n) = c.get_mut(byte(*id, b)) {
+                *n = n.saturating_add(1);
+            }
+        }
+    }
+    for (b, c) in (0u32..).zip(counts.iter()) {
+        if c.contains(&v.len()) {
+            continue;
+        }
+        let mut at = [0usize; 256];
+        let mut sum = 0usize;
+        for (a, n) in at.iter_mut().zip(c) {
+            *a = sum;
+            sum = sum.saturating_add(*n);
+        }
+        tmp.clear();
+        tmp.resize(v.len(), (EntityId::new(0), TilePos::new(0, 0)));
+        for &e in v.iter() {
+            if let Some(a) = at.get_mut(byte(e.0, b)) {
+                if let Some(slot) = tmp.get_mut(*a) {
+                    *slot = e;
+                }
+                *a = a.saturating_add(1);
+            }
+        }
+        std::mem::swap(v, tmp);
+    }
+}
+
 struct Ctx<'a> {
     map: &'a TileMap,
     grid: &'a SpatialGrid,
@@ -226,6 +271,19 @@ impl Ctx<'_> {
     fn body(&self, id: EntityId) -> Option<&Seen> {
         let i = self.bodies.binary_search_by_key(&id, |s| s.id).ok()?;
         self.bodies.get(i)
+    }
+
+    /// `id`'s body, searched from `cursor` on (ids asked in rising order):
+    /// a gallop forward then a binary search in the last step.
+    fn body_from(&self, id: EntityId, cursor: &mut usize) -> Option<&Seen> {
+        let rest = self.bodies.get(*cursor..)?;
+        let mut hi = 1usize;
+        while hi < rest.len() && rest.get(hi.saturating_sub(1)).is_some_and(|s| s.id < id) {
+            hi = hi.saturating_mul(2);
+        }
+        let i = rest.get(..hi.min(rest.len()))?.partition_point(|s| s.id < id);
+        *cursor = cursor.saturating_add(i);
+        rest.get(i).filter(|s| s.id == id)
     }
 
     /// The view change. Writes the visible set into the observer's own
@@ -246,17 +304,23 @@ impl Ctx<'_> {
         } else {
             &[][..]
         };
+        // Sorted by id first: `seen` is too, so the sight cache is read in
+        // one pass, and what passes comes out in order.
+        sort_by_id(near, &mut o.sort_tmp);
         let next = &mut o.seen_next;
         next.clear();
+        let mut c = 0;
         next.extend(near.iter().copied().filter(|&(id, pos)| {
             id == o.me
                 || o.pos.distance(pos) <= 1
-                || seen
-                    .binary_search_by_key(&id, |s| s.0)
-                    .is_ok_and(|i| seen.get(i).is_some_and(|s| s.1 == pos))
+                || {
+                    while seen.get(c).is_some_and(|s| s.0 < id) {
+                        c = c.saturating_add(1);
+                    }
+                    seen.get(c).is_some_and(|s| s.0 == id && s.1 == pos)
+                }
                 || world::line_of_sight(self.map, o.pos, pos)
         }));
-        next.sort_unstable_by_key(|s| s.0);
         std::mem::swap(&mut o.seen, &mut o.seen_next);
         o.seen_from = Some(from);
         let visible = &mut o.visible;
@@ -265,11 +329,14 @@ impl Ctx<'_> {
 
         let mut view = View::default();
         let known = &o.known;
+        // `visible` goes up by id, and so does `bodies`: each lookup starts
+        // where the last one ended.
+        let mut cursor = 0;
         let (mut i, mut j) = (0, 0);
         loop {
             match (known.get(i), visible.get(j)) {
                 (Some(k), Some(v)) if k == v => {
-                    if let Some(s) = self.body(*v) {
+                    if let Some(s) = self.body_from(*v, &mut cursor) {
                         if s.moved {
                             if self.thin && o.pos.distance(s.pos) > self.far {
                                 if o.pending.binary_search(&s.id).is_err() {

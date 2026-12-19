@@ -381,7 +381,11 @@ impl Zone {
             now_unix: input.now_unix,
             load: input.load,
             commands: input.commands.to_vec(),
-            state_hash: self.state_hash(),
+            state_hash: self
+                .tick
+                .0
+                .is_multiple_of(crate::replay::HASH_EVERY)
+                .then(|| self.state_hash()),
         };
         if self.replay.push(record) {
             let state = self.snapshot();

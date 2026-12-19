@@ -320,6 +320,7 @@ fn deterministic_and_replayable() {
     let base = log.base().unwrap();
     let mut z = Zone::from_snapshot(catalog(), ZoneId::new(0), log.seed, base).unwrap();
     let mut out = TickOutput::default();
+    let mut checked = 0;
     for rec in log.records() {
         z.tick(
             &TickInput {
@@ -329,8 +330,12 @@ fn deterministic_and_replayable() {
             },
             &mut out,
         );
-        assert_eq!(z.state_hash(), rec.state_hash, "tick {}", rec.tick.0);
+        if let Some(recorded) = rec.state_hash {
+            assert_eq!(z.state_hash(), recorded, "tick {}", rec.tick.0);
+            checked += 1;
+        }
     }
+    assert_eq!(checked, 200 / crate::replay::HASH_EVERY as usize);
     assert_eq!(log.len(), 200);
 }
 

@@ -21,6 +21,11 @@ pub(crate) fn occupied_near(grid: &SpatialGrid, from: TilePos, to: TilePos, t: T
 pub(crate) fn run(z: &mut Zone) {
     let now = z.tick.0;
     for &handle in z.by_id.values() {
+        // Standing still: nothing below changes anything (most bodies, so
+        // they pay one lookup, not five).
+        if z.world.get::<&Walk>(handle).map_or(true, |w| w.steps.is_empty()) {
+            continue;
+        }
         let player = z.is_player(handle);
         if z.world
             .get::<&crate::fight::Fighter>(handle)

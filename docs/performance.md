@@ -7,7 +7,7 @@ A performance regression is a bug.
 | Metric | Target | Status |
 |---|---|---|
 | Players per world | 2000 (ceiling 3000; above that, a queue and more worlds) | 2000 fighting bots over seven zones held with no drop; ticks over target (next row) |
-| Full world, 2000 players with combat | mean tick < 10 ms and every tick < 41.7 ms (Astonia's tick) | **not met** through the gateway on a 4-core i5-10210U: zone means **11–31 ms**, worst **59–161 ms**, N1 in turns ([below](#full-world-through-the-gateway-2026-12-19)); sim only on the i7-1355U: slowest zone mean 5.7–6.5 ms |
+| Full world, 2000 players with combat | mean tick < 10 ms and every tick < 41.7 ms (Astonia's tick) | **mean met in five zones of seven** through the gateway on a 4-core i5-10210U after the [cuts](#combat-tick-profiled-and-cut-2026-12-19): zone means **4.0–18.9 ms** (were 11–31), worst **44–110 ms**, 41 of 329 windows over 41.7 ms (were 153) ([below](#full-world-through-the-gateway-2026-12-19)); sim only on the i7-1355U: slowest zone mean 5.7–6.5 ms before the cuts |
 | One zone, 1000 walking players | tick < 10 ms | **4.0 ms** |
 | Worst case, 2000 in one zone | every tick < 41.7 ms | worst **19.4 ms** |
 | Memory per connected player | < 32 KB | **~24 KB** |
@@ -58,21 +58,35 @@ Zones run on a pool of threads, so a tick of the world costs about the slowest z
 |---|---|---|---|---|
 | Server and bots sharing all 8 threads | 8.5–31.7 ms | 97–205 ms | 96 of 315 | 344% / 325 MB |
 | Server on 3 cores (`--threads 6`), bots on the 4th | 11.1–31.1 ms | 59–161 ms | 153 of 329 | 351% / 339 MB |
+| The same after the [cuts](#combat-tick-profiled-and-cut-2026-12-19) | **4.0–18.9 ms** | 44–110 ms | **41 of 329** | 303% / 365 MB |
 
-| Zone (pinned run) | Players | Mean | Worst |
+| Zone (pinned run) | Players | Mean before → after the cuts | Worst before → after |
 |---|---|---|---|
-| frost_pass | 330–431 | 31.1 ms | 102 ms |
-| flame_ruins | 296–337 | 29.6 ms | 98 ms |
-| wolf_trail | 359–464 | 21.2 ms | 161 ms |
-| meadow | 196–329 | 20.2 ms | 106 ms |
-| mud_marsh | 197–286 | 18.7 ms | 59 ms |
-| stone_quarry | 103–180 | 12.6 ms | 94 ms |
-| herb_hollow | 191–246 | 11.1 ms | 132 ms |
+| frost_pass | 330–431 | 31.1 → 16.1 ms | 102 → 102 ms |
+| flame_ruins | 273–346 | 29.6 → 9.4 ms | 98 → 81 ms |
+| wolf_trail | 359–470 | 21.2 → 18.9 ms | 161 → 110 ms |
+| meadow | 196–332 | 20.2 → 7.4 ms | 106 → 52 ms |
+| mud_marsh | 197–286 | 18.7 → 8.3 ms | 59 → 110 ms |
+| stone_quarry | 103–209 | 12.6 → 4.0 ms | 94 → 44 ms |
+| herb_hollow | 176–246 | 11.1 → 8.5 ms | 132 → 105 ms |
 
 - **Held:** nobody failed or was dropped; the overload level went to N1 and back 135 times (no N2 when pinned; N2 33 and N3 6 times when sharing); every bot fought (about 11 000 blows, 970 kills, 72 bots fallen in 300 s); 3 seam crossings over 150 ms (22 when sharing).
 - **Not met:** the 10 ms mean and the 41.7 ms worst. Almost all of a tick is the sim (`sim_us` is 91–95% of the mean), so the gateway and sockets are not the cost.
 - **Why worse than `world_bench` on the same machine (2–2.5×):** the crowd drifts across seams (frost_pass and wolf_trail reach 430–460, stone_quarry falls to 103); seven zones share six threads with the gateway and the network; level 1 bots fall and walk back more. The bots' own core was full (rtt p50 37–70 ms seen by the bots), so they sent fewer orders than real players would, not more.
-- **Next:** profile the sim tick of a crowded combat zone (paths and target search, the cost named in [Full world with combat](#full-world-with-combat-2026-12-14)), repeat on the i7-1355U to compare with the sim numbers, and run the bots from a second machine.
+- **After the cuts** (same seeding, same pinning, same load: about 11 200 blows and 975 kills): N1 entered 3 times instead of 135, no slow seam crossing. The two zones still over the 10 ms mean are the crowded ones (wolf_trail 365–470, frost_pass 339–401).
+- **Next:** single worst ticks of 80–110 ms remain (a burst of paths or a respawn wave in one tick, to be found with the per-system timers); the view is still most of a tick (line of sight is computed twice for each pair of players); repeat on the i7-1355U and run the bots from a second machine.
+
+## Combat tick profiled and cut (2026-12-19)
+
+Measured per system inside `Zone::tick` on `world_bench` (2000 players, seven zones; timers and counters added for the run, not kept). The view (`interest`) was about 40% of the tick, the state hash 17%, movement and commands (paths) 13% each, attacks 7%. Changes, each giving the same results as before (tests compare the new code with the old on random maps):
+
+- **Line of sight**: each tile keeps, per quadrant, how far sight is open (`TileMap::open`, computed once per map). A line walk only visits tiles of one quadrant of each end, so a line no longer than that is clear without walking: 56% of the 89 million checks of a run, against 32% with one distance per tile.
+- **View**: the nearby bodies are sorted once by id with a radix sort, then read against last tick's sight cache in one pass (they were searched one by one, then sorted again); bodies are found by walking forward through the sorted list.
+- **Paths**: A* keeps its reached tiles in flat arrays per thread, marked by search number, instead of a tree (maps up to a million tiles; larger ones and starts off the map keep the tree).
+- **Movement**: a body that is not walking costs one lookup, not five.
+- **State hash**: every 10 ticks instead of every tick ([D129](decisions.md)).
+
+Old and new run in turn five times on the i5-10210U (`world_bench 2000 ... 400`; the machine's speed changed during the runs, so pairs are compared): slowest zone mean **8.0–15.3 ms → 3.9–6.7 ms** (43–67% of before, median 48%), its worst tick **24–46 ms → 9–23 ms**; all zones in turn 28–49 ms → 17–27 ms.
 
 ## Seams (Phase 10)
 

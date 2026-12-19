@@ -72,4 +72,4 @@ Each tick runs inside `catch_unwind`. A zone that panics is dropped without savi
 replay replays/zone-meadow-<time>.replay --content content
 ```
 
-prints `ok: N ticks reproduced with identical state hashes`, or the first tick that diverges.
+prints `ok: N ticks reproduced, state hashes identical`, or the first check that fails. The zone hashes its whole state every 10 ticks (half a second), so a divergence is found within 10 ticks of where it began ([D129](decisions.md)).

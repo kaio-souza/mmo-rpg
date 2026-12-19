@@ -67,13 +67,15 @@ fn run() -> Result<(), String> {
         ticks += 1;
         if let Some((hash, recorded)) = step.diverged {
             return Err(format!(
-                "tick {}: state hash {hash:016x}, recorded {recorded:016x}: the simulation diverged",
-                step.tick
+                "tick {}: state hash {hash:016x}, recorded {recorded:016x}: the simulation diverged after tick {}",
+                step.tick,
+                step.tick.saturating_sub(sim::HASH_EVERY)
             ));
         }
     }
     println!(
-        "ok: {ticks} ticks reproduced with identical state hashes; tick mean {} us, worst {} us; {} players at the end",
+        "ok: {ticks} ticks reproduced, state hashes identical (checked every {} ticks); tick mean {} us, worst {} us; {} players at the end",
+        sim::HASH_EVERY,
         (total / ticks.max(1)).as_micros(),
         worst.as_micros(),
         replay.zone().player_count()
