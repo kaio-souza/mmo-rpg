@@ -218,6 +218,33 @@ function lightFields(get, set, redrawIt) {
   return box;
 }
 
+// Smoke fields: on/off, effect, place, height, rhythm. `get`/`set` hold
+// `{effect, at, lift, every_ms}` or null.
+function smokeFields(get, set) {
+  const box = el("div", { class: "lightf" });
+  const fill = () => {
+    const m = get();
+    const on = el("input", { type: "checkbox", checked: !!m,
+      onchange: (e) => { set(e.target.checked ? { effect: "chimney_smoke", at: [0, 0], lift: 40, every_ms: 600 } : null); fill(); } });
+    box.replaceChildren(el("label", { class: "check" }, on, t("editor.looks.smokes")));
+    if (!m) return;
+    box.append(
+      el("div", { class: "fld" }, el("label", {}, t("editor.looks.smoke_effect")),
+        el("input", { type: "text", value: m.effect, oninput: (e) => { m.effect = e.target.value.trim(); } })),
+      el("div", { class: "row3" },
+        el("div", { class: "fld" }, el("label", {}, t("editor.looks.smoke_at") + " X"),
+          numIn(m.at[0], "", { min: -8, max: 8, step: 0.25, oninput: (e) => { m.at[0] = Number(e.target.value) || 0; } })),
+        el("div", { class: "fld" }, el("label", {}, t("editor.looks.smoke_at") + " Y"),
+          numIn(m.at[1], "", { min: -8, max: 8, step: 0.25, oninput: (e) => { m.at[1] = Number(e.target.value) || 0; } })),
+        el("div", { class: "fld" }, el("label", {}, t("editor.looks.smoke_height")),
+          numIn(m.lift, "", { min: 0, max: 200, step: 1, oninput: (e) => { m.lift = Number(e.target.value) || 0; } }))),
+      el("div", { class: "fld" }, el("label", {}, t("editor.looks.smoke_every")),
+        numIn(m.every_ms, "", { min: 100, max: 10000, step: 50, oninput: (e) => { m.every_ms = Number(e.target.value) || 600; } })));
+  };
+  fill();
+  return box;
+}
+
 // Anchor, strip and light of one sprite (or the defaults of a folder).
 async function layoutDialog(target, folder) {
   if (!L.manifest) await loadLooks();
@@ -225,6 +252,7 @@ async function layoutDialog(target, folder) {
   const map = isFolder ? L.manifest.folders : L.manifest.sprites;
   const draft = { ...(map[target] || {}) };
   let light = isFolder ? null : (L.manifest.lights[target] ? { ...L.manifest.lights[target] } : null);
+  let smoke = isFolder ? null : (L.manifest.smoke?.[target] ? structuredClone(L.manifest.smoke[target]) : null);
   const sample = isFolder ? S.art.kinds.sprite.images.find((i) => i.folder === target)?.name : target;
   const base = isFolder ? {} : (L.manifest.folders[imageOf(target)?.folder] || {});
   let dir = 0, moving = true;
@@ -324,7 +352,8 @@ async function layoutDialog(target, folder) {
         el("div", { class: "fld" }, el("label", {}, t("editor.looks.name_place")), namePlace),
         el("p", { class: "hint" }, t("editor.looks.name_hint")),
         el("p", { class: "hint" }, t("editor.looks.strip_hint")), note, quick,
-        isFolder ? null : lightFields(() => light, (v) => { light = v; }, () => {}))),
+        isFolder ? null : lightFields(() => light, (v) => { light = v; }, () => {}),
+        isFolder ? null : smokeFields(() => smoke, (v) => { smoke = v; }))),
   ];
   const ok = await dialog(`${t("editor.looks.layout")}: ${target}`, body, [
     { label: t("editor.cancel"), value: false },
@@ -334,7 +363,9 @@ async function layoutDialog(target, folder) {
   const next = structuredClone(L.manifest);
   const m = isFolder ? next.folders : next.sprites;
   if (Object.keys(draft).length) m[target] = draft; else delete m[target];
-  if (!isFolder) { if (light) next.lights[target] = light; else delete next.lights[target]; }
+  if (!isFolder) { if (light) next.lights[target] = light; else delete next.lights[target];
+    next.smoke = next.smoke || {};
+    if (smoke) next.smoke[target] = smoke; else delete next.smoke[target]; }
   try {
     await api("/api/sprite-manifest", next);
     L.manifest = next;

@@ -186,6 +186,8 @@ pub struct Effects {
     bolts: Vec<Bolt>,
     /// The client's own randomness (xorshift).
     seed: u32,
+    /// When each chimney (by its object's corner) last puffed.
+    puffed: std::collections::HashMap<(i32, i32), f64>,
     seen: Option<SystemTime>,
     polled: Instant,
     /// `false` turns every effect off (with the rest of the game feel).
@@ -204,6 +206,7 @@ impl Effects {
             particles: Vec::new(),
             bolts: Vec::new(),
             seed: 0x9e37_79b9,
+            puffed: std::collections::HashMap::new(),
             seen: None,
             polled: Instant::now(),
             enabled: true,
@@ -344,6 +347,20 @@ impl Effects {
             }
         } else if !t.impact.is_empty() {
             self.burst(&t.impact, to, CHEST, now_ms);
+        }
+    }
+
+    /// A chimney in view: throws its burst when `every_ms` has passed. The
+    /// first puff waits a little, by the chimney's place, so a town's smoke
+    /// does not rise in step.
+    pub fn puff(&mut self, m: &crate::scene::Smoke, now_ms: f64) {
+        let every = f64::from(m.every_ms.max(100));
+        let last = *self.puffed.entry(m.key).or_insert_with(|| {
+            now_ms - every + f64::from(m.key.0.wrapping_mul(31).wrapping_add(m.key.1).unsigned_abs() % 500)
+        });
+        if now_ms - last >= every {
+            self.puffed.insert(m.key, now_ms);
+            self.burst(&m.effect, m.tile, m.lift, now_ms);
         }
     }
 

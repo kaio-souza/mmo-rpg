@@ -42,7 +42,7 @@ function soundNames() { return Object.keys(SND.cfg.sounds).sort(); }
 function soundUsers(name) {
   const ev = Object.entries(SND.cfg.events).filter(([, e]) => e.sounds.includes(name)).map(([id]) => evLabel(id));
   const tech = Object.entries(SND.cfg.techniques).filter(([, e]) => e.sounds.includes(name)).map(([id]) => id);
-  const zones = Object.entries(SND.cfg.zones).filter(([, z]) => z.music === name).map(([id]) => id);
+  const zones = Object.entries(SND.cfg.zones).filter(([, z]) => z.music === name || z.ambience === name).map(([id]) => id);
   const screens = Object.entries(SND.cfg.screens).filter(([, z]) => z.music === name).map(([id]) => t("editor.sounds.screen." + id));
   return [...ev, ...tech, ...zones, ...screens];
 }
@@ -182,20 +182,57 @@ function zonesPart() {
     const card = el("section", { class: "card", id: "zone-" + zone });
     card.append(el("div", { class: "lang-head" }, el("div", { class: "grow" }, el("strong", {}, zone),
       SND.info.zones.includes(zone) ? null : el("div", { class: "hint warnline" }, t("editor.sounds.unknown_zone")))));
-    const choose = (name) => {
-      if (!name) delete SND.cfg.zones[zone];
-      else SND.cfg.zones[zone] = { music: name, volume: z?.volume ?? 700, fade: z?.fade ?? SND.info.default_fade };
+    // A zone has a music loop and an ambient bed; with neither it is gone.
+    const set = (patch) => {
+      const next = { music: "", volume: 700, fade: SND.info.default_fade, ambience: "", ambience_volume: 700, ...z, ...patch };
+      if (!next.music && !next.ambience && !(next.areas || []).length) delete SND.cfg.zones[zone];
+      else SND.cfg.zones[zone] = next;
       draw();
     };
+    const choose = (name) => set({ music: name });
+    const chooseBed = (name) => set({ ambience: name });
     card.append(el("div", { class: "fld" }, el("label", {}, t("editor.sounds.music")),
       el("div", { class: "btnrow" },
         el("select", { onchange: (x) => choose(x.target.value) },
-          el("option", { value: "", selected: !z }, "— " + t("editor.sounds.no_music")),
+          el("option", { value: "", selected: !z?.music }, "— " + t("editor.sounds.no_music")),
           names.map((n) => el("option", { value: n, selected: z?.music === n }, n))),
-        el("button", { class: "ghost sm", disabled: !z, title: t("editor.sounds.play"), onclick: () => playSound(soundFile(z.music), z.volume / 1000) }, "▶"),
+        el("button", { class: "ghost sm", disabled: !z?.music, title: t("editor.sounds.play"), onclick: () => playSound(soundFile(z.music), z.volume / 1000) }, "▶"),
         el("button", { class: "ghost sm", title: t("editor.sounds.stop"), onclick: stopSound }, "■"),
         el("button", { class: "ghost sm", onclick: () => uploadSound(choose, "music", zone) }, "⇪ ", t("editor.sounds.upload_use")))));
-    if (z) {
+    card.append(el("div", { class: "fld" }, el("label", {}, t("editor.sounds.ambience")),
+      el("div", { class: "btnrow" },
+        el("select", { onchange: (x) => chooseBed(x.target.value) },
+          el("option", { value: "", selected: !z?.ambience }, "— " + t("editor.sounds.no_ambience")),
+          names.map((n) => el("option", { value: n, selected: z?.ambience === n }, n))),
+        el("button", { class: "ghost sm", disabled: !z?.ambience, title: t("editor.sounds.play"), onclick: () => playSound(soundFile(z.ambience), z.ambience_volume / 1000) }, "▶"),
+        el("button", { class: "ghost sm", title: t("editor.sounds.stop"), onclick: stopSound }, "■"),
+        el("button", { class: "ghost sm", onclick: () => uploadSound(chooseBed, "music", zone) }, "⇪ ", t("editor.sounds.upload_use")))));
+    if (z?.ambience) {
+      const bedPct = el("span", { class: "hint mono" }, Math.round(z.ambience_volume / 10) + "%");
+      card.append(el("div", { class: "fld" }, el("label", {}, t("editor.sounds.ambience_volume")),
+        el("div", { class: "btnrow" },
+          el("input", { type: "range", min: 0, max: 1000, step: 10, value: z.ambience_volume,
+            oninput: (x) => { z.ambience_volume = Number(x.target.value); bedPct.textContent = Math.round(z.ambience_volume / 10) + "%"; },
+            onchange: () => draw() }), bedPct)));
+    }
+    // Rectangles of the zone with a bed of their own.
+    const areas = z?.areas || [];
+    const num = (v, on) => el("input", { type: "number", value: v, class: "num", onchange: (x) => { on(Math.round(Number(x.target.value) || 0)); draw(); } });
+    card.append(el("div", { class: "fld" }, el("label", {}, t("editor.sounds.areas")),
+      el("p", { class: "hint" }, t("editor.sounds.areas_hint")),
+      areas.map((a, i) => el("div", { class: "btnrow" },
+        "x", num(a.min.x, (v) => { a.min.x = v; }), num(a.max.x, (v) => { a.max.x = v; }),
+        "y", num(a.min.y, (v) => { a.min.y = v; }), num(a.max.y, (v) => { a.max.y = v; }),
+        el("select", { onchange: (x) => { a.ambience = x.target.value; draw(); } },
+          names.map((n) => el("option", { value: n, selected: a.ambience === n }, n))),
+        el("input", { type: "range", min: 0, max: 1000, step: 10, value: a.volume, title: t("editor.sounds.volume"),
+          onchange: (x) => { a.volume = Number(x.target.value); draw(); } }),
+        el("button", { class: "ghost sm", title: t("editor.sounds.play"), onclick: () => playSound(soundFile(a.ambience), a.volume / 1000) }, "▶"),
+        el("button", { class: "ghost sm", onclick: () => { set({ areas: areas.filter((_, j) => j !== i) }); } }, "✕"))),
+      el("button", { class: "ghost sm", disabled: !names.length,
+        onclick: () => set({ areas: [...areas, { min: { x: 0, y: 0 }, max: { x: 10, y: 10 }, ambience: names[0], volume: 700, fade: 4 }] }) },
+        "+ ", t("editor.sounds.add_area"))));
+    if (z?.music) {
       const pct = el("span", { class: "hint mono" }, Math.round(z.volume / 10) + "%");
       card.append(
         el("div", { class: "fld" }, el("label", {}, t("editor.sounds.volume")),

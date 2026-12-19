@@ -301,11 +301,21 @@ impl Footprint {
     }
 }
 
+/// A chimney to puff this frame: the effect starts at `tile`, every
+/// `every_ms`; `key` tells one chimney from another.
+pub struct Smoke {
+    pub key: (i32, i32),
+    pub tile: (f32, f32),
+    pub effect: String,
+    pub lift: f32,
+    pub every_ms: u32,
+}
+
 /// Draws an object of several tiles as sprite columns, each sorted by the
 /// depth of the cell in front of it.
 fn push_object(
     items: &mut Vec<ItemDesign>,
-    lights: &mut Vec<PointLight>,
+    (lights, smokes): (&mut Vec<PointLight>, &mut Vec<Smoke>),
     (cfg, gfx, fog): (&RenderConfig, &Graphics, &Fog),
     o: &protocol::ChunkObject,
     (secs, night, inside): (f64, bool, bool),
@@ -362,6 +372,16 @@ fn push_object(
             color: l.rgba(),
         });
     }
+    // Smoke from the chimney, except in the cut-away view of the inside.
+    if let Some(m) = gfx.sprite_smoke(&o.sprite).filter(|_| !cutaway) {
+        smokes.push(Smoke {
+            key: (o.x, o.y),
+            tile: (cx + m.at.0, cy + m.at.1),
+            effect: m.effect.clone(),
+            lift: m.lift,
+            every_ms: m.every_ms,
+        });
+    }
 }
 
 fn shade(c: Rgba, k: Rgba) -> Rgba {
@@ -378,9 +398,11 @@ pub fn build(
     target: Option<base::EntityId>,
     (gfx, night, weather, juice): (&Graphics, bool, Option<u8>, &crate::juice::Juice),
     (items, lights, fog): (&mut Vec<ItemDesign>, &mut Vec<PointLight>, &mut Fog),
+    smokes: &mut Vec<Smoke>,
 ) {
     items.clear();
     lights.clear();
+    smokes.clear();
     fog.update(state, now_ms);
     let (lo, hi) = visible_tiles(cfg, cam, 2);
     for y in lo.y..=hi.y {
@@ -488,7 +510,7 @@ pub fn build(
             });
             push_object(
                 items,
-                lights,
+                (lights, smokes),
                 (cfg, gfx, fog),
                 o,
                 (now_ms / 1000.0, night, inside),

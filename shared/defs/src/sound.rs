@@ -82,11 +82,39 @@ fn default_fade() -> u16 {
     DEFAULT_MUSIC_FADE
 }
 
+/// Tiles from an area's edge to its full volume when `fade` is left out.
+pub const DEFAULT_AREA_FADE: u16 = 4;
+/// Most ambient areas one zone may have.
+pub const MAX_AMBIENT_AREAS: usize = 32;
+
+fn default_area_fade() -> u16 {
+    DEFAULT_AREA_FADE
+}
+
+/// A rectangle of a zone with its own ambient bed (a market, a pond, a
+/// cave mouth): inside it the area's bed plays instead of the zone's.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AmbientArea {
+    /// Corners, inclusive, global coordinates.
+    pub min: base::TilePos,
+    pub max: base::TilePos,
+    /// A name of `sounds`; plays in a loop on the Ambience channel.
+    pub ambience: String,
+    /// Per mille, 0 to 1000.
+    #[serde(default = "full_volume")]
+    pub volume: u16,
+    /// Tiles from the area's edge to full volume (0: no fade).
+    #[serde(default = "default_area_fade")]
+    pub fade: u16,
+}
+
 /// The music of one zone.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ZoneMusic {
-    /// A name of `sounds`; plays in a loop.
+    /// A name of `sounds`; plays in a loop. Empty: no music.
+    #[serde(default)]
     pub music: String,
     /// Per mille, 0 to 1000.
     #[serde(default = "full_volume")]
@@ -94,6 +122,17 @@ pub struct ZoneMusic {
     /// Tiles from the zone's edge to full volume (0: no fade).
     #[serde(default = "default_fade")]
     pub fade: u16,
+    /// A name of `sounds`: the ambient bed (wind, birds, a town's murmur),
+    /// a loop on the Ambience channel with the same fade. Empty: none.
+    #[serde(default)]
+    pub ambience: String,
+    /// Per mille, 0 to 1000.
+    #[serde(default = "full_volume")]
+    pub ambience_volume: u16,
+    /// Rectangles with a bed of their own; the last one that holds the
+    /// player wins.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub areas: Vec<AmbientArea>,
 }
 
 /// The music of a screen outside the world (P05).
@@ -188,7 +227,12 @@ impl SoundConfig {
         let music = self
             .zones
             .iter()
-            .map(|(zone, m)| (format!("zone `{zone}`"), &m.music, m.volume))
+            .flat_map(|(zone, m)| {
+                [
+                    (format!("zone `{zone}`"), &m.music, m.volume),
+                    (format!("zone `{zone}` ambience"), &m.ambience, m.ambience_volume),
+                ]
+            })
             .chain(
                 self.screens
                     .iter()
@@ -198,8 +242,30 @@ impl SoundConfig {
             if volume > FULL_VOLUME {
                 errs.push(format!("{at}: volume goes from 0 to {FULL_VOLUME}"));
             }
-            if !self.sounds.contains_key(music) {
+            // A zone may have only one of its two loops: empty is none.
+            let empty_ok = !at.starts_with("screen");
+            let none = empty_ok && music.is_empty();
+            if !none && !self.sounds.contains_key(music) {
                 errs.push(format!("{at}: no sound `{music}`"));
+            }
+        }
+        for (zone, m) in &self.zones {
+            if m.areas.len() > MAX_AMBIENT_AREAS {
+                errs.push(format!(
+                    "zone `{zone}`: at most {MAX_AMBIENT_AREAS} ambient areas"
+                ));
+            }
+            for (i, a) in m.areas.iter().enumerate() {
+                let at = format!("zone `{zone}` area {}", i + 1);
+                if a.min.x > a.max.x || a.min.y > a.max.y {
+                    errs.push(format!("{at}: min must not pass max"));
+                }
+                if a.volume > FULL_VOLUME {
+                    errs.push(format!("{at}: volume goes from 0 to {FULL_VOLUME}"));
+                }
+                if !self.sounds.contains_key(&a.ambience) {
+                    errs.push(format!("{at}: no sound `{}`", a.ambience));
+                }
             }
         }
         for screen in self
@@ -273,11 +339,14 @@ impl SoundConfig {
         for (zone, m) in &self.zones {
             let _ = writeln!(
                 out,
-                "        {}: (music: {}, volume: {}, fade: {}),",
+                "        {}: (music: {}, volume: {}, fade: {}, ambience: {}, ambience_volume: {}{}),",
                 quote(zone),
                 quote(&m.music),
                 m.volume,
-                m.fade
+                m.fade,
+                quote(&m.ambience),
+                m.ambience_volume,
+                areas_ron(&m.areas)
             );
         }
         out.push_str("    },\n    screens: {\n");
@@ -293,6 +362,28 @@ impl SoundConfig {
         out.push_str("    },\n)\n");
         out
     }
+}
+
+fn areas_ron(areas: &[AmbientArea]) -> String {
+    if areas.is_empty() {
+        return String::new();
+    }
+    let list: Vec<String> = areas
+        .iter()
+        .map(|a| {
+            format!(
+                "(min: (x: {}, y: {}), max: (x: {}, y: {}), ambience: {}, volume: {}, fade: {})",
+                a.min.x,
+                a.min.y,
+                a.max.x,
+                a.max.y,
+                quote(&a.ambience),
+                a.volume,
+                a.fade
+            )
+        })
+        .collect();
+    format!(", areas: [{}]", list.join(", "))
 }
 
 fn write_bound(out: &mut String, bound: &BTreeMap<String, EventSounds>) {
@@ -413,6 +504,15 @@ mod tests {
                 music: "phantom".into(),
                 volume: 10,
                 fade: 5,
+                ambience: "wind".into(),
+                ambience_volume: 1001,
+                areas: vec![AmbientArea {
+                    min: base::TilePos::new(5, 5),
+                    max: base::TilePos::new(1, 9),
+                    ambience: "nowhere".into(),
+                    volume: 500,
+                    fade: 2,
+                }],
             },
         );
         let errs = c.check().join("\n");

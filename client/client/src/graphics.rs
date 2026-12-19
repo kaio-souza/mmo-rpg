@@ -102,6 +102,28 @@ fn full() -> f32 {
     1.0
 }
 
+/// Smoke rising from a sprite (a chimney): a burst of `effects.ron` thrown
+/// again and again, picture only.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmokeDef {
+    /// A burst named in `effects.ron`.
+    pub effect: String,
+    /// Where it starts, in tiles from the centre of the object's footprint.
+    #[serde(default)]
+    pub at: (f32, f32),
+    /// Pixels above the ground (zoom 1).
+    #[serde(default)]
+    pub lift: f32,
+    /// Milliseconds between two puffs.
+    #[serde(default = "puff_every")]
+    pub every_ms: u32,
+}
+
+fn puff_every() -> u32 {
+    600
+}
+
 impl LightDef {
     pub fn rgba(&self) -> Rgba {
         Rgba::new(self.color.0, self.color.1, self.color.2, self.strength)
@@ -230,6 +252,9 @@ struct Manifest {
     /// Phase 10: sprites that shine (drawn glowing, with a light).
     #[serde(default)]
     lights: BTreeMap<String, LightDef>,
+    /// Sprites that smoke (a chimney).
+    #[serde(default)]
+    smoke: BTreeMap<String, SmokeDef>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -336,6 +361,7 @@ pub struct Graphics {
     icons: BTreeMap<String, Placed>,
     tiles: BTreeMap<u16, TileLook>,
     lights: BTreeMap<String, LightDef>,
+    smoke: BTreeMap<String, SmokeDef>,
     day: Option<DayLight>,
     /// The picture behind the login screens (`ui/login_background.png`).
     backdrop: Option<Placed>,
@@ -369,6 +395,7 @@ impl Graphics {
             icons: BTreeMap::new(),
             tiles: BTreeMap::new(),
             lights: BTreeMap::new(),
+            smoke: BTreeMap::new(),
             day: None,
             backdrop: None,
             upload: false,
@@ -385,6 +412,7 @@ impl Graphics {
             icons: BTreeMap::new(),
             tiles: BTreeMap::new(),
             lights: BTreeMap::new(),
+            smoke: BTreeMap::new(),
             day: None,
             backdrop: None,
             upload: false,
@@ -400,6 +428,7 @@ impl Graphics {
         let manifest: Manifest = read_ron(&self.dir.join("sprites/sprites.ron")).unwrap_or_default();
         self.tiles = read_ron(&self.dir.join("tiles.ron")).unwrap_or_default();
         self.lights = manifest.lights.clone();
+        self.smoke = manifest.smoke.clone();
         self.day = read_ron_default(&self.dir, "light.ron");
         let mut images: Vec<Image> = Vec::new();
         for (path, folder) in pngs(&self.dir.join("sprites")) {
@@ -661,6 +690,11 @@ impl Graphics {
     /// Phase 10: the light of a sprite that shines.
     pub fn sprite_light(&self, name: &str) -> Option<LightDef> {
         self.lights.get(name).copied()
+    }
+
+    /// The smoke a sprite gives off, if any.
+    pub fn sprite_smoke(&self, name: &str) -> Option<&SmokeDef> {
+        self.smoke.get(name)
     }
 
     /// Phase 10: the ambient color at this point of the day (`None`: the

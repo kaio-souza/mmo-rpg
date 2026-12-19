@@ -6,3 +6,7 @@
 | `sprites/creatures/top_*.png`, `legs_*.png`, `armor_*.png` | cut and drawn by scripts of the project from the layers above (`testes-arte/layers-v3/_tools/`) | MIT |
 | `sprites/objects/*.png` | drawn by a script of the project (boxes and roofs in the palette of the walls), see `testes-arte/town-v1/` | MIT |
 | `sprites/tiles/grass_*_edge.png` | cut by a script of the project from the tile textures (`testes-arte/terrain-v1/edges.py`) | MIT |
+
+## Sounds
+
+`sounds/ambience/*.ogg` (wind, town murmur): synthesised for the kit from noise and sine waves by `testes-arte/ambience-v1/make_ambience.py`; CC0.

@@ -87,7 +87,11 @@ impl Sounds {
             .values()
             .chain(b.techniques.values())
             .flat_map(|b| b.sounds.iter().cloned())
-            .chain(b.zones.values().map(|z| z.music.clone()))
+            .chain(
+                b.zones
+                    .values()
+                    .flat_map(|z| [z.music.clone(), z.ambience.clone()]),
+            )
             .chain(b.screens.values().map(|s| s.music.clone()))
             .collect();
         // A file changed on disk keeps its name: load everything again.
@@ -141,7 +145,7 @@ impl Sounds {
 
     /// Each frame: the music of the zone the player stands in (`zone`, and
     /// how many tiles from its nearest edge), quieter toward the edge.
-    pub fn music(&mut self, here: Option<(&str, i32)>) {
+    pub fn music(&mut self, here: Option<(&str, i32)>, at: Option<base::TilePos>) {
         let track = here.and_then(|(zone, edge)| {
             let z = self.bindings.zones.get(zone)?;
             let id = *self.loaded.get(&z.music)?;
@@ -153,6 +157,29 @@ impl Sounds {
         match track {
             Some((id, gain)) => self.audio.music(Some(id), gain),
             None => self.audio.music(None, 0.0),
+        }
+        // The zone's ambient bed, with the same fade toward the edge.
+        // Inside an area of the zone its own bed plays instead.
+        let bed = here.and_then(|(zone, edge)| {
+            let z = self.bindings.zones.get(zone)?;
+            let area = at.and_then(|p| z.areas.iter().rev().find_map(|a| Some((a, a.depth(p)?))));
+            if let Some((a, depth)) = area
+                && let Some(&id) = self.loaded.get(&a.ambience)
+            {
+                return Some((
+                    id,
+                    f32::from(a.volume) / 1000.0 * client_audio::edge_fade(depth, a.fade),
+                ));
+            }
+            let id = *self.loaded.get(&z.ambience)?;
+            Some((
+                id,
+                f32::from(z.ambience_volume) / 1000.0 * client_audio::edge_fade(edge, z.fade),
+            ))
+        });
+        match bed {
+            Some((id, gain)) => self.audio.ambience(Some(id), gain),
+            None => self.audio.ambience(None, 0.0),
         }
     }
 
@@ -275,7 +302,7 @@ mod tests {
         let mut s = Sounds::silent();
         s.play(SoundEvent::UiClick, None, 0);
         s.technique("cleave", None, 0);
-        s.music(Some(("aurelia", 3)));
+        s.music(Some(("aurelia", 3)), None);
         let m = s.model();
         assert_eq!(m.volumes.len(), 5);
         assert!(!m.live);

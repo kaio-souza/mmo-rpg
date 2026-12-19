@@ -34,13 +34,54 @@ pub struct ScreenTrack {
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct ZoneTrack {
-    /// A name of `sounds`.
+    /// A name of `sounds`; empty for none.
+    #[serde(default)]
     pub music: String,
     #[serde(default = "full")]
     pub volume: u16,
     /// Tiles from the edge to full volume.
     #[serde(default = "seam")]
     pub fade: u16,
+    /// A name of `sounds`: the zone's ambient bed (wind, birds), empty for
+    /// none. Plays in a loop on the Ambience channel.
+    #[serde(default)]
+    pub ambience: String,
+    #[serde(default = "full")]
+    pub ambience_volume: u16,
+    /// Rectangles with a bed of their own; the last one holding the player wins.
+    #[serde(default)]
+    pub areas: Vec<AmbientArea>,
+}
+
+/// A rectangle (global tiles, corners inclusive) with its own ambient bed.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct AmbientArea {
+    pub min: base::TilePos,
+    pub max: base::TilePos,
+    /// A name of `sounds`.
+    pub ambience: String,
+    #[serde(default = "full")]
+    pub volume: u16,
+    /// Tiles from the area's edge to full volume.
+    #[serde(default = "area_fade")]
+    pub fade: u16,
+}
+
+fn area_fade() -> u16 {
+    4
+}
+
+impl AmbientArea {
+    /// Tiles from the area's nearest edge when `p` is inside it.
+    pub fn depth(&self, p: base::TilePos) -> Option<i32> {
+        let inside = (self.min.x..=self.max.x).contains(&p.x) && (self.min.y..=self.max.y).contains(&p.y);
+        inside.then(|| {
+            (p.x - self.min.x)
+                .min(self.max.x - p.x)
+                .min(p.y - self.min.y)
+                .min(self.max.y - p.y)
+        })
+    }
 }
 
 fn seam() -> u16 {
@@ -123,6 +164,20 @@ mod tests {
         .unwrap();
         assert_eq!(b.get(SoundEvent::UiClick).unwrap().volume, 500);
         assert!(b.get(SoundEvent::UiError).is_none() && b.get(SoundEvent::CombatHit).is_none());
+    }
+
+    #[test]
+    fn an_area_knows_how_deep_a_point_is() {
+        let a = AmbientArea {
+            min: base::TilePos::new(10, 10),
+            max: base::TilePos::new(20, 14),
+            ambience: "m".into(),
+            volume: 1000,
+            fade: 4,
+        };
+        assert_eq!(a.depth(base::TilePos::new(10, 12)), Some(0));
+        assert_eq!(a.depth(base::TilePos::new(15, 12)), Some(2));
+        assert_eq!(a.depth(base::TilePos::new(9, 12)), None);
     }
 
     #[test]

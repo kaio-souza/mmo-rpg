@@ -1,0 +1,16 @@
+// Which sound plays for each event; edit on the editor's Sounds screen.
+(
+    sounds: {
+        "meadow_wind": (file: "sounds/ambience/meadow_wind.ogg", license: "CC0", credit: "Synthesised for the kit (testes-arte/ambience-v1/make_ambience.py)"),
+        "town_murmur": (file: "sounds/ambience/town_murmur.ogg", license: "CC0", credit: "Synthesised for the kit (testes-arte/ambience-v1/make_ambience.py)"),
+    },
+    events: {
+    },
+    techniques: {
+    },
+    zones: {
+        "meadow": (music: "", volume: 1000, fade: 24, ambience: "meadow_wind", ambience_volume: 600, areas: [(min: (x: 14, y: 10), max: (x: 26, y: 20), ambience: "town_murmur", volume: 800, fade: 4)]),
+    },
+    screens: {
+    },
+)

@@ -40,7 +40,7 @@ An object may name `inside`: a sprite of the same size drawn instead while the l
 
 ## Ambient life
 
-`night` on an object: a sprite drawn instead at night (lit windows), with the same light and size. A `lights` entry in `sprites.ron` makes a lamp post shine. *Not done:* chimney smoke and ambient sounds per region.
+`night` on an object: a sprite drawn instead at night (lit windows), with the same light and size. A `lights` entry in `sprites.ron` makes a lamp post shine. `smoke` in `sprites.ron` makes a sprite smoke: `smoke: { "house_stone_small": (effect: "chimney_smoke", at: (-0.6, -0.6), lift: 86.0, every_ms: 700) }` throws a burst of `effects.ron` every `every_ms` from `at` (tiles from the footprint's centre) and `lift` pixels up, never while the player is inside. The editor's sprite dialog has the card. Picture only. A zone's `sounds.ron` entry may also name an `ambience`: a looping bed on the Ambience channel with its own volume and the zone's fade, set on the editor's Sounds screen ([assets](assets.md#sounds-and-music)). `areas: [(min: (x: 2, y: 2), max: (x: 36, y: 27), ambience: "town_murmur", volume: 800, fade: 4)]` gives a rectangle of the zone a bed of its own ([D127](decisions.md)). The template and the example ship wind, a town murmur and (example) a marsh, synthesised by `testes-arte/ambience-v1/make_ambience.py`. *Not done:* beds by hour or weather.
 
 ## The kit's art
 

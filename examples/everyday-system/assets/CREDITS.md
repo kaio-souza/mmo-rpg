@@ -9,3 +9,7 @@
 | `sprites/creatures/goblin*.png`, `sprites/creatures/cave_goblin.png`, `sprites/creatures/dire_wolf.png`, `sprites/creatures/old_wolf.png`, `sprites/creatures/barrel.png`, `sprites/walls/*.png`, `icons/tool_*.png`, `icons/steel_*.png`, `icons/dark_*.png` | generated with PixelLab, approved in `testes-arte/` (enemies-v1, mvp, gen-v2, houses-v1, items-v1) | owned by the project, MIT, same terms as the PixelLab row above |
 | `sprites/objects/*.png` (houses, walls, gate, tower, well, stalls, lamp post, props) | drawn by a script of the project that composes boxes and roofs in the palette of the approved walls (`testes-arte/town-v1/`); no generator involved | MIT |
 | `sprites/tiles/grass_*_edge.png` | cut by a script of the project from the approved tile textures (`testes-arte/terrain-v1/edges.py`) | MIT |
+
+## Sounds
+
+`sounds/ambience/*.ogg` (wind, town murmur, marsh at night): synthesised for the kit from noise and sine waves by `testes-arte/ambience-v1/make_ambience.py`; CC0.

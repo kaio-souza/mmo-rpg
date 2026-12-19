@@ -310,6 +310,8 @@ struct App {
     fog: scene::Fog,
     /// Phase 10: lights of the frame (scene), reused.
     lights: Vec<client_render::PointLight>,
+    /// Chimneys in view this frame (scene), reused.
+    smokes: Vec<scene::Smoke>,
     started: Instant,
     /// When the last game frame began (ms since `started`), to log hitches.
     last_frame_ms: f64,
@@ -419,6 +421,7 @@ impl App {
             items: Vec::new(),
             fog: scene::Fog::default(),
             lights: Vec::new(),
+            smokes: Vec::new(),
             started: Instant::now(),
             last_frame_ms: 0.0,
             last_cost: FrameCost::default(),

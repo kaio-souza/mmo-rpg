@@ -40,4 +40,11 @@
     lights: {
         "lamp_post": (radius: 5.0, color: (1.0, 0.82, 0.45), strength: 0.8),
     },
+    // Chimneys: a burst of effects.ron thrown now and then (picture only).
+    smoke: {
+        "house_timber_small": (effect: "chimney_smoke", at: (-0.6, -0.6), lift: 86.0, every_ms: 700),
+        "house_stone_small": (effect: "chimney_smoke", at: (-0.6, -0.6), lift: 86.0, every_ms: 700),
+        "house_timber_large": (effect: "chimney_smoke", at: (-0.8, -0.8), lift: 120.0, every_ms: 600),
+        "house_stone_large": (effect: "chimney_smoke", at: (-0.8, -0.8), lift: 120.0, every_ms: 600),
+    },
 )

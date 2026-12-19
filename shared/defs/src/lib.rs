@@ -103,8 +103,8 @@ pub use social::{
     SocialRules, fame,
 };
 pub use sound::{
-    DEFAULT_MUSIC_FADE, EventSounds, FULL_VOLUME, MAX_SOUND_VARIANTS, MUSIC_SCREENS, SOUND_LICENSES,
-    SOUND_SAMPLE_RATE, ScreenMusic, SoundConfig, SoundEvent, SoundFile, ZoneMusic,
+    AmbientArea, DEFAULT_MUSIC_FADE, EventSounds, FULL_VOLUME, MAX_SOUND_VARIANTS, MUSIC_SCREENS,
+    SOUND_LICENSES, SOUND_SAMPLE_RATE, ScreenMusic, SoundConfig, SoundEvent, SoundFile, ZoneMusic,
     valid_file as valid_sound_file,
 };
 pub use statuses::{StatusDef, status_desc_key, status_name_key};

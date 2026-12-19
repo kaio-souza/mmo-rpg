@@ -84,6 +84,64 @@ pub struct Mixer {
     started: Vec<(u32, u64)>,
     /// The music playing (last) and the tracks fading out before it.
     music: Vec<Track>,
+    /// The same for the ambient bed of the zone (Ambience channel).
+    ambience: Vec<Track>,
+}
+
+/// Points a list of looping tracks at `track`: the one before fades out.
+fn set_loop(list: &mut Vec<Track>, track: Option<(u32, Sound)>, gain: f32) {
+    let gain = gain.clamp(0.0, 1.0);
+    let Some((key, sound)) = track else {
+        for t in list.iter_mut() {
+            t.target = 0.0;
+        }
+        return;
+    };
+    if let Some(t) = list.last_mut()
+        && t.key == key
+    {
+        t.target = gain;
+        return;
+    }
+    for t in list.iter_mut() {
+        t.target = 0.0;
+    }
+    // A track that was fading out comes back from where it is.
+    let (at, from) = match list.iter().position(|t| t.key == key) {
+        Some(i) => {
+            let t = list.remove(i);
+            (t.at, t.gain)
+        }
+        None => (0, 0.0),
+    };
+    list.push(Track {
+        key,
+        sound,
+        at,
+        gain: from,
+        target: gain,
+    });
+}
+
+/// Adds the looping tracks to `out` at the channel volume `k`.
+fn mix_loops(list: &mut Vec<Track>, out: &mut [f32], k: f32) {
+    let step = 1.0 / MUSIC_RAMP_FRAMES;
+    for t in list.iter_mut() {
+        let len = t.sound.frames().len();
+        if len == 0 {
+            continue;
+        }
+        for o in out.chunks_exact_mut(2) {
+            t.gain += (t.target - t.gain).clamp(-step, step);
+            let f = t.sound.frames().get(t.at).copied().unwrap_or_default();
+            if let [ol, or] = o {
+                *ol += f[0] * t.gain * k;
+                *or += f[1] * t.gain * k;
+            }
+            t.at = (t.at + 1) % len;
+        }
+    }
+    list.retain(|t| t.target > 0.0 || t.gain > 0.0);
 }
 
 impl Mixer {
@@ -102,37 +160,18 @@ impl Mixer {
     /// The music to loop and its gain (0 to 1). Another `key` fades the
     /// track before it out while the new one fades in; `None` fades all out.
     pub fn set_music(&mut self, track: Option<(u32, Sound)>, gain: f32) {
-        let gain = gain.clamp(0.0, 1.0);
-        let Some((key, sound)) = track else {
-            for t in &mut self.music {
-                t.target = 0.0;
-            }
-            return;
-        };
-        if let Some(t) = self.music.last_mut()
-            && t.key == key
-        {
-            t.target = gain;
-            return;
-        }
-        for t in &mut self.music {
-            t.target = 0.0;
-        }
-        // A track that was fading out comes back from where it is.
-        let (at, from) = match self.music.iter().position(|t| t.key == key) {
-            Some(i) => {
-                let t = self.music.remove(i);
-                (t.at, t.gain)
-            }
-            None => (0, 0.0),
-        };
-        self.music.push(Track {
-            key,
-            sound,
-            at,
-            gain: from,
-            target: gain,
-        });
+        set_loop(&mut self.music, track, gain);
+    }
+
+    /// The ambient bed of the zone (wind, birds, a town's murmur): a loop on
+    /// the Ambience channel that crosses over like the music.
+    pub fn set_ambience(&mut self, track: Option<(u32, Sound)>, gain: f32) {
+        set_loop(&mut self.ambience, track, gain);
+    }
+
+    /// Gain of the ambient track `key` right now (tests).
+    pub fn ambience_gain(&self, key: u32) -> Option<f32> {
+        self.ambience.iter().find(|t| t.key == key).map(|t| t.gain)
     }
 
     /// Gain of the music track `key` right now (tests).
@@ -207,24 +246,8 @@ impl Mixer {
             v.at += frames.min(rest.len());
         }
         self.voices.retain(|v| v.at < v.sound.frames().len());
-        let k = volumes.of(Channel::Music);
-        let step = 1.0 / MUSIC_RAMP_FRAMES;
-        for t in &mut self.music {
-            let len = t.sound.frames().len();
-            if len == 0 {
-                continue;
-            }
-            for o in out.chunks_exact_mut(2) {
-                t.gain += (t.target - t.gain).clamp(-step, step);
-                let f = t.sound.frames().get(t.at).copied().unwrap_or_default();
-                if let [ol, or] = o {
-                    *ol += f[0] * t.gain * k;
-                    *or += f[1] * t.gain * k;
-                }
-                t.at = (t.at + 1) % len;
-            }
-        }
-        self.music.retain(|t| t.target > 0.0 || t.gain > 0.0);
+        mix_loops(&mut self.music, out, volumes.of(Channel::Music));
+        mix_loops(&mut self.ambience, out, volumes.of(Channel::Ambience));
         for s in out.iter_mut() {
             *s = s.clamp(-1.0, 1.0);
         }
@@ -373,5 +396,25 @@ mod tests {
             }
         ));
         assert_eq!(m.voices(), MAX_VOICES);
+    }
+
+    #[test]
+    fn the_ambient_bed_loops_on_its_own_channel() {
+        let mut m = Mixer::new();
+        m.set_volumes(Volumes {
+            music: 0.0,
+            ..Volumes::default()
+        });
+        m.set_ambience(Some((7, tone(3, 1.0))), 0.5);
+        let mut out = vec![0.0; 2 * RATE as usize];
+        m.render(&mut out);
+        assert_eq!(m.ambience_gain(7), Some(0.5));
+        assert!(
+            out.iter().any(|s| *s > 0.0),
+            "the bed is heard with the music off"
+        );
+        m.set_ambience(None, 0.0);
+        m.render(&mut out);
+        assert_eq!(m.ambience_gain(7), None);
     }
 }

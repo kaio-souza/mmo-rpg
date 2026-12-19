@@ -123,6 +123,25 @@ pub struct Manifest {
     pub sprites: BTreeMap<String, Layout>,
     #[serde(default)]
     pub lights: BTreeMap<String, LightDef>,
+    #[serde(default)]
+    pub smoke: BTreeMap<String, SmokeDef>,
+}
+
+/// Smoke rising from a sprite: a burst of `effects.ron` thrown again and again.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmokeDef {
+    pub effect: String,
+    #[serde(default)]
+    pub at: (f32, f32),
+    #[serde(default)]
+    pub lift: f32,
+    #[serde(default = "puff_every")]
+    pub every_ms: u32,
+}
+
+fn puff_every() -> u32 {
+    600
 }
 
 fn opts() -> ron::Options {
@@ -151,6 +170,20 @@ fn check_light(at: &str, l: &LightDef, errs: &mut Vec<String>) {
     }
     if !(unit(l.color.0) && unit(l.color.1) && unit(l.color.2) && unit(l.strength)) {
         errs.push(format!("{at}: light color and strength go from 0 to 1"));
+    }
+}
+
+fn check_smoke(at: &str, m: &SmokeDef, errs: &mut Vec<String>) {
+    if !name_ok(&m.effect) {
+        errs.push(format!("{at}: the effect is the name of a burst in effects.ron"));
+    }
+    if !(100..=10_000).contains(&m.every_ms) {
+        errs.push(format!("{at}: a puff every 100 to 10000 ms"));
+    }
+    if !(0.0..=200.0).contains(&m.lift) || m.at.0.abs() > 8.0 || m.at.1.abs() > 8.0 {
+        errs.push(format!(
+            "{at}: height 0 to 200 pixels, place within 8 tiles of the centre"
+        ));
     }
 }
 
@@ -246,6 +279,12 @@ pub fn check_manifest(m: &Manifest) -> Vec<String> {
         }
         check_light(&format!("light {name}"), l, &mut errs);
     }
+    for (name, m) in &m.smoke {
+        if !name_ok(name) {
+            errs.push(format!("smoke `{name}`: not a sprite name"));
+        }
+        check_smoke(&format!("smoke {name}"), m, &mut errs);
+    }
     errs
 }
 
@@ -337,7 +376,8 @@ const MANIFEST_HEAD: &str = "\
 // An image may be a strip: `frames` side by side, and 1 or 4 `directions`
 // as rows (S, W, N, E); `fps`, and `play` Always (scenery) or Moving (only
 // while walking). A sprite's own fields win over its folder's. `lights`:
-// sprites that shine at night. Written by the editor.
+// sprites that shine at night. `smoke`: sprites that smoke (a chimney).
+// Written by the editor.
 ";
 
 fn layout_ron(l: &Layout) -> String {
@@ -379,6 +419,18 @@ pub fn manifest_ron(m: &Manifest) -> String {
     out.push_str("    },\n    lights: {\n");
     for (k, l) in &m.lights {
         let _ = writeln!(out, "        \"{k}\": {},", light_ron(l));
+    }
+    out.push_str("    },\n    smoke: {\n");
+    for (k, m) in &m.smoke {
+        let _ = writeln!(
+            out,
+            "        \"{k}\": (effect: \"{}\", at: ({}, {}), lift: {}, every_ms: {}),",
+            m.effect,
+            num(m.at.0),
+            num(m.at.1),
+            num(m.lift),
+            m.every_ms
+        );
     }
     out.push_str("    },\n)\n");
     out

@@ -25,4 +25,8 @@
     lights: {
         "lamp_post": (radius: 5.0, color: (1.0, 0.82, 0.45), strength: 0.8),
     },
+    // A chimney: a burst of effects.ron thrown now and then (picture only).
+    smoke: {
+        "house_stone_small": (effect: "chimney_smoke", at: (-0.6, -0.6), lift: 86.0, every_ms: 700),
+    },
 )

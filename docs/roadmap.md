@@ -104,7 +104,7 @@ Towns that look like towns ([scenery](scenery.md), [D106](decisions.md), [D107](
 | V4 | ✅ **Done:** The example's meadow rebuilt as a town | walls, square, shops at their doors, yards |
 | V5 | ✅ **Done:** Blends between terrains | dirt meets grass with a soft edge |
 | V6 | ✅ **Done:** Roofs that hide when entered | a player walks into a house |
-| V7 | ✅ **Done: lit windows at night.** *Next: chimney smoke, ambient sounds* | a town breathes |
+| V7 | ✅ **Done: lit windows at night and chimney smoke** (`smoke` in `sprites.ron`). with an ambient bed per zone and per rectangle inside it, and three beds in the kit ([D127](decisions.md)). *Next: beds by hour or weather* | a town breathes |
 | V8 | ✅ **Done: the builder in the editor** ([D108](decisions.md)): a house, wall, gate, tower or prop drawn from options, a clickable grid of cells, a preview over the footprint and a size check in plain words ([objects](content/objects.md)) | a designer makes a house without drawing or code |
 
 ### Ideas (not scheduled)
@@ -116,5 +116,5 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 | Question | Blocks |
 |---|---|
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
-| ⚠ Open: whether a town may hold named regions of a zone, not only whole zones, and which town a zone shared by two would pay (W1, [towns](towns-and-politics.md)) | W1 follow-up |
+| ⚠ Open: whether a town may hold named regions of a zone, not only whole zones (sound already has rectangles, [D127](decisions.md)), and which town a zone shared by two would pay (W1, [towns](towns-and-politics.md)) | W1 follow-up |
 | ⚠ Open: whether home furniture moves to the objects layer, and objects a player can toggle (an open gate) ([scenery](scenery.md)) | V2 follow-up |

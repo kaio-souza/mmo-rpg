@@ -101,7 +101,11 @@ impl App {
                 &self.juice,
             ),
             (&mut self.items, &mut self.lights, &mut self.fog),
+            &mut self.smokes,
         );
+        for m in &self.smokes {
+            self.effects.puff(m, now_ms);
+        }
         self.effects.poll();
         self.effects.update(now_ms);
         self.effects.draw(now_ms, &mut self.items);
@@ -116,7 +120,7 @@ impl App {
         let input = self.take_input(&cam, now_ms);
         self.sound.poll();
         let here = self.state.me().map(|e| e.pos);
-        self.sound.music(here.and_then(|h| self.state.zone_at(h)));
+        self.sound.music(here.and_then(|h| self.state.zone_at(h)), here);
         if !self.log.error_new.is_empty() {
             self.sound.play(SoundEvent::UiError, None, 0);
         } else if !self.log.system_new.is_empty() {

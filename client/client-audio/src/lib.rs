@@ -17,7 +17,7 @@ mod wasapi_out;
 mod web_out;
 
 pub use base::SoundEvent;
-pub use bindings::{Binding, Bindings, ScreenTrack, SoundEntry, ZoneTrack, edge_fade, place};
+pub use bindings::{AmbientArea, Binding, Bindings, ScreenTrack, SoundEntry, ZoneTrack, edge_fade, place};
 pub use mixer::{MAX_VOICES, MUSIC_RAMP_FRAMES, Mixer, RATE, Volumes};
 pub use settings::Settings;
 
@@ -93,6 +93,7 @@ pub(crate) enum Order {
     Play { key: u32, sound: Sound, play: Play },
     Volumes(Volumes),
     Music { track: Option<(u32, Sound)>, gain: f32 },
+    Ambience { track: Option<(u32, Sound)>, gain: f32 },
 }
 
 /// The sound of the client. Load each file once with [`Audio::load`], then
@@ -105,6 +106,8 @@ pub struct Audio {
     /// The last music order sent, so a frame that changes nothing sends
     /// nothing.
     music: Option<(Option<SoundId>, f32)>,
+    /// The same for the ambient bed.
+    ambience: Option<(Option<SoundId>, f32)>,
 }
 
 /// A sound loaded into [`Audio`].
@@ -124,6 +127,7 @@ impl Audio {
                     _backend: Some(b),
                     sounds: Vec::new(),
                     music: None,
+                    ambience: None,
                 },
                 None,
             ),
@@ -138,6 +142,7 @@ impl Audio {
             _backend: None,
             sounds: Vec::new(),
             music: None,
+            ambience: None,
         }
     }
 
@@ -187,6 +192,28 @@ impl Audio {
         }
     }
 
+    /// Loops `track` on the Ambience channel at `gain` (0 to 1), crossing
+    /// over like [`Audio::music`]; `None` fades it out.
+    pub fn ambience(&mut self, track: Option<SoundId>, gain: f32) {
+        let gain = if track.is_some() {
+            gain.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        if let Some((t, g)) = self.ambience
+            && t == track
+            && (g - gain).abs() < 0.005
+        {
+            return;
+        }
+        self.ambience = Some((track, gain));
+        let Some(tx) = &self.to_mixer else { return };
+        let track = track.and_then(|id| Some((id.0, self.sounds.get(id.0 as usize)?.clone())));
+        if tx.send(Order::Ambience { track, gain }).is_err() {
+            self.to_mixer = None;
+        }
+    }
+
     pub fn set_settings(&mut self, s: &Settings) {
         if let Some(tx) = &self.to_mixer
             && tx.send(Order::Volumes(s.volumes())).is_err()
@@ -227,6 +254,7 @@ pub(crate) fn feed(mixer: &mut Mixer, orders: &std::sync::mpsc::Receiver<Order>,
             }
             Order::Volumes(v) => mixer.set_volumes(v),
             Order::Music { track, gain } => mixer.set_music(track, gain),
+            Order::Ambience { track, gain } => mixer.set_ambience(track, gain),
         }
     }
     mixer.render(out);

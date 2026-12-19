@@ -1,0 +1,19 @@
+// Which sound plays for each event; edit on the editor's Sounds screen.
+(
+    sounds: {
+        "marsh_night": (file: "sounds/ambience/marsh_night.ogg", license: "CC0", credit: "Synthesised for the kit (testes-arte/ambience-v1/make_ambience.py)"),
+        "meadow_wind": (file: "sounds/ambience/meadow_wind.ogg", license: "CC0", credit: "Synthesised for the kit (testes-arte/ambience-v1/make_ambience.py)"),
+        "town_murmur": (file: "sounds/ambience/town_murmur.ogg", license: "CC0", credit: "Synthesised for the kit (testes-arte/ambience-v1/make_ambience.py)"),
+    },
+    events: {
+    },
+    techniques: {
+    },
+    zones: {
+        "meadow": (music: "", volume: 1000, fade: 24, ambience: "meadow_wind", ambience_volume: 600, areas: [(min: (x: 2, y: 2), max: (x: 36, y: 27), ambience: "town_murmur", volume: 800, fade: 4)]),
+        "mud_marsh": (music: "", volume: 1000, fade: 24, ambience: "marsh_night", ambience_volume: 700),
+        "wolf_trail": (music: "", volume: 1000, fade: 24, ambience: "meadow_wind", ambience_volume: 600),
+    },
+    screens: {
+    },
+)

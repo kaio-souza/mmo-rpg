@@ -64,6 +64,7 @@ The zone map stores the number ([world](content/world.md#mapron)); this file is 
     },
     sprites: { "brazier": (frames: 4, fps: 6) },   // a sprite's fields win over its folder's
     lights: { "iron_vein": (radius: 2.0, color: (0.55, 0.75, 1.0), strength: 0.5) },
+    smoke: { "house_stone_small": (effect: "chimney_smoke", at: (-0.6, -0.6), lift: 86.0, every_ms: 700) },   // a chimney ([scenery](scenery.md#ambient-life))
 )
 ```
 
@@ -117,7 +118,7 @@ sequenceDiagram
 
 ## Sounds and music
 
-`sounds/sounds.ron` lists every sound file with its licence (`CC0`, `CC-BY-3.0`, `CC-BY-4.0` or `commissioned`) and credit, then binds them to events (hits, clicks, errors, System notices), techniques, zone music (fading in from the zone's edge) and screen music (`login`). Files are Ogg Vorbis at 44 100 Hz; an event picks among up to 8 variations. Edit it on the editor's **Sounds** screen.
+`sounds/sounds.ron` lists every sound file with its licence (`CC0`, `CC-BY-3.0`, `CC-BY-4.0` or `commissioned`) and credit, then binds them to events (hits, clicks, errors, System notices), techniques, zone music and a zone's ambient bed (`ambience`: wind, birds, a town's murmur; both fade in from the zone's edge, the bed on the Ambience volume; `areas` give a rectangle of the zone a bed of its own) and screen music (`login`). Files are Ogg Vorbis at 44 100 Hz; an event picks among up to 8 variations. Edit it on the editor's **Sounds** screen.
 
 ## Where art comes from
 
