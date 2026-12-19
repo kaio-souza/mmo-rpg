@@ -210,6 +210,12 @@ fn main() {
 }
 
 fn start(args: Args) -> Result<(), String> {
+    // A release made with `pack` ships the art as `assets.pak`.
+    #[cfg(not(target_arch = "wasm32"))]
+    match client_files::mount_pak(std::path::Path::new(&args.assets))? {
+        0 => {}
+        n => tracing::info!(files = n, "art read from {}.pak", args.assets),
+    }
     // The game's interface texts, read once; without them nothing is shown.
     client_ui::set_game(
         std::path::Path::new(&args.content),

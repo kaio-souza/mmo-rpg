@@ -92,31 +92,9 @@ pub fn remove_dir_all(path: impl AsRef<Path>) -> std::io::Result<()> {
 
 /// The entries of a folder of the bundle.
 pub fn list(dir: impl AsRef<Path>) -> std::io::Result<Vec<Entry>> {
-    let k = key(dir.as_ref());
-    let prefix = if k.is_empty() {
-        String::new()
-    } else {
-        format!("{k}/")
-    };
-    let mut out: Vec<Entry> = MOUNTED.with(|m| {
-        m.borrow()
-            .keys()
-            .filter_map(|p| p.strip_prefix(&prefix))
-            .map(|rest| match rest.split_once('/') {
-                Some((d, _)) => Entry {
-                    path: dir.as_ref().join(d),
-                    is_dir: true,
-                },
-                None => Entry {
-                    path: dir.as_ref().join(rest),
-                    is_dir: false,
-                },
-            })
-            .collect()
-    });
-    out.dedup();
+    let out = MOUNTED.with(|m| crate::bundle::list(&m.borrow(), dir.as_ref()));
     if out.is_empty() {
-        return Err(Error::new(ErrorKind::NotFound, k));
+        return Err(Error::new(ErrorKind::NotFound, key(dir.as_ref())));
     }
     Ok(out)
 }

@@ -15,7 +15,7 @@ One command for a game. It runs the kit's other tools, which must sit in the sam
 | `mmo fonts` | downloads the CJK font (zh, ja, ko) into `assets/fonts/`, checked by SHA-256; the same on Linux and Windows, it needs `curl` ([assets](assets.md#kit-defaults)) |
 | `mmo upgrade` | brings this game's content to the kit's [format](content/format.md); the old content is kept in `content-format<N>/` |
 | `mmo play --web [--name NAME] [--port P]` | `server --dev` with browsers on `127.0.0.1:7001`, and the browser client served at `http://127.0.0.1:P/` (8080) by `mmo` itself; it prints the link; Ctrl+C stops both |
-| `mmo publish [--out DIR] [--no-web]` | checks the game, then copies `content/`, `assets/`, `server` and `client` to `dist/` (or `DIR`), and writes `web/` (page, `client.js`, `client_bg.wasm`, `game.bundle`) to serve as static files; it refuses to overwrite a folder |
+| `mmo publish [--out DIR] [--no-web]` | checks the game (`validate`, then `pack`), then copies `content/`, `assets/`, `server` and `client` to `dist/` (or `DIR`) with `assets.pak`, and writes `web/` (page, `client.js`, `client_bg.wasm`, `game.bundle`) to serve as static files; it refuses to overwrite a folder |
 
 ## `editor`
 
@@ -58,9 +58,10 @@ Load tests: N connections with a behaviour, then a report (round trip, drops, cr
 bots --count 1000 --behavior walk --seconds 60
 bots --count 20 --behavior trade --seconds 600   # hunt, sell loot, repair, buy
 bots --count 200 --behavior seam --seconds 300   # cross between two zones
+bots --count 200 --behavior combat --seconds 300 # fight the nearest monster
 ```
 
-Behaviours: `idle`, `walk`, `trade`, `seam`.
+Behaviours: `idle`, `walk`, `trade`, `seam`, `combat`.
 
 ## `replay`
 
@@ -72,4 +73,10 @@ Re-runs a zone recording and compares the state hash of every tick ([runtime](ru
 
 ## `pack`
 
-Planned: check art against the grid and palette, cut CJK fonts to the characters in use, and build `assets.pak` for release. Today it is a stub; releases ship the `assets/` folder.
+`pack [GAME] [--out FILE] [--whole-fonts]` makes the one checked file a release ships for the art ([D128](decisions.md)). Nothing is written when a check fails.
+
+1. **Grid**: every PNG of `assets/` against the size the game draws it at, each problem in plain words ("a floor frame is 64×32 px; this one is 32×32"): a strip splits into whole frames and 1 or 4 rows (`sprites.ron`); floors 64×32 per frame; walls 64 wide; creature and equipment strips 64×64 per frame, a still creature picture at most 64 wide; icons 32×32; an anchor inside its frame; the login background 16:9 from 640×360; the game icon square, 32 to 512. Object sizes against their footprint stay in `validate`.
+2. **CJK font**: the faces the themes name for `zh`, `ja` and `ko` (`fonts/NotoSansCJK-Regular.ttc#0..2`) keep only the characters of the game's texts and the kit's interface texts in every language, plus ASCII, Latin-1, CJK punctuation, kana and full-width forms; the collection keeps its face numbers, so the themes are unchanged (the example: 19 MB to 1.4 MB). `--whole-fonts` keeps it whole. A font a theme also names for another language is never cut.
+3. **`assets.pak`** (default `GAME/assets.pak`): `assets/` in the bundle format of the browser's `game.bundle`. The desktop client reads it when its `assets/` folder is missing; the folder always wins.
+
+Palette checks are not built: the kit has no palette to check against yet (⚠ Open, [roadmap](roadmap.md#open-questions)).

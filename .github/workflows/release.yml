@@ -1,6 +1,6 @@
 # Release: a tag vX.Y.Z builds the kit for Linux and Windows and publishes one
 # package per system with SHA-256 sums. A package is a folder with the kit's
-# programs (mmo, server, client, editor, validate, admin, bots, replay,
+# programs (mmo, server, client, editor, validate, admin, bots, replay, pack,
 # web-bundle), the browser client in web/, the new-game template, the example
 # game and ops/. `mmo` finds the rest beside itself, so nothing needs Rust.
 name: release
@@ -14,7 +14,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  PACKAGES: -p mmo -p server -p client -p editor -p validate -p admin -p bots -p replay -p client-files
+  PACKAGES: -p mmo -p server -p client -p editor -p validate -p admin -p bots -p replay -p pack -p client-files
 
 jobs:
   # The browser client is the same for every system.
@@ -47,7 +47,7 @@ jobs:
         run: |
           name="mmo-kit-${GITHUB_REF_NAME}-linux-x86_64"
           mkdir -p "dist/$name"
-          for b in mmo server client editor validate admin bots replay web-bundle; do
+          for b in mmo server client editor validate admin bots replay pack web-bundle; do
             cp "target/release/$b" "dist/$name/"
           done
           cp -r kit-web "dist/$name/web"
@@ -89,7 +89,7 @@ jobs:
         run: |
           $name = "mmo-kit-$env:GITHUB_REF_NAME-windows-x86_64"
           New-Item -ItemType Directory -Force "dist/$name" | Out-Null
-          foreach ($b in "mmo","server","client","editor","validate","admin","bots","replay","web-bundle") {
+          foreach ($b in "mmo","server","client","editor","validate","admin","bots","replay","pack","web-bundle") {
             Copy-Item "target/release/$b.exe" "dist/$name/"
           }
           Copy-Item -Recurse kit-web "dist/$name/web"

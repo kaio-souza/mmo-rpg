@@ -1,6 +1,7 @@
-//! A game's files in one blob, for the browser client: `MMOBNDL1`, then for
-//! each file a `u32` path length, the path (UTF-8, `/`-separated), a `u32`
-//! data length and the data, all little-endian.
+//! A game's files in one blob: `MMOBNDL1`, then for each file a `u32` path
+//! length, the path (UTF-8, `/`-separated), a `u32` data length and the
+//! data, all little-endian. The browser client fetches one (`game.bundle`);
+//! a desktop release ships the game's art as one (`assets.pak`, by `pack`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -76,6 +77,47 @@ pub fn key(path: &Path) -> String {
     parts.join("/")
 }
 
+/// The entries of folder `dir` among the bundle's files, sorted.
+pub fn list(files: &Files, dir: &Path) -> Vec<crate::Entry> {
+    let k = key(dir);
+    let prefix = if k.is_empty() {
+        String::new()
+    } else {
+        format!("{k}/")
+    };
+    let mut out: Vec<crate::Entry> = files
+        .keys()
+        .filter_map(|p| p.strip_prefix(&prefix))
+        .map(|rest| match rest.split_once('/') {
+            Some((d, _)) => crate::Entry {
+                path: dir.join(d),
+                is_dir: true,
+            },
+            None => crate::Entry {
+                path: dir.join(rest),
+                is_dir: false,
+            },
+        })
+        .collect();
+    out.dedup();
+    out
+}
+
+/// The files under `from/` moved under `to/` (`assets/x.png` to
+/// `game/assets/x.png`); the others are dropped.
+pub fn rekey(files: Files, from: &str, to: &str) -> Files {
+    let from = format!("{from}/");
+    let to = if to.is_empty() {
+        String::new()
+    } else {
+        format!("{to}/")
+    };
+    files
+        .into_iter()
+        .filter_map(|(k, v)| k.strip_prefix(&from).map(|rest| (format!("{to}{rest}"), v)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,6 +133,30 @@ mod tests {
         let mut cut = encode(&f);
         cut.pop();
         assert!(decode(&cut).is_err());
+    }
+
+    #[test]
+    fn lists_and_moves_a_folder() {
+        let mut f = Files::new();
+        f.insert("assets/a.png".into(), vec![1]);
+        f.insert("assets/sprites/tiles/grass.png".into(), vec![2]);
+        f.insert("content/x.ron".into(), vec![3]);
+        let names: Vec<_> = list(&f, Path::new("assets"))
+            .into_iter()
+            .map(|e| (e.path.to_string_lossy().into_owned(), e.is_dir))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("assets/a.png".to_owned(), false),
+                ("assets/sprites".to_owned(), true)
+            ]
+        );
+        let moved = rekey(f, "assets", "game/art");
+        assert_eq!(
+            moved.keys().collect::<Vec<_>>(),
+            ["game/art/a.png", "game/art/sprites/tiles/grass.png"]
+        );
     }
 
     #[test]

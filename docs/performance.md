@@ -80,7 +80,7 @@ No game with separate worlds goes beyond ~3500 per world; everyone grows with mo
 
 Server: one thread pool for all zones with staggered ticks; per-player interest in parallel; cached line of sight; a cheap state hash; encode each entity once and share the bytes; no allocation in the tick (reused buffers); dense integer ids, no string lookups or `HashMap` on hot paths; seam ghosts as differences; a spatial grid; one creature per tile and a view radius; diffs only; degradation by levels; saving outside the tick in batches; argon2 on its own pool; TLS and idle connections in the gateway.
 
-Client: one sprite atlas; light in a shader; the floor pre-rendered per chunk; CJK fonts cut to the characters in use (planned in `pack`).
+Client: one sprite atlas; light in a shader; the floor pre-rendered per chunk; CJK fonts cut to the characters in use (`pack`, [tools](tools.md#pack)).
 
 Planned: lazy AI (monsters with no player near sleep), a bandwidth budget per player, CI benchmarks failing on a 5% regression.
 

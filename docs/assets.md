@@ -82,8 +82,12 @@ The kit carries what every game starts with, built into the client, the editor a
 - A theme or `light.ron` or `effects.ron` in the game replaces the kit's whole file. The editor's Theme screen lists both and saves an edited kit theme into the game's `themes/`.
 - An icon in the game with the same name replaces the kit's icon.
 - `text/<code>/ui.ron` in a game is laid **over** the kit's, key by key: a game lists only what it changes (its `ui.game.title` at least). A new language is a folder with its own `ui.ron`.
-- The CJK font (`zh`, `ja`, `ko`) is too big to embed: `mmo fonts`, run in the game folder, downloads it into `assets/fonts/` (the same on Linux and Windows; it needs `curl`, which Windows 10 and later have).
+- The CJK font (`zh`, `ja`, `ko`) is too big to embed: `mmo fonts`, run in the game folder, downloads it into `assets/fonts/` (the same on Linux and Windows; it needs `curl`, which Windows 10 and later have). A release cuts it to the characters the game uses ([`pack`](tools.md#pack)).
 - Interface sounds are planned here too (CC0, with credits; [D49](decisions.md)); the kit has none yet.
+
+## Releases: `assets.pak`
+
+`pack` checks every image against the grid and writes `assets/` as one file, `assets.pak`, with the CJK font cut; the desktop client reads it when there is no `assets/` folder beside it ([tools](tools.md#pack)). `mmo publish` runs it.
 
 ## Live art and sound
 

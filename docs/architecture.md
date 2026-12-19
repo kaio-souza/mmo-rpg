@@ -61,7 +61,7 @@ graph TD
     cnet[client-net] --> protocol
     client --> cstate & crender & caudio & cui & cnet & cfiles & i18n & kit
     validate --> defs & i18n
-    pack --> i18n
+    pack --> kit & cfiles
     bots --> cnet
     replay --> sim
     admin --> persistence & defs

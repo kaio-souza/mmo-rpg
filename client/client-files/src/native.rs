@@ -1,11 +1,30 @@
-//! Desktop: the disk.
+//! Desktop: the disk, and under it the game's art from `assets.pak` when a
+//! release ships that file in place of the folder ([`mount`]).
 
 use crate::Entry;
+use crate::bundle::{Files, key};
 use std::path::{Path, PathBuf};
+use std::sync::RwLock;
 use std::time::SystemTime;
 
+static MOUNTED: RwLock<Files> = RwLock::new(Files::new());
+
+/// Makes files readable where the disk has none (an `assets.pak`).
+pub fn mount(files: Files) {
+    if let Ok(mut m) = MOUNTED.write() {
+        m.extend(files);
+    }
+}
+
 pub fn read(path: impl AsRef<Path>) -> std::io::Result<Vec<u8>> {
-    std::fs::read(path)
+    match std::fs::read(path.as_ref()) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => MOUNTED
+            .read()
+            .ok()
+            .and_then(|m| m.get(&key(path.as_ref())).cloned())
+            .ok_or(e),
+        other => other,
+    }
 }
 
 pub fn write(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> std::io::Result<()> {
@@ -42,18 +61,34 @@ pub fn remove_dir_all(path: impl AsRef<Path>) -> std::io::Result<()> {
     std::fs::remove_dir_all(path)
 }
 
-/// The entries of a folder, unsorted.
+/// The entries of a folder, unsorted: the disk's, then the mounted ones
+/// the disk lacks.
 pub fn list(dir: impl AsRef<Path>) -> std::io::Result<Vec<Entry>> {
-    Ok(std::fs::read_dir(dir)?
-        .flatten()
-        .map(|e| {
-            let path = e.path();
-            Entry {
-                is_dir: path.is_dir(),
-                path,
-            }
-        })
-        .collect())
+    let dir = dir.as_ref();
+    let mounted = MOUNTED
+        .read()
+        .map(|m| crate::bundle::list(&m, dir))
+        .unwrap_or_default();
+    let mut out: Vec<Entry> = match std::fs::read_dir(dir) {
+        Ok(rd) => rd
+            .flatten()
+            .map(|e| {
+                let path = e.path();
+                Entry {
+                    is_dir: path.is_dir(),
+                    path,
+                }
+            })
+            .collect(),
+        Err(_) if !mounted.is_empty() => Vec::new(),
+        Err(e) => return Err(e),
+    };
+    for e in mounted {
+        if !out.iter().any(|o| o.path == e.path) {
+            out.push(e);
+        }
+    }
+    Ok(out)
 }
 
 /// Last change, for reloading files while the game runs (never in a browser).

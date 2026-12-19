@@ -5,6 +5,8 @@
 /examples/*/data
 /templates/*/data
 /examples/*/replays
+/examples/*/assets.pak
+/templates/*/assets.pak
 examples/everyday-system/assets/fonts/NotoSansCJK-Regular.ttc
 examples/everyday-system/assets/fonts/*.part
 __pycache__/

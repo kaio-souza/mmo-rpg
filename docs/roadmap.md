@@ -16,7 +16,7 @@ The engine runs two games: the example (Everyday System: zones, combat, titles, 
 | 6 | ✅ **Done: editor buttons** for "New game" and "Play" (they run `mmo`; [tools](tools.md#editor)) | a designer never opens a terminal |
 | 7 | ✅ **Done: kit defaults as one package** (`shared/kit/`: themes, fonts, interface icons, interface texts; [D111](decisions.md)) that the template and the example share, the game's file always winning. *Next: the CC0 interface sounds ([D49](decisions.md))* | defaults live in one place |
 | 8 | **Full world measured** (sim only done: `world_bench`, [performance](performance.md#full-world-with-combat-2026-12-14); *next: through the gateway with fighting bots placed in every zone*): 2000 bots with combat spread over the example's zones | the targets in [performance](performance.md) are measured |
-| 9 | **`pack`**: grid and palette checks, cut CJK fonts, `assets.pak` | releases ship one checked file |
+| 9 | ✅ **Done: `pack`**: grid checks, the CJK font cut to the characters in use, `assets.pak` read by the desktop client; `mmo publish` runs it ([tools](tools.md#pack), [D128](decisions.md)). *Palette checks wait for a palette (⚠ Open)* | releases ship one checked file |
 | 10 | ✅ **Done: layered characters** ([character parts](character-parts.md), [D87](decisions.md)): a look built from parts and palettes, sheets and protocol by part, the editor's Character screen. *Tintable top and legs in the template (`cloth` palette), with a vest, a short top, shorts and boots. Armour drawn on a look part ([D123](decisions.md)), with head and feet slots, tinted armour and the off hand on a part ([D124](decisions.md)); the template has a jerkin, a cap, boots and a robe. Next: art drawn by hand or generated rather than made from other layers, pieces that hide a part* | a character's look is combinations, not one sprite each |
 | 11 | ✅ **Done: browser client in releases**: `mmo publish` writes `web/` (page, `.wasm`, `game.bundle`) beside the desktop package, and `mmo play --web` plays it locally ([web](web.md)). The prebuilt kit carries `web/` | a game is playable from a link |
 | 12 | ✅ **Done: touch and phones** ([touch](touch.md), [D88](decisions.md)): gestures, the floating stick, touch sizes in the theme, on-screen keys, the phone's keyboard in the browser, one window at a time, interface size. *Next: windows that fill a phone's screen, minimap and log for small screens* | the template is playable on a phone in the browser |
@@ -115,6 +115,8 @@ Ideas to make a creator's life easier: sprites baked from voxel and 3D models, a
 
 | Question | Blocks |
 |---|---|
+| ⚠ Open: the palette `pack` would check art against: a game-wide palette file (with its editor screen) or per-folder limits; the kit has none yet ([tools](tools.md#pack)) | palette checks in `pack` |
+| ⚠ Open: chat in Chinese or Korean beyond the characters a packed game's texts use shows boxes; whether `pack` keeps a common set (the 3500 common hanzi, the 2350 KS X 1001 hangul) ([D128](decisions.md)) | CJK chat in packed releases |
 | ⚠ Open: check that overload levels N1 and N2 thin AI and far updates as designed ([runtime](runtime.md)) | crowded zones |
 | ⚠ Open: whether a town may hold named regions of a zone, not only whole zones (sound already has rectangles, [D127](decisions.md)), and which town a zone shared by two would pay (W1, [towns](towns-and-politics.md)) | W1 follow-up |
 | ⚠ Open: whether home furniture moves to the objects layer, and objects a player can toggle (an open gate) ([scenery](scenery.md)) | V2 follow-up |

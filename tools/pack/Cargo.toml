@@ -8,6 +8,13 @@ publish = false
 [lints]
 workspace = true
 
+[dev-dependencies]
+fontdue.workspace = true
+
 [dependencies]
-base.workspace = true
-i18n.workspace = true
+kit.workspace = true
+client-files.workspace = true
+allsorts.workspace = true
+png.workspace = true
+ron.workspace = true
+serde.workspace = true

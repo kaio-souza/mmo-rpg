@@ -168,6 +168,11 @@ fn publish(out: &Path, web: bool) -> Outcome {
             out.display()
         ));
     }
+    // The art checked against the grid, with the CJK font cut: what a
+    // player's client needs in place of assets/ (the server keeps the
+    // folder). Made first, so a failed check leaves no half package.
+    let packed = std::env::temp_dir().join(format!("mmo-publish-{}.pak", std::process::id()));
+    run("pack", &[".", "--out", &packed.to_string_lossy()])?;
     at(std::fs::create_dir_all(out), out)?;
     for dir in ["content", "assets"] {
         copy_dir(Path::new(dir), &out.join(dir))?;
@@ -175,14 +180,20 @@ fn publish(out: &Path, web: bool) -> Outcome {
     for (from, file) in &binaries {
         at(std::fs::copy(from, out.join(file)), from)?;
     }
+    let pak = out.join("assets.pak");
+    at(std::fs::copy(&packed, &pak), &packed)?;
+    let _ = std::fs::remove_file(&packed);
     if web {
         write_web(&out.join("web"))?;
         println!(
-            "package in {}: content, assets, server, client, web/ (serve it as static files; the server takes browsers with --ws-address)",
+            "package in {}: content, assets, assets.pak, server, client, web/ (serve it as static files; the server takes browsers with --ws-address)",
             out.display()
         );
     } else {
-        println!("package in {}: content, assets, server, client", out.display());
+        println!(
+            "package in {}: content, assets, assets.pak, server, client",
+            out.display()
+        );
     }
     Ok(())
 }

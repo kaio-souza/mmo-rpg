@@ -35,7 +35,9 @@
 
         // tools/
         "validate": ["defs", "i18n"],
-        "pack": ["i18n"],
+        // The kit's themes and texts (kit) and the pak format, the same as
+        // the browser's bundle (client-files).
+        "pack": ["kit", "client-files"],
         "bots": ["client-net"],
         "replay": ["sim"],
         "admin": ["persistence", "defs"],

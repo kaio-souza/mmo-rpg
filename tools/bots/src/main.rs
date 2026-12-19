@@ -34,6 +34,9 @@ enum Behavior {
     /// crossings, any second `Welcome` (a crossing must not be a new entry)
     /// and bots that stop moving.
     Seam,
+    /// Fight only: walk to the nearest monster in sight and attack it.
+    /// Orders are spread over ticks to avoid spikes.
+    Combat,
 }
 
 #[derive(Parser, Debug)]
@@ -233,6 +236,7 @@ fn bot(
     let epoch = Instant::now();
     let mut next_move = epoch + Duration::from_millis(rng.next(2000));
     let mut next_ping = epoch + Duration::from_millis(rng.next(1000));
+    let mut next_combat = epoch + Duration::from_millis(rng.next(300) + 300);
     let mut ping_n = 0u32;
     let mut sent_at: Vec<(u32, Instant)> = Vec::new();
     // What the trading bot keeps: who is around, what it carries and
@@ -428,6 +432,24 @@ fn bot(
                 destination: TilePos::new(pos.x + dx, pos.y + dy),
             });
             next_move = now + Duration::from_millis(1000 + rng.next(2000));
+        }
+        if behavior == Behavior::Combat && now >= next_combat {
+            // The nearest monster in sight: walk up to it, then strike.
+            let near = monsters
+                .iter()
+                .filter(|(_, p)| p.distance(pos) <= 20)
+                .min_by_key(|(_, p)| p.distance(pos));
+            if let Some((target, pos_monster)) = near {
+                if pos_monster.distance(pos) > 1 {
+                    conn.send(&ClientMsg::Move {
+                        destination: *pos_monster,
+                    });
+                } else {
+                    conn.send(&ClientMsg::Attack { target: *target });
+                }
+            }
+            // 0.3–0.8 s between orders, so bots do not act on the same tick.
+            next_combat = now + Duration::from_millis(300 + rng.next(500));
         }
         std::thread::sleep(Duration::from_millis(20));
     }
