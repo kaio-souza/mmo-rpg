@@ -84,7 +84,18 @@ fn run(args: &Args) -> Result<(), String> {
         ));
     }
     let out = args.out.clone().unwrap_or_else(|| args.game.join("assets.pak"));
-    if out.starts_with(&assets) {
+    // Compared whole: `./game/assets/x.pak` is inside `game/assets` too.
+    let absolute = |p: &Path| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
+    let inside = |p: &Path| {
+        let (p, a) = (absolute(p), absolute(&assets));
+        let plain = |p: PathBuf| {
+            p.components()
+                .filter(|c| *c != std::path::Component::CurDir)
+                .collect::<PathBuf>()
+        };
+        plain(p).starts_with(plain(a))
+    };
+    if inside(&out) {
         return Err(format!("{}: the pak cannot go inside assets/", out.display()));
     }
     let mut files = read_dir(&assets, "assets")?;
@@ -204,6 +215,19 @@ mod tests {
         // Japanese and Korean interface texts of the kit.
         assert!(t.chars().any(|c| ('\u{3040}'..='\u{30FF}').contains(&c)));
         assert!(t.chars().any(|c| ('\u{AC00}'..='\u{D7A3}').contains(&c)));
+    }
+
+    #[test]
+    fn the_pak_never_goes_inside_assets() {
+        let game = root().join("templates/new-game");
+        for out in [game.join("assets/x.pak"), game.join("./assets/./x.pak")] {
+            let args = Args {
+                game: game.clone(),
+                out: Some(out),
+                whole_fonts: true,
+            };
+            assert!(run(&args).unwrap_err().contains("inside assets/"));
+        }
     }
 
     #[test]

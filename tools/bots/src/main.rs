@@ -34,8 +34,9 @@ enum Behavior {
     /// crossings, any second `Welcome` (a crossing must not be a new entry)
     /// and bots that stop moving.
     Seam,
-    /// Fight only: walk to the nearest monster in sight and attack it.
-    /// Orders are spread over ticks to avoid spikes.
+    /// Fight only: walk to the nearest monster in sight and attack it, or
+    /// roam to find one. Orders are spread over ticks to avoid spikes; the
+    /// report counts blows landed, kills and the bots' own falls.
     Combat,
 }
 
@@ -87,6 +88,10 @@ struct Stats {
     stuck: AtomicU64,
     /// Bots that fell (a monster on the way) and gave up to stand again.
     falls: AtomicU64,
+    /// `combat`: blows the bots landed, monsters they killed, bots killed.
+    blows: AtomicU64,
+    kills: AtomicU64,
+    deaths: AtomicU64,
 }
 
 fn main() -> ExitCode {
@@ -150,6 +155,14 @@ fn main() -> ExitCode {
                 stats.rewelcomes.load(Ordering::Relaxed),
                 stats.stuck.load(Ordering::Relaxed),
                 stats.falls.load(Ordering::Relaxed),
+            );
+        }
+        if args.behavior == Behavior::Combat {
+            println!(
+                "        blows landed {}  kills {}  bots killed {}",
+                stats.blows.load(Ordering::Relaxed),
+                stats.kills.load(Ordering::Relaxed),
+                stats.deaths.load(Ordering::Relaxed),
             );
         }
         last_msgs = msgs;
@@ -237,6 +250,8 @@ fn bot(
     let mut next_move = epoch + Duration::from_millis(rng.next(2000));
     let mut next_ping = epoch + Duration::from_millis(rng.next(1000));
     let mut next_combat = epoch + Duration::from_millis(rng.next(300) + 300);
+    // `combat`: down after a fall, until the server says otherwise.
+    let mut down = false;
     let mut ping_n = 0u32;
     let mut sent_at: Vec<(u32, Instant)> = Vec::new();
     // What the trading bot keeps: who is around, what it carries and
@@ -317,6 +332,25 @@ fn bot(
                     stats.falls.fetch_add(1, Ordering::Relaxed);
                     conn.send(&ClientMsg::GiveUp);
                     leg = 0;
+                }
+                // Fallen in a fight: counted once, then stand up at the
+                // spawn and roam back to the monsters.
+                ServerMsg::Stats(st) if behavior == Behavior::Combat => {
+                    if st.fallen && !down {
+                        stats.deaths.fetch_add(1, Ordering::Relaxed);
+                        conn.send(&ClientMsg::GiveUp);
+                    }
+                    down = st.fallen;
+                }
+                ServerMsg::Combat { events } if behavior == Behavior::Combat => {
+                    for e in events.iter().filter(|e| e.attacker == me) {
+                        if e.damage.is_some() {
+                            stats.blows.fetch_add(1, Ordering::Relaxed);
+                        }
+                        if e.killed {
+                            stats.kills.fetch_add(1, Ordering::Relaxed);
+                        }
+                    }
                 }
                 ServerMsg::Error { code, .. } => {
                     eprintln!("bot {i}: server error {code:?}");
@@ -439,17 +473,24 @@ fn bot(
                 .iter()
                 .filter(|(_, p)| p.distance(pos) <= 20)
                 .min_by_key(|(_, p)| p.distance(pos));
-            if let Some((target, pos_monster)) = near {
-                if pos_monster.distance(pos) > 1 {
-                    conn.send(&ClientMsg::Move {
-                        destination: *pos_monster,
-                    });
-                } else {
-                    conn.send(&ClientMsg::Attack { target: *target });
-                }
-            }
             // 0.3–0.8 s between orders, so bots do not act on the same tick.
             next_combat = now + Duration::from_millis(300 + rng.next(500));
+            match near {
+                Some((_, at)) if at.distance(pos) > 1 => {
+                    conn.send(&ClientMsg::Move { destination: *at });
+                }
+                Some((target, _)) => conn.send(&ClientMsg::Attack { target: *target }),
+                // Nothing in sight (a town): roam up to 20 tiles, and let the
+                // walk take 3–5 s before looking again.
+                None => {
+                    let dx = rng.next(41) as i32 - 20;
+                    let dy = rng.next(41) as i32 - 20;
+                    conn.send(&ClientMsg::Move {
+                        destination: TilePos::new(pos.x + dx, pos.y + dy),
+                    });
+                    next_combat = now + Duration::from_millis(3000 + rng.next(2000));
+                }
+            }
         }
         std::thread::sleep(Duration::from_millis(20));
     }

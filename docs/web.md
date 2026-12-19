@@ -52,7 +52,7 @@ cargo install wasm-bindgen-cli --version "$(grep -A1 '^name = "wasm-bindgen"$' C
 
 `out/web` then holds `index.html`, `client.js`, `client_bg.wasm` and `game.bundle`. Serve it as static files from any web server (HTTPS in production); the browser needs `.wasm` served as `application/wasm`.
 
-`game.bundle` is the game's `content/` and `assets/` in one file, written by `web-bundle CONTENT ASSETS OUT` (crate `client-files`). Rebuild it whenever the game's files change; the `.wasm` only changes with the kit.
+`game.bundle` is the game's `content/` and `assets/` in one file, written by `web-bundle CONTENT ASSETS OUT` (crate `client-files`); `ASSETS` may be the `assets.pak` made by [`pack`](tools.md#pack), as `mmo publish` does, so the browser gets the checked art and the cut CJK font. Rebuild it whenever the game's files change; the `.wasm` only changes with the kit.
 
 ## Server
 

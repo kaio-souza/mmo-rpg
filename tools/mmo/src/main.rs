@@ -173,27 +173,38 @@ fn publish(out: &Path, web: bool) -> Outcome {
     // folder). Made first, so a failed check leaves no half package.
     let packed = std::env::temp_dir().join(format!("mmo-publish-{}.pak", std::process::id()));
     run("pack", &[".", "--out", &packed.to_string_lossy()])?;
-    at(std::fs::create_dir_all(out), out)?;
+    let result = write_package(out, &binaries, &packed, web);
+    let _ = std::fs::remove_file(&packed);
+    result?;
+    let web_note = if web {
+        "; web/ (serve it as static files; the server takes browsers with --ws-address)"
+    } else {
+        ""
+    };
+    println!(
+        "package in {}: server, content/, assets/ (the server); client/ with client, content/, assets.pak (players){web_note}",
+        out.display()
+    );
+    Ok(())
+}
+
+/// The server's part at the top (it serves live art from `assets/`); the
+/// players' part in `client/`, with the art as the one checked file.
+fn write_package(out: &Path, binaries: &[(PathBuf, String)], packed: &Path, web: bool) -> Outcome {
+    let player = out.join("client");
+    at(std::fs::create_dir_all(&player), &player)?;
     for dir in ["content", "assets"] {
         copy_dir(Path::new(dir), &out.join(dir))?;
     }
-    for (from, file) in &binaries {
-        at(std::fs::copy(from, out.join(file)), from)?;
+    copy_dir(Path::new("content"), &player.join("content"))?;
+    for (from, file) in binaries {
+        let to = if file.starts_with("client") { &player } else { out };
+        at(std::fs::copy(from, to.join(file)), from)?;
     }
-    let pak = out.join("assets.pak");
-    at(std::fs::copy(&packed, &pak), &packed)?;
-    let _ = std::fs::remove_file(&packed);
+    let pak = player.join("assets.pak");
+    at(std::fs::copy(packed, &pak), packed)?;
     if web {
-        write_web(&out.join("web"))?;
-        println!(
-            "package in {}: content, assets, assets.pak, server, client, web/ (serve it as static files; the server takes browsers with --ws-address)",
-            out.display()
-        );
-    } else {
-        println!(
-            "package in {}: content, assets, assets.pak, server, client",
-            out.display()
-        );
+        write_web(&out.join("web"), &pak)?;
     }
     Ok(())
 }
@@ -231,15 +242,19 @@ fn kit_web() -> Outcome<PathBuf> {
 }
 
 /// The browser client of this game in `to`: the kit's page and code, and
-/// the game's `content/` and `assets/` as `game.bundle`.
-fn write_web(to: &Path) -> Outcome {
+/// the game's `content/` and `assets` (the folder, or a pak made by `pack`)
+/// as `game.bundle`.
+fn write_web(to: &Path, assets: &Path) -> Outcome {
     let kit = kit_web()?;
     at(std::fs::create_dir_all(to), to)?;
     for f in WEB_FILES {
         at(std::fs::copy(kit.join(f), to.join(f)), &kit.join(f))?;
     }
     let bundle = to.join("game.bundle");
-    run("web-bundle", &["content", "assets", &bundle.to_string_lossy()])
+    run(
+        "web-bundle",
+        &["content", &assets.to_string_lossy(), &bundle.to_string_lossy()],
+    )
 }
 
 /// The server and the browser client: the page on `port`, the server's
@@ -250,7 +265,7 @@ fn play_web(name: Option<&str>, port: u16) -> Outcome {
         return Err(format!("something already listens on {PLAY_ADDR}: stop it first"));
     }
     let page = std::env::temp_dir().join(format!("mmo-web-{}", std::process::id()));
-    write_web(&page)?;
+    write_web(&page, Path::new("assets"))?;
     let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, port))
         .map_err(|e| format!("cannot serve the page on port {port}: {e}"))?;
     let mut server = Command::new(tool("server"))

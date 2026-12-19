@@ -99,9 +99,13 @@ fn one(rel: &str, w: u32, h: u32, manifest: &Manifest) -> Vec<String> {
             let layout = manifest.sprites.get(name).copied().unwrap_or_default().over(base);
             sprite(folder, w, h, layout)
         }
-        (Some("ui"), Some("login_background.png")) if w < 640 || h < 360 || w * 9 != h * 16 => vec![format!(
-            "the login background is 16:9 and at least 640×360 px; this one is {w}×{h}"
-        )],
+        (Some("ui"), Some("login_background.png"))
+            if w < 640 || h < 360 || u64::from(w) * 9 != u64::from(h) * 16 =>
+        {
+            vec![format!(
+                "the login background is 16:9 and at least 640×360 px; this one is {w}×{h}"
+            )]
+        }
         (Some("ui"), Some("game_icon.png")) if w != h || !(32..=512).contains(&w) => vec![format!(
             "the game icon is square, 32 to 512 px; this one is {w}×{h}"
         )],

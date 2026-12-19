@@ -104,8 +104,8 @@ Or press **Package** in the editor's left bar: it asks a name, then writes `dist
 
 | Part | For |
 |---|---|
-| `server`, `content/` | the machine that runs the world |
-| `client`, `assets/` | players on the same system |
+| `server`, `content/`, `assets/` | the machine that runs the world (it sends new art to players from `assets/`) |
+| `client/` (`client`, `content/`, `assets.pak`) | players on the same system: hand out this folder; the art is one checked file, the CJK font cut ([`pack`](tools.md#pack)) |
 | `web/` | a link: serve it as static files; the server takes browsers on `--ws-address` ([web](web.md)) |
 
 The programs are the kit's own, built for the system the editor or `mmo` runs on: a Windows client comes from the Windows kit release (or a kit built on Windows). A package is a folder; uploading it is the next step of the [roadmap](roadmap.md).

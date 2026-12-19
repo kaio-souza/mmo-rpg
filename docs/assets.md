@@ -87,7 +87,7 @@ The kit carries what every game starts with, built into the client, the editor a
 
 ## Releases: `assets.pak`
 
-`pack` checks every image against the grid and writes `assets/` as one file, `assets.pak`, with the CJK font cut; the desktop client reads it when there is no `assets/` folder beside it ([tools](tools.md#pack)). `mmo publish` runs it.
+`pack` checks every image against the grid and writes `assets/` as one file, `assets.pak`, with the CJK font cut; the desktop client reads it when there is no `assets/` folder beside it ([tools](tools.md#pack)). `mmo publish` runs it and puts it in the players' `client/` folder and in the browser's `game.bundle`.
 
 ## Live art and sound
 
