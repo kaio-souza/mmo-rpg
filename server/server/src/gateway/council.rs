@@ -315,6 +315,11 @@ impl Gateway {
         let mut sends: Vec<(ConnectionId, Option<protocol::TownInfo>)> = Vec::new();
         for (player, c) in &self.players {
             let Some(conn) = self.conns.get(c) else { continue };
+            // Not before `Welcome`: between asking to enter and the zone's
+            // answer the player has a zone but is not in the game yet.
+            if !matches!(conn.phase, Phase::InZone(_)) {
+                continue;
+            }
             let Some(zone) = self.in_game.get(player).map(|w| w.zone) else {
                 continue;
             };
