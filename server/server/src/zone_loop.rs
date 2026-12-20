@@ -70,6 +70,9 @@ struct Stats {
     /// Part of `total` spent inside `Zone::tick` (the rest: commands, encoding, sending).
     sim: Duration,
     worst: Duration,
+    /// Slowest `Zone::tick` alone, and slowest checkpoint (snapshot of every player).
+    worst_sim: Duration,
+    worst_checkpoint: Duration,
 }
 
 pub struct ZoneSlot {
@@ -216,12 +219,15 @@ impl ZoneTask {
             Ok(()) => {
                 self.publish();
                 if self.zone.tick_count().0.is_multiple_of(CHECKPOINT_TICKS) {
+                    let t = Instant::now();
                     self.checkpoint();
+                    self.stats.worst_checkpoint = self.stats.worst_checkpoint.max(t.elapsed());
                 }
             }
             Err(_) => self.recover(),
         }
         self.stats.sim += sim_took;
+        self.stats.worst_sim = self.stats.worst_sim.max(sim_took);
         self.measure(started.elapsed());
     }
 
@@ -493,6 +499,8 @@ impl ZoneTask {
                 mean_us = (self.stats.total / self.stats.ticks).as_micros() as u64,
                 sim_us = (self.stats.sim / self.stats.ticks).as_micros() as u64,
                 worst_us = self.stats.worst.as_micros() as u64,
+                worst_sim_us = self.stats.worst_sim.as_micros() as u64,
+                worst_checkpoint_us = self.stats.worst_checkpoint.as_micros() as u64,
                 "tick stats (5 s)"
             );
             self.stats = Stats::default();
