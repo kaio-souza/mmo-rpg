@@ -1,6 +1,7 @@
 //! Tick cost of a whole world: N players with combat, spread over every
 //! zone of a game (instances left out), each zone ticked in turn.
-//! `cargo run --release -p sim --example world_bench -- 2000 examples/everyday-system/content [ticks]`
+//! `cargo run --release -p sim --example world_bench -- 2000 examples/everyday-system/content [ticks] [--sync] [--load n1|n2]`
+//! `--load` ticks every zone at that overload level, to measure what N1 and N2 save.
 //! Players walk to the nearest monster in sight and attack it; the fallen
 //! give up at once and come back. It reports, per tick, the sum over all
 //! zones (one thread) and the slowest single zone (zones run on separate threads).
@@ -18,6 +19,16 @@ fn main() {
         .unwrap_or(2000);
     let dir = std::env::args().nth(2).unwrap();
     let sync = std::env::args().any(|a| a == "--sync");
+    let args: Vec<String> = std::env::args().collect();
+    let level = match args
+        .iter()
+        .position(|a| a == "--load")
+        .map(|i| args[i + 1].as_str())
+    {
+        Some("n1") => LoadLevel::N1,
+        Some("n2") => LoadLevel::N2,
+        _ => LoadLevel::N0,
+    };
     let ticks: usize = std::env::args()
         .nth(3)
         .and_then(|a| a.parse().ok())
@@ -65,6 +76,8 @@ fn main() {
     let (mut sum_total, mut sum_worst, mut zone_total, mut zone_worst) = (0u128, 0u128, 0u128, 0u128);
     let mut cmds: Vec<Command> = Vec::new();
     let mut spikes: Vec<(u128, usize, usize)> = Vec::new();
+    // Moves sent to players: what N2 thins.
+    let mut moves = 0usize;
     for t in 0..ticks {
         let mut sum = 0u128;
         let mut slowest = 0u128;
@@ -105,11 +118,12 @@ fn main() {
                 &TickInput {
                     commands: &cmds,
                     now_unix: 0,
-                    load: LoadLevel::N0,
+                    load: level,
                 },
                 out,
             );
             let us = start.elapsed().as_micros();
+            moves += out.views.iter().map(|(_, v)| v.moved.len()).sum::<usize>();
             spikes.push((us, t, zi));
             sum += us;
             slowest = slowest.max(us);
@@ -125,11 +139,12 @@ fn main() {
     }
     let t = ticks as u128;
     println!(
-        "{n} players over {} zones, {ticks} ticks: all zones in turn mean {} us worst {} us; slowest zone mean {} us worst {} us",
+        "{n} players over {} zones, {ticks} ticks: all zones in turn mean {} us worst {} us; slowest zone mean {} us worst {} us; {} moves sent per tick",
         zones.len(),
         sum_total / t,
         sum_worst,
         zone_total / t,
-        zone_worst
+        zone_worst,
+        moves / ticks
     );
 }

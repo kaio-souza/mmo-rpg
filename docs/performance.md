@@ -89,6 +89,17 @@ Measured per system inside `Zone::tick` on `world_bench` (2000 players, seven zo
 
 Old and new run in turn five times on the i5-10210U (`world_bench 2000 ... 400`; the machine's speed changed during the runs, so pairs are compared): slowest zone mean **8.0–15.3 ms → 3.9–6.7 ms** (43–67% of before, median 48%), its worst tick **24–46 ms → 9–23 ms**; all zones in turn 28–49 ms → 17–27 ms.
 
+## Overload levels measured (2026-12-21)
+
+`world_bench N content 300 --load n0|n1|n2` ticks every zone at one overload level (same seed, same players, i5-10210U, two runs each, the machine's speed drifting between runs):
+
+| Players | Level | Slowest zone mean | All zones in turn | Moves sent per tick |
+|---|---|---|---|---|
+| 300 | N0 / N1 / N2 | 0.75 / 0.75–0.77 / 0.75–0.79 ms | 3.5 / 3.5–3.7 / 3.6–3.7 ms | 1445 / 1445 / 1444 |
+| 2000 | N0 / N1 / N2 | 7.9 / 7.8 / 9.1 ms | 31.8 / 31.5 / 37.0 ms | 51 564 / 51 564 / 51 501 |
+
+Within noise, neither level makes a tick cheaper nor sends fewer moves ([D132](decisions.md)): a monster with no player near has no target and costs little already, and N2 only shifts a far move by one tick.
+
 ## Seams (Phase 10)
 
 Gateway and two zones in three processes on one machine, `--threads 2` each, `bots --behavior seam` across the border.
@@ -123,7 +134,7 @@ Planned: lazy AI (monsters with no player near sleep), a bandwidth budget per pl
 
 ## How to measure
 
-Whole game, sim only: `cargo run --release -p sim --example world_bench -- 2000 <content dir> [ticks] [--sync]` (it prints the eight slowest zone ticks and when they happened).
+Whole game, sim only: `cargo run --release -p sim --example world_bench -- 2000 <content dir> [ticks] [--sync] [--load n1|n2]` (it prints the eight slowest zone ticks and when they happened).
 
 ```sh
 server --mode all --zone load_test --dev
