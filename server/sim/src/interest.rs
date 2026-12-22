@@ -18,6 +18,13 @@ use world::{SpatialGrid, TileMap};
 /// Below this many players the work stays on the calling thread.
 const PARALLEL_MIN_PLAYERS: usize = 64;
 
+/// Most players in one parallel piece. Zones share the thread pool, and a
+/// zone waiting for a piece another thread took also takes pieces of other
+/// zones while it waits; short pieces keep a quiet zone from waiting on a
+/// long piece of a crowded one (a 200-player zone hit 64 ms beside a
+/// 1100-player one with unbounded pieces).
+const PARALLEL_CHUNK: usize = 16;
+
 /// Overload N2: an observer is sent far moves on one tick in this many
 /// (two steps, staggered by player), only the last tile of each (decision D133).
 const FAR_MOVE_PERIOD: u64 = 2 * base::STEP_TICKS;
@@ -170,6 +177,7 @@ pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
         observers
             .par_iter_mut()
             .take(count)
+            .with_max_len(PARALLEL_CHUNK)
             .map_init(Vec::new, |near, o| ctx.view_of(o, near))
             .collect()
     } else {

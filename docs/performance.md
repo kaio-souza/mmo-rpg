@@ -105,6 +105,14 @@ Within noise, neither level makes a tick cheaper nor sends fewer moves ([D132](d
 - N2 now sends far moves to each player on one tick in eight, staggered by player, only the last tile ([D133](decisions.md)): **51 501 → 47 009 moves per tick (−9%)**, tick time unchanged (5.5–5.7 ms slowest zone). The saving is bandwidth: most moves are near ones, since the bots crowd around monsters.
 - Line of sight walked once per pair of players (the one with the lower id walks, the other reads) was built and measured: the same moves, and **5–15% slower** (slowest zone 5.1–5.9 → 5.8–7.1 ms). Pairs of players are almost always settled by the sight cache or the open-quadrant check already; the lookup and the second pass cost more than the walks saved. Dropped ([D133](decisions.md)).
 
+## Worst ticks found (2026-12-22)
+
+The server now logs every simulation tick over 50 ms as `slow tick`, with its four slowest systems (`Zone::tick_with` marks each system; the server times the gaps, the zone reads no clock).
+
+- **Balanced** (seven groups of 286 `combat` bots, 240 s, same pinning as above, after [D133](decisions.md)): zone means **2.0–4.3 ms**, worst tick 26 ms, no 5 s window over 50 ms, no load level change; bots' rtt p99 28–42 ms.
+- **Unbalanced** (1100–1200 bots in meadow, about 200 in two other zones, 150 s): the only slow ticks outside meadow were spent in `interest`, 64 of 66 ms in a 200-player zone. `interest` is the one parallel system and the zones share the thread pool: a zone waiting for a piece another thread took steals pieces of the crowded zone meanwhile, and waits for them to end. **Pieces capped at 16 players** ([D134](decisions.md)): that zone went from a 5.0 ms mean and 66 ms worst to **2.1 ms and 14 ms**, and no tick over 50 ms remained in any zone (meadow itself: 23–27 ms mean, worst 49–50 ms with 1000–1100 players).
+- The 80–110 ms ticks of 2026-12-19 came with crowds drifting to 430–460 in a zone, which matches this.
+
 ## Seams (Phase 10)
 
 Gateway and two zones in three processes on one machine, `--threads 2` each, `bots --behavior seam` across the border.
@@ -146,7 +154,7 @@ server --mode all --zone load_test --dev
 bots --count 1000 --behavior walk --seconds 60
 ```
 
-The server logs tick statistics every 5 s (mean, sim time, worst) and each zone's load level.
+The server logs tick statistics every 5 s (mean, sim time, worst sim and checkpoint) and each zone's load level, and every tick over 50 ms with its slowest systems (`slow tick`). Groups created with `--start-zone` keep their place only once a checkpoint saved them: keep that server up 30 s.
 
 Full world through the gateway: create each group of bots in its zone once, then run them all against one server (`--dev` keeps names as characters, so each returns where it stopped):
 

@@ -25,6 +25,8 @@ const N2_ABOVE: Duration = Duration::from_millis(50);
 const N3_AFTER: Duration = Duration::from_secs(5);
 /// Batch save interval: 30 s.
 const CHECKPOINT_TICKS: u64 = 30 * TICKS_PER_SECOND;
+/// A simulation tick slower than this is logged with its slowest systems.
+const SLOW_TICK: Duration = Duration::from_millis(50);
 /// Phase 10: a neighbor gets ghosts at least this often, even with nothing
 /// new, so it knows this zone is up (`sim::GHOST_TIMEOUT_TICKS` is 20).
 const GHOST_HEARTBEAT_TICKS: u64 = 5;
@@ -49,6 +51,8 @@ pub struct ZoneTask {
     replay_dir: PathBuf,
     /// Development aid: panic on this tick to exercise recovery.
     panic_at_tick: Option<u64>,
+    /// Time per system of the last tick, for the slow-tick log.
+    stages: Vec<(&'static str, Duration)>,
     stats: Stats,
     /// Coins by source since the last checkpoint (phase 7): one row per
     /// source every 30 s instead of a row per tick.
@@ -138,6 +142,7 @@ impl ZoneTask {
             n2_since: None,
             replay_dir,
             panic_at_tick,
+            stages: Vec::new(),
             stats: Stats::default(),
             coins: BTreeMap::new(),
             taxes: BTreeMap::new(),
@@ -208,13 +213,37 @@ impl ZoneTask {
         let panic_at = self.panic_at_tick;
         let zone = &mut self.zone;
         let out = &mut self.out;
+        let stages = &mut self.stages;
+        stages.clear();
+        let mut last = Instant::now();
         let result = catch_unwind(AssertUnwindSafe(|| {
             if panic_at == Some(zone.tick_count().0 + 1) {
                 panic!("panic requested by --debug-panic-tick");
             }
-            zone.tick(&input, out);
+            zone.tick_with(&input, out, &mut |name| {
+                let now = Instant::now();
+                stages.push((name, now - last));
+                last = now;
+            });
         }));
         let sim_took = started.elapsed();
+        if sim_took > SLOW_TICK {
+            self.stages.sort_by_key(|s| std::cmp::Reverse(s.1));
+            let top: Vec<String> = self
+                .stages
+                .iter()
+                .take(4)
+                .map(|(n, d)| format!("{n} {}us", d.as_micros()))
+                .collect();
+            warn!(
+                zone = %self.name,
+                tick = self.zone.tick_count().0,
+                sim_us = sim_took.as_micros() as u64,
+                commands = self.commands.len(),
+                stages = %top.join(", "),
+                "slow tick"
+            );
+        }
         match result {
             Ok(()) => {
                 self.publish();

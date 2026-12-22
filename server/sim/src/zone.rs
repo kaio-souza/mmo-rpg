@@ -336,6 +336,13 @@ impl Zone {
 
     /// Runs one tick. `out` is cleared first and reused.
     pub fn tick(&mut self, input: &TickInput, out: &mut TickOutput) {
+        self.tick_with(input, out, &mut |_| {});
+    }
+
+    /// [`Zone::tick`], calling `mark` after each system with its name. The
+    /// zone reads no clock: the caller may time the gaps between marks to
+    /// find what a slow tick spent its time on. Marks change nothing.
+    pub fn tick_with(&mut self, input: &TickInput, out: &mut TickOutput, mark: &mut dyn FnMut(&'static str)) {
         self.tick = self.tick.next();
         out.clear();
         out.tick = self.tick;
@@ -347,35 +354,62 @@ impl Zone {
         for cmd in input.commands {
             self.apply(cmd, out);
         }
+        mark("commands");
         movement::run(self);
+        mark("movement");
         crate::portal::reached(self);
         crate::portal::run(self, out);
+        mark("portals");
         fight::ai(self, out);
+        mark("fight::ai");
         crate::companion::ai(self, out);
+        mark("companion::ai");
         crate::home::run(self);
+        mark("home");
         fight::attacks(self, out);
+        mark("fight::attacks");
         crate::status::run(self, out);
+        mark("status");
         fight::regen(self);
+        mark("fight::regen");
         fight::burn(self, out);
+        mark("fight::burn");
         fight::fallen(self, out);
+        mark("fight::fallen");
         fight::respawn(self);
+        mark("fight::respawn");
         crate::signal::run(self, out);
+        mark("signal");
         self.close_far_dialogues(out);
+        mark("close_far_dialogues");
         self.close_far_shops(out);
+        mark("close_far_shops");
         self.flush_player_views(out);
+        mark("flush_player_views");
         self.flush_shops(out);
+        mark("flush_shops");
         crate::home_storage::close_far(self, out);
+        mark("home_storage::close_far");
         crate::home_storage::flush(self, out);
+        mark("home_storage::flush");
         self.flush_lore(out);
+        mark("flush_lore");
         self.flush_shop_npcs(out);
+        mark("flush_shop_npcs");
         self.run_social(out);
+        mark("run_social");
         self.drain_coins(out);
+        mark("drain_coins");
         self.expire_ghosts();
+        mark("expire_ghosts");
         interest::run(self, out);
+        mark("interest");
         // After the views: the step that crossed reaches its player from
         // this zone, on time; the next zone goes on from there.
         self.handoffs(out);
+        mark("handoffs");
         self.border(out);
+        mark("border");
         let record = TickRecord {
             tick: self.tick,
             now_unix: input.now_unix,
@@ -391,6 +425,7 @@ impl Zone {
             let state = self.snapshot();
             self.replay.set_checkpoint(state);
         }
+        mark("replay");
         // The world and the two indexes have to agree
         // ([`crate::zone::entities`]); only debug builds pay for the check.
         debug_assert!(
