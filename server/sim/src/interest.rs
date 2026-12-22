@@ -18,6 +18,10 @@ use world::{SpatialGrid, TileMap};
 /// Below this many players the work stays on the calling thread.
 const PARALLEL_MIN_PLAYERS: usize = 64;
 
+/// Overload N2: an observer is sent far moves on one tick in this many
+/// (two steps, staggered by player), only the last tile of each (decision D133).
+const FAR_MOVE_PERIOD: u64 = 2 * base::STEP_TICKS;
+
 #[derive(Clone, Copy)]
 pub(crate) struct Seen {
     id: EntityId,
@@ -52,8 +56,8 @@ pub(crate) struct Observer {
     /// The other half of the radix sort of `seen_next`.
     sort_tmp: Vec<(EntityId, TilePos)>,
     seen_from: Option<(PlayerId, hecs::Entity, TilePos)>,
-    /// Overload N2: far entities that moved on a thinned tick, sent on the
-    /// next one (sorted by id). Kept across ticks for the same player.
+    /// Overload N2: far entities that moved while their moves were held,
+    /// sent on the observer's next full tick (sorted by id). Kept across ticks for the same player.
     pending: Vec<EntityId>,
 }
 
@@ -156,7 +160,8 @@ pub(crate) fn run(z: &mut Zone, out: &mut TickOutput) {
         radius: z.view_radius,
         bodies: &bodies,
         ghosts: &ghosts,
-        thin: z.load >= LoadLevel::N2 && now % 2 == 1,
+        n2: z.load >= LoadLevel::N2,
+        now,
         far: u32::from(z.view_radius) / 2,
     };
     // Only the first `count` slots hold a player this tick; the rest are
@@ -261,8 +266,9 @@ struct Ctx<'a> {
     bodies: &'a [Seen],
     /// Ghosts of the neighbors (`seam`): not in the grid, few, checked one by one.
     ghosts: &'a [(EntityId, TilePos)],
-    /// Overload N2 on a thinned tick: far moves wait for the next tick.
-    thin: bool,
+    /// Overload N2: far moves are merged ([`FAR_MOVE_PERIOD`]).
+    n2: bool,
+    now: u64,
     /// Distance from the observer beyond which a move is far.
     far: u32,
 }
@@ -284,6 +290,17 @@ impl Ctx<'_> {
         let i = rest.get(..hi.min(rest.len()))?.partition_point(|s| s.id < id);
         *cursor = cursor.saturating_add(i);
         rest.get(i).filter(|s| s.id == id)
+    }
+
+    /// Far moves held back for this observer this tick: at N2, on all but
+    /// one tick in [`FAR_MOVE_PERIOD`], staggered by player so the sends
+    /// spread over the ticks.
+    fn thin(&self, o: &Observer) -> bool {
+        self.n2
+            && !self
+                .now
+                .wrapping_add(u64::from(o.player.get()))
+                .is_multiple_of(FAR_MOVE_PERIOD)
     }
 
     /// The view change. Writes the visible set into the observer's own
@@ -323,6 +340,7 @@ impl Ctx<'_> {
         }));
         std::mem::swap(&mut o.seen, &mut o.seen_next);
         o.seen_from = Some(from);
+        let thin = self.thin(o);
         let visible = &mut o.visible;
         visible.clear();
         visible.extend(o.seen.iter().map(|s| s.0));
@@ -338,7 +356,7 @@ impl Ctx<'_> {
                 (Some(k), Some(v)) if k == v => {
                     if let Some(s) = self.body_from(*v, &mut cursor) {
                         if s.moved {
-                            if self.thin && o.pos.distance(s.pos) > self.far {
+                            if thin && o.pos.distance(s.pos) > self.far {
                                 if o.pending.binary_search(&s.id).is_err() {
                                     let at = o.pending.partition_point(|p| *p < s.id);
                                     o.pending.insert(at, s.id);
@@ -377,7 +395,7 @@ impl Ctx<'_> {
                 continue;
             }
             let Some(s) = self.body(id) else { continue };
-            if self.thin && o.pos.distance(s.pos) > self.far {
+            if thin && o.pos.distance(s.pos) > self.far {
                 o.pending.push(id);
             } else if !view.moved.iter().any(|m| m.0 == id) {
                 view.moved.push((s.id, s.pos, s.facing));

@@ -1283,22 +1283,20 @@ fn overload_n1_changes_nothing_near_a_player() {
     assert_eq!(end(LoadLevel::N0), end(LoadLevel::N1));
 }
 
-/// Overload N2 sends far moves one tick later at most and never loses
-/// one: the player who watches sees the walker end at the same tile, in
-/// the same or the next report.
+/// Overload N2 merges far moves: an observer gets them on one tick in
+/// eight (two steps), only the last tile, and never loses the end of a walk.
 #[test]
-fn overload_n2_delays_far_moves_by_one_tick_only() {
+fn overload_n2_merges_far_moves() {
     let watch = |load: LoadLevel| -> Vec<(usize, TilePos)> {
         let mut r = Run::new();
         r.tick(&[
-            enter_at(1, TilePos::new(4, 4), None),
-            enter_at(2, TilePos::new(16, 4), None),
+            enter_at(1, TilePos::new(1, 4), None),
+            enter_at(2, TilePos::new(14, 1), None),
         ]);
-        // One idle tick: the walk's steps land on odd ticks, the thinned ones.
         r.tick(&[]);
         r.tick(&[Command::Move {
             player: PlayerId::new(2),
-            destination: TilePos::new(19, 4),
+            destination: TilePos::new(14, 7),
         }]);
         let mut seen = Vec::new();
         for i in 0..80 {
@@ -1312,15 +1310,18 @@ fn overload_n2_delays_far_moves_by_one_tick_only() {
         seen
     };
     let normal = watch(LoadLevel::N0);
-    let thinned = watch(LoadLevel::N2);
+    let merged = watch(LoadLevel::N2);
     let (last_n, at_n) = *normal.last().expect("the walker moves");
-    let (last_t, at_t) = *thinned.last().expect("the walker moves");
+    let (last_t, at_t) = *merged.last().expect("the walker moves");
     assert_eq!(at_n, at_t, "the same final tile");
     assert!(
-        last_t <= last_n + 1,
-        "at most one tick later: {last_t} vs {last_n}"
+        last_t <= last_n + 7,
+        "at most seven ticks later (one in eight): {last_t} vs {last_n}"
     );
-    assert!(last_n <= last_t + 1);
-    // The thinning really ran: the reports differ in timing.
-    assert_ne!(normal, thinned);
+    assert!(
+        merged.len() < normal.len(),
+        "fewer moves sent: {} vs {}",
+        merged.len(),
+        normal.len()
+    );
 }

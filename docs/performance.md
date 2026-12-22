@@ -100,6 +100,11 @@ Old and new run in turn five times on the i5-10210U (`world_bench 2000 ... 400`;
 
 Within noise, neither level makes a tick cheaper nor sends fewer moves ([D132](decisions.md)): a monster with no player near has no target and costs little already, and N2 only shifts a far move by one tick.
 
+**Far moves merged and line of sight per pair (2026-12-22).** Same bench, 2000 players, old and new in turn twice:
+
+- N2 now sends far moves to each player on one tick in eight, staggered by player, only the last tile ([D133](decisions.md)): **51 501 → 47 009 moves per tick (−9%)**, tick time unchanged (5.5–5.7 ms slowest zone). The saving is bandwidth: most moves are near ones, since the bots crowd around monsters.
+- Line of sight walked once per pair of players (the one with the lower id walks, the other reads) was built and measured: the same moves, and **5–15% slower** (slowest zone 5.1–5.9 → 5.8–7.1 ms). Pairs of players are almost always settled by the sight cache or the open-quadrant check already; the lookup and the second pass cost more than the walks saved. Dropped ([D133](decisions.md)).
+
 ## Seams (Phase 10)
 
 Gateway and two zones in three processes on one machine, `--threads 2` each, `bots --behavior seam` across the border.
