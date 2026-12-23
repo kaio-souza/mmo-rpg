@@ -33,12 +33,40 @@ impl Zone {
         let secs = self.tick.0 / base::TICKS_PER_SECOND;
         let secs_left =
             (limit > 0).then(|| u32::try_from(u64::from(limit).saturating_sub(secs)).unwrap_or(u32::MAX));
+        // Each player inside counts once for every role its techniques have.
+        let mut have = [0u8; 3];
+        for h in self.by_player.values() {
+            if let Ok(p) = self.world.get::<&crate::zone::PlayerComp>(*h) {
+                let mut can = [false; 3];
+                for t in &p.growth.sheet.techniques {
+                    if let Some(r) = cat.technique(t.id).and_then(|t| t.role)
+                        && let Some(c) = can.get_mut(usize::from(r.index()))
+                    {
+                        *c = true;
+                    }
+                }
+                for (n, c) in have.iter_mut().zip(can) {
+                    *n = n.saturating_add(u8::from(c));
+                }
+            }
+        }
+        let roles = d
+            .roles
+            .iter()
+            .map(|r| {
+                let n = have.get(usize::from(r.role.index())).copied().unwrap_or(0);
+                (r.role.index(), n, r.count)
+            })
+            .collect();
         Some(RunView {
             name: d.name,
             stages,
             stage: self.run.stage,
             kills: self.run.kills,
             secs_left,
+            roles,
+            players: u8::try_from(self.by_player.len()).unwrap_or(u8::MAX),
+            raid: d.raid,
         })
     }
 
@@ -95,14 +123,16 @@ impl Zone {
     }
 
     /// A player asks to queue in the finder for `dungeon`: it is offered
-    /// there, the level fits and the player is not in a group (a group
-    /// walks in by the door). Told why when not.
+    /// there and the level fits. Alone, the player queues; the leader of a
+    /// group queues the whole group, when every member's level fits and the
+    /// group is not larger than the dungeon's; another member is told to
+    /// ask the leader. Returns who queues; told why when nobody does.
     pub(crate) fn finder_join(
         &mut self,
         player: PlayerId,
         dungeon: &str,
         out: &mut TickOutput,
-    ) -> Result<(), Refusal> {
+    ) -> Result<Vec<PlayerId>, Refusal> {
         let content = self.content.clone();
         let d = content
             .catalog
@@ -110,12 +140,27 @@ impl Zone {
             .iter()
             .find(|d| d.id == dungeon && d.finder)
             .ok_or(Refusal::RequirementsNotMet)?;
-        let h = *self.by_player.get(&player).ok_or(Refusal::RequirementsNotMet)?;
-        let level = self
-            .world
-            .get::<&crate::zone::PlayerComp>(h)
-            .map_or(0, |p| p.growth.sheet.level);
-        if !(d.level.0..=d.level.1).contains(&level) {
+        let members: Vec<PlayerId> = match self.party_members(player) {
+            Some(m) if m.len() > 1 => {
+                if m.first() != Some(&player) {
+                    self.tell(out, player, "system.finder_leader", smallvec::smallvec![]);
+                    return Err(Refusal::RequirementsNotMet);
+                }
+                m.to_vec()
+            }
+            _ => vec![player],
+        };
+        let level_of = |z: &Zone, p: &PlayerId| {
+            z.by_player
+                .get(p)
+                .and_then(|h| z.world.get::<&crate::zone::PlayerComp>(*h).ok())
+                .map_or(0, |c| c.growth.sheet.level)
+        };
+        let fits = members
+            .iter()
+            .all(|p| (d.level.0..=d.level.1).contains(&level_of(self, p)))
+            && members.len() <= usize::from(d.party.1);
+        if !fits {
             let int = |v: u8| Arg::Int(i64::from(v));
             let args = smallvec::smallvec![
                 Arg::Ref(Box::new(TextRef::new(d.name))),
@@ -127,11 +172,24 @@ impl Zone {
             self.tell(out, player, "system.dungeon_requirements", args);
             return Err(Refusal::RequirementsNotMet);
         }
-        if self.party_members(player).is_some_and(|m| m.len() > 1) {
-            self.tell(out, player, "system.finder_alone", smallvec::smallvec![]);
-            return Err(Refusal::RequirementsNotMet);
+        Ok(members)
+    }
+
+    /// In a raid every player inside rolls their own loot from a kill;
+    /// anywhere else only the looter does. True when it was a raid.
+    pub(crate) fn raid_loot(&mut self, monster: MonsterId, out: &mut TickOutput) -> bool {
+        let raid = self
+            .content
+            .catalog
+            .dungeon_of_zone(self.zone_id())
+            .is_some_and(|d| d.raid);
+        if raid {
+            let inside: Vec<hecs::Entity> = self.by_player.values().copied().collect();
+            for h in inside {
+                crate::fight::loot(self, h, monster, out);
+            }
         }
-        Ok(())
+        raid
     }
 
     /// A player leaves the dungeon copy from the window: to its exit.

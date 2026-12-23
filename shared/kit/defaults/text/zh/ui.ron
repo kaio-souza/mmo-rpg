@@ -602,4 +602,13 @@
     "ui.finder.waiting_others": "等待其他人接受。",
     "ui.finder.accept": "接受",
     "ui.finder.decline": "拒绝",
+    "ui.dungeon.players": "内部玩家：{n} 人",
+    "ui.dungeon.raid_players": "团队副本：内部 {n} 人",
+    "ui.dungeon.roles": "职责",
+    "ui.dungeon.role": "{role}：{have}/{want}",
+    "ui.dungeon.role_short": "{role}：{have}/{want}，不足",
+    "ui.role.0": "坦克",
+    "ui.role.1": "治疗",
+    "ui.role.2": "输出",
+    "ui.finder.raid": "团队副本{name}：等级 {min}-{max}，{party_min}-{party_max} 人，{waiting} 人排队",
 }

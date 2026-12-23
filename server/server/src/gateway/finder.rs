@@ -1,14 +1,16 @@
-//! The group finder ([D136](../../../../docs/decisions.md)): players queue
-//! alone, from any zone, for dungeons with `finder: true`. The zone checks
-//! the level and that the player is not in a group (`FromZone::FinderJoins`);
-//! the gateway keeps the queues, since it sees every zone.
+//! The group finder ([D136](../../../../docs/decisions.md),
+//! [D137](../../../../docs/decisions.md)): players queue from any zone for
+//! dungeons with `finder: true`, alone or as a group its leader queues. The
+//! zone checks the levels (`FromZone::FinderJoins`); the gateway keeps the
+//! queues, since it sees every zone.
 //!
-//! Once a second, a dungeon whose queue holds its `party.min` free players
-//! forms a group of the first ones (up to `party.max`); each gets a ready
-//! check in the dungeon window with `FINDER_READY_SECS` to accept. When all
-//! accept, they go to the dungeon's spawn in one copy, keyed by the first;
-//! a decline or the time running out takes those who did not accept out of
-//! every queue, and the others stay at the front.
+//! Once a second, a dungeon whose queue holds entries of `party.min` free
+//! players or more forms a group of the first entries that fit in
+//! `party.max` (a group is never split); each player gets a ready check in
+//! the dungeon window with `FINDER_READY_SECS` to accept. When all accept,
+//! they go to the dungeon's spawn in one copy, keyed by the first; a
+//! decline or the time running out takes the entries of those who did not
+//! accept out of every queue, and the others stay at the front.
 
 use super::{Gateway, Phase};
 use base::PlayerId;
@@ -27,8 +29,9 @@ pub(crate) struct Found {
 
 #[derive(Default)]
 pub(crate) struct FinderLive {
-    /// Dungeon id → players in queue order.
-    queues: BTreeMap<String, Vec<PlayerId>>,
+    /// Dungeon id → entries in queue order: one player, or a group with
+    /// its leader first.
+    queues: BTreeMap<String, Vec<Vec<PlayerId>>>,
     found: Vec<Found>,
 }
 
@@ -37,10 +40,10 @@ impl FinderLive {
         self.found.iter().find(|f| f.players.contains(&player))
     }
 
-    /// Takes `player` out of every queue.
+    /// Takes the entry of `player` (with its group) out of every queue.
     fn forget(&mut self, player: PlayerId) {
         for q in self.queues.values_mut() {
-            q.retain(|p| *p != player);
+            q.retain(|e| !e.contains(&player));
         }
     }
 }
@@ -52,33 +55,40 @@ impl Gateway {
         cat.dungeons().iter().filter(|d| d.finder).collect()
     }
 
-    /// Players the zone let queue: in, unless locked out or in a copy.
-    pub(super) fn on_finder_joins(&mut self, joins: Vec<(PlayerId, String)>) {
+    /// Entries the zone let queue: in, unless a member is locked out, gone
+    /// or in a copy. An entry replaces any its members were in.
+    pub(super) fn on_finder_joins(&mut self, joins: Vec<(Vec<PlayerId>, String)>) {
         let content = crate::content::slot_get(&self.cfg.slot);
-        for (player, dungeon) in joins {
+        for (members, dungeon) in joins {
             let Some(d) = content.catalog.dungeons().iter().find(|d| d.id == dungeon) else {
                 continue;
             };
-            let Some(w) = self.in_game.get(&player) else {
-                continue;
-            };
-            if self.instances.live.contains_key(&w.zone) {
-                continue;
-            }
-            if let Some((name, hours)) = self.locked_hours(w.character, d.zone) {
-                if let Some(&c) = self.players.get(&player) {
-                    let args = vec![
-                        base::Arg::Ref(Box::new(base::TextRef::new(name))),
-                        base::Arg::Int(i64::try_from(hours).unwrap_or(i64::MAX)),
-                    ];
-                    self.system(c, "system.dungeon_locked", args);
+            let mut ok = true;
+            for p in &members {
+                let Some(w) = self.in_game.get(p) else {
+                    ok = false;
+                    continue;
+                };
+                if self.instances.live.contains_key(&w.zone) {
+                    ok = false;
                 }
+                if let Some((name, hours)) = self.locked_hours(w.character, d.zone) {
+                    ok = false;
+                    if let Some(&c) = self.players.get(p) {
+                        let args = vec![
+                            base::Arg::Ref(Box::new(base::TextRef::new(name))),
+                            base::Arg::Int(i64::try_from(hours).unwrap_or(i64::MAX)),
+                        ];
+                        self.system(c, "system.dungeon_locked", args);
+                    }
+                }
+            }
+            if !ok {
                 continue;
             }
             let q = self.finder.queues.entry(dungeon).or_default();
-            if !q.contains(&player) {
-                q.push(player);
-            }
+            q.retain(|e| !e.iter().any(|p| members.contains(p)));
+            q.push(members);
         }
     }
 
@@ -100,7 +110,7 @@ impl Gateway {
         if let Some(d) = Self::finder_dungeons(&content.catalog).get(usize::from(index))
             && let Some(q) = self.finder.queues.get_mut(&d.id)
         {
-            q.retain(|p| *p != player);
+            q.retain(|e| !e.contains(&player));
         }
     }
 
@@ -131,6 +141,7 @@ impl Gateway {
             .finder
             .queues
             .values()
+            .flatten()
             .flatten()
             .filter(|p| !self.in_game.contains_key(p))
             .copied()
@@ -180,25 +191,24 @@ impl Gateway {
                 );
             }
         }
-        // New groups from the queues, first come first served.
+        // New groups from the queues, first come first served; an entry
+        // that does not fit waits for the next group.
         for d in &offered {
             let busy: BTreeSet<PlayerId> = self.finder.found.iter().flat_map(|f| f.players.clone()).collect();
-            let free: Vec<PlayerId> = self
-                .finder
-                .queues
-                .get(&d.id)
-                .into_iter()
-                .flatten()
-                .filter(|p| !busy.contains(p))
-                .filter(|p| {
-                    self.in_game
-                        .get(p)
-                        .is_some_and(|w| !self.instances.live.contains_key(&w.zone))
-                })
-                .copied()
-                .collect();
-            if free.len() >= usize::from(d.party.0) && !free.is_empty() {
-                let players: Vec<PlayerId> = free.into_iter().take(usize::from(d.party.1)).collect();
+            let mut players: Vec<PlayerId> = Vec::new();
+            for e in self.finder.queues.get(&d.id).into_iter().flatten() {
+                let free = e.iter().all(|p| {
+                    !busy.contains(p)
+                        && self
+                            .in_game
+                            .get(p)
+                            .is_some_and(|w| !self.instances.live.contains_key(&w.zone))
+                });
+                if free && players.len() + e.len() <= usize::from(d.party.1) {
+                    players.extend(e.iter().copied());
+                }
+            }
+            if !players.is_empty() && players.len() >= usize::from(d.party.0) {
                 self.finder.found.push(Found {
                     dungeon: d.id.clone(),
                     players,
@@ -246,8 +256,11 @@ impl Gateway {
                     name: d.name,
                     level: d.level,
                     party: d.party,
-                    queued: q.is_some_and(|q| q.contains(&player)),
-                    waiting: q.map_or(0, |q| u16::try_from(q.len()).unwrap_or(u16::MAX)),
+                    queued: q.is_some_and(|q| q.iter().any(|e| e.contains(&player))),
+                    waiting: q.map_or(0, |q| {
+                        u16::try_from(q.iter().map(Vec::len).sum::<usize>()).unwrap_or(u16::MAX)
+                    }),
+                    raid: d.raid,
                 }
             })
             .collect();

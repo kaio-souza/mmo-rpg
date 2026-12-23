@@ -473,6 +473,27 @@ pub(super) fn dungeon(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> boo
                     f.tr_args("ui.dungeon.time_left", &[base::Arg::Str(time)]),
                 ));
             }
+            let inside = if d.raid {
+                "ui.dungeon.raid_players"
+            } else {
+                "ui.dungeon.players"
+            };
+            rows.push(TownRow::Line(f.tr_args(inside, &[int(u64::from(d.players))])));
+            if !d.roles.is_empty() {
+                rows.push(TownRow::Head(f.tr("ui.dungeon.roles")));
+                for (role, have, want) in &d.roles {
+                    let key = if have >= want {
+                        "ui.dungeon.role"
+                    } else {
+                        "ui.dungeon.role_short"
+                    };
+                    let name = f.tr(&format!("ui.role.{}", (*role).min(2)));
+                    rows.push(TownRow::Line(f.tr_args(
+                        key,
+                        &[base::Arg::Str(name), int(u64::from(*have)), int(u64::from(*want))],
+                    )));
+                }
+            }
             let total = d.stages.len();
             if usize::from(d.stage) >= total && total > 0 {
                 rows.push(TownRow::Line(f.tr("ui.dungeon.cleared")));
@@ -553,8 +574,13 @@ fn finder_rows(f: &Frame<'_>, m: &HudModel, rows: &mut Vec<TownRow>) {
     let free = fi.ready.is_none();
     for (i, d) in fi.dungeons.iter().enumerate() {
         let i = u8::try_from(i).unwrap_or(u8::MAX);
+        let line = if d.raid {
+            "ui.finder.raid"
+        } else {
+            "ui.finder.dungeon"
+        };
         rows.push(TownRow::Line(f.tr_args(
-            "ui.finder.dungeon",
+            line,
             &[
                 base::Arg::Str(d.name.clone()),
                 int(u64::from(d.level.0)),

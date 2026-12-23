@@ -58,7 +58,8 @@ pub use craft::{
 };
 pub use damage::{DamageTypeDef, RESIST_MAX, RESIST_MIN, damage_type_name_key};
 pub use dungeon::{
-    DungeonDef, FINDER_READY_SECS, Lockout, MAX_DUNGEON_PARTY, MAX_STAGES, Stage, StageFile, dungeon_name_key,
+    DungeonDef, FINDER_READY_SECS, Lockout, MAX_DUNGEON_PARTY, MAX_RAID_PARTY, MAX_STAGES, Role, RoleNeed,
+    Stage, StageFile, dungeon_name_key,
 };
 pub use economy::{
     LootTableDef, PRICE_PERMILLE, Purse, ShopDef, ShopStock, buy_price, repair_price, sell_price,

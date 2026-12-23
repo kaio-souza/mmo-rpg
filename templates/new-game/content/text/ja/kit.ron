@@ -175,7 +175,7 @@
     "system.dungeon_locked": "「{name}」は最近クリア済み。{hours}時間後に再挑戦できます。",
     "system.dungeon_cleared": "「{name}」を{seconds}秒でクリア！",
     "system.dungeon_stage": "「{name}」：段階 {stage}/{total} 完了。",
-    "system.finder_alone": "検索はソロ専用です。パーティを抜けるか、一緒に入口から入ってください。",
+    "system.finder_leader": "パーティを検索に登録できるのはリーダーだけです。",
     "system.dungeon_first": "サーバー初！{party}が「{name}」をクリア。",
     "system.unique_item_exists": "「{name}」はすでにこの世界に存在する。",
     "system.storage_not_empty": "この家具を戻す前に収納を少し空けよう。",

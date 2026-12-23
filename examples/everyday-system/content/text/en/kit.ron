@@ -175,7 +175,7 @@
     "system.dungeon_locked": (text: "You cleared {name} recently. Come back in {hours} h.", note: "The character cleared this dungeon recently and must wait. {name}: dungeon; {hours}: hours left.", max_chars: 90),
     "system.dungeon_cleared": (text: "{name} cleared in {seconds} s!", note: "The group killed the dungeon's boss. {name}: dungeon; {seconds}: how long the run took.", max_chars: 80),
     "system.dungeon_stage": (text: "{name}: stage {stage} of {total} done.", note: "Told to everyone in a dungeon run when a stage is finished. {name}: dungeon; {stage}: stages done; {total}: all stages.", max_chars: 80),
-    "system.finder_alone": (text: "The finder is for players alone: leave your group, or enter together by the door.", note: "A player in a group tried to queue in the group finder.", max_chars: 100),
+    "system.finder_leader": (text: "Only your group's leader can queue the group in the finder.", note: "A group member who is not its leader tried to queue in the group finder.", max_chars: 90),
     "system.dungeon_first": (text: "Server first! {party} cleared {name}.", note: "Told to the whole server once: the first group to clear a dungeon. {party}: character names; {name}: dungeon.", max_chars: 110),
     "system.unique_item_exists": (text: "{name} already exists in this world.", note: "A unique item cannot be crafted: one piece already exists on the server. {name}: item name.", max_chars: 80),
     "system.storage_not_empty": (text: "Empty part of the storage before taking this piece back.", note: "Furniture with storage could not be picked up: its slots are still in use.", max_chars: 90),

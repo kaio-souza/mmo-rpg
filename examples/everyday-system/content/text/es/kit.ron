@@ -175,7 +175,7 @@
     "system.dungeon_locked": "Completaste {name} hace poco. Vuelve en {hours} h.",
     "system.dungeon_cleared": "¡{name} completado en {seconds} s!",
     "system.dungeon_stage": "{name}: etapa {stage} de {total} completada.",
-    "system.finder_alone": "El buscador es para jugadores solos: deja tu grupo o entrad juntos por la puerta.",
+    "system.finder_leader": "Solo el líder del grupo puede poner al grupo en la cola del buscador.",
     "system.dungeon_first": "¡Primero del servidor! {party} completó {name}.",
     "system.unique_item_exists": "{name} ya existe en este mundo.",
     "system.storage_not_empty": "Vacía parte del almacén antes de recoger esta pieza.",

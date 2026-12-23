@@ -591,8 +591,8 @@ pub enum Command {
     DungeonLeave {
         player: PlayerId,
     },
-    /// A player asks to queue alone in the finder for a dungeon (id): the
-    /// zone checks the level and that the player is not in a group.
+    /// A player asks to queue in the finder for a dungeon (id), alone or,
+    /// as its leader, with the group: the zone checks the levels.
     FinderJoin {
         player: PlayerId,
         dungeon: String,
@@ -908,8 +908,9 @@ pub struct TickOutput {
     /// The dungeon run of players who entered a zone or whose run moved
     /// this tick, in order (`None`: not in a dungeon).
     pub runs: Vec<(PlayerId, Option<RunView>)>,
-    /// Players the zone let queue in the finder, with the dungeon id.
-    pub finder_joins: Vec<(PlayerId, String)>,
+    /// Players the zone let queue in the finder, with the dungeon id: one
+    /// alone, or a group (its leader first) queued by its leader.
+    pub finder_joins: Vec<(Vec<PlayerId>, String)>,
     /// Home town of players who entered or joined a town this tick:
     /// `(town id, unix second it joined)`.
     pub citizens: Vec<(PlayerId, Option<(String, u64)>)>,
@@ -971,6 +972,12 @@ pub struct RunView {
     pub kills: u16,
     /// Seconds before everyone is sent out (`None`: no limit).
     pub secs_left: Option<u32>,
+    /// Each role the dungeon asks for: `(Role::index, players inside who
+    /// can play it, players wanted)`.
+    pub roles: Vec<(u8, u8, u8)>,
+    /// Players inside.
+    pub players: u8,
+    pub raid: bool,
 }
 
 /// A dungeon run cleared: who was inside and how long the run took.

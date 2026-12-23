@@ -602,4 +602,13 @@
     "ui.finder.waiting_others": "Esperando a que los demás acepten.",
     "ui.finder.accept": "Aceptar",
     "ui.finder.decline": "Rechazar",
+    "ui.dungeon.players": "Jugadores dentro: {n}",
+    "ui.dungeon.raid_players": "Banda: {n} jugadores dentro",
+    "ui.dungeon.roles": "Roles",
+    "ui.dungeon.role": "{role}: {have}/{want}",
+    "ui.dungeon.role_short": "{role}: {have}/{want}, faltan",
+    "ui.role.0": "Tanque",
+    "ui.role.1": "Sanador",
+    "ui.role.2": "Daño",
+    "ui.finder.raid": "Banda {name}: nivel {min}-{max}, {party_min}-{party_max} jugadores, {waiting} en cola",
 }

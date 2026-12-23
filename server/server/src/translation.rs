@@ -275,6 +275,17 @@ pub fn lore_frames(out: &TickOutput, catalog: &defs::ValidatedCatalog) -> Vec<(P
                 stage: r.stage,
                 kills: r.kills,
                 secs_left: r.secs_left,
+                roles: r
+                    .roles
+                    .iter()
+                    .map(|(role, have, want)| protocol::RoleInfo {
+                        role: *role,
+                        have: *have,
+                        want: *want,
+                    })
+                    .collect(),
+                players: r.players,
+                raid: r.raid,
             })
         });
         push(&mut frames, *player, &ServerMsg::Dungeon(info));

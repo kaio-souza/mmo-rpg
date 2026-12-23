@@ -49,6 +49,8 @@ Closed blocks only: `AtHealth(permille)` → `Summon`, `UseTechnique`, `AreaPatt
 
 ## Raids
 
+> **Built, first step ([D137](decisions.md)):** `raid: true` lets a dungeon take up to 40 (`party: (10, 40)`), formed by the finder, where a group's leader can queue the whole group; every player inside rolls their own loot from each kill (`Personal`); `role` on techniques and `roles` on the dungeon make the dungeon window count tanks, healers and damage inside and warn when one is short. `Master` loot, raid frames and role-aware matching are still planned.
+
 - Same instance, larger party made of groups; loot rules: `Personal` (each rolls their own, no drama) by default, or `Master` by the raid leader.
 - Raid bosses can need roles: content tags techniques as `Tank`, `Heal`, `Damage`; the entrance shows a warning when a role is missing, never blocks.
 - Open-world **field bosses** stay in normal zones (see [mechanics](mechanics.md)); raids are the instanced version.

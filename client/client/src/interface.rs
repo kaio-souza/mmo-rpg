@@ -1224,6 +1224,9 @@ pub fn model(
         stage: d.stage,
         kills: d.kills,
         secs_left: state.dungeon_secs_left(now_ms),
+        roles: d.roles.iter().map(|r| (r.role, r.have, r.want)).collect(),
+        players: d.players,
+        raid: d.raid,
     });
     m.finder = state
         .finder()
@@ -1238,6 +1241,7 @@ pub fn model(
                     party: d.party,
                     queued: d.queued,
                     waiting: d.waiting,
+                    raid: d.raid,
                 })
                 .collect(),
             ready: f.ready.as_ref().map(|r| client_ui::FinderReadyModel {

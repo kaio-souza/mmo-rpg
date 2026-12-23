@@ -602,4 +602,13 @@
     "ui.finder.waiting_others": "Ждём, пока примут остальные.",
     "ui.finder.accept": "Принять",
     "ui.finder.decline": "Отказаться",
+    "ui.dungeon.players": "Игроков внутри: {n}",
+    "ui.dungeon.raid_players": "Рейд: игроков внутри {n}",
+    "ui.dungeon.roles": "Роли",
+    "ui.dungeon.role": "{role}: {have}/{want}",
+    "ui.dungeon.role_short": "{role}: {have}/{want}, не хватает",
+    "ui.role.0": "Танк",
+    "ui.role.1": "Лекарь",
+    "ui.role.2": "Урон",
+    "ui.finder.raid": "Рейд {name}: уровень {min}-{max}, {party_min}-{party_max} игроков, ждут {waiting}",
 }

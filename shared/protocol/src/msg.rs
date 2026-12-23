@@ -703,6 +703,8 @@ pub struct FinderDungeon {
     pub queued: bool,
     /// Players in its queue now.
     pub waiting: u16,
+    /// Protocol 53: a raid (up to 40, each with their own loot).
+    pub raid: bool,
 }
 
 /// A group the finder found, to accept or decline.
@@ -729,6 +731,23 @@ pub struct DungeonInfo {
     pub kills: u16,
     /// Seconds left when sent (`None`: no time limit).
     pub secs_left: Option<u32>,
+    /// Protocol 53: each role the dungeon asks for and how many inside can
+    /// play it.
+    pub roles: Vec<RoleInfo>,
+    /// Protocol 53: players inside.
+    pub players: u8,
+    /// Protocol 53: a raid.
+    pub raid: bool,
+}
+
+/// A role a run asks for (protocol 53).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoleInfo {
+    /// 0 tank, 1 heal, 2 damage (`ui.role.<n>`).
+    pub role: u8,
+    /// Players inside whose techniques have it.
+    pub have: u8,
+    pub want: u8,
 }
 
 /// One stage of a run.

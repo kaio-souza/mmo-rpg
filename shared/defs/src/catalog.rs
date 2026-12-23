@@ -1049,6 +1049,8 @@ impl Catalog {
                     lockout: f.lockout,
                     stages,
                     finder: f.finder,
+                    raid: f.raid,
+                    roles: f.roles,
                 });
             }
             out
@@ -3072,6 +3074,7 @@ impl Catalog {
                 area: f.area,
                 status: f.status,
                 damage_type,
+                role: f.role,
             });
         }
         if let Some(text) = &self.counters {

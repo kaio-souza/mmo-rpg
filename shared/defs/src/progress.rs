@@ -520,6 +520,8 @@ pub struct TechniqueDef {
     pub status: Option<Status>,
     /// What the blow is made of; `None`: the weapon's type.
     pub damage_type: Option<base::DamageTypeId>,
+    /// What it lets its user do for a group.
+    pub role: Option<crate::Role>,
 }
 
 /// What a buff raises. New stats are appended.
@@ -594,6 +596,10 @@ pub(crate) struct TechniqueFile {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     #[cfg_attr(feature = "editor", schemars(with = "crate::editor::DamageTypeRef"))]
     pub damage_type: String,
+    /// What it lets its user do for a group (the finder and the dungeon
+    /// window count it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<crate::Role>,
 }
 
 fn is_zero(v: &u16) -> bool {

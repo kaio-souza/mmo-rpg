@@ -602,4 +602,13 @@
     "ui.finder.waiting_others": "다른 사람의 수락을 기다리는 중.",
     "ui.finder.accept": "수락",
     "ui.finder.decline": "거절",
+    "ui.dungeon.players": "안에 있는 플레이어: {n}명",
+    "ui.dungeon.raid_players": "레이드: 안에 {n}명",
+    "ui.dungeon.roles": "역할",
+    "ui.dungeon.role": "{role}: {have}/{want}",
+    "ui.dungeon.role_short": "{role}: {have}/{want}, 부족",
+    "ui.role.0": "탱커",
+    "ui.role.1": "힐러",
+    "ui.role.2": "딜러",
+    "ui.finder.raid": "레이드 {name}: 레벨 {min}-{max}, {party_min}-{party_max}명, 대기 {waiting}명",
 }

@@ -602,4 +602,13 @@
     "ui.finder.waiting_others": "他のメンバーの承諾待ち。",
     "ui.finder.accept": "承諾",
     "ui.finder.decline": "辞退",
+    "ui.dungeon.players": "中のプレイヤー：{n}人",
+    "ui.dungeon.raid_players": "レイド：中に{n}人",
+    "ui.dungeon.roles": "役割",
+    "ui.dungeon.role": "{role}：{have}/{want}",
+    "ui.dungeon.role_short": "{role}：{have}/{want}、不足",
+    "ui.role.0": "タンク",
+    "ui.role.1": "ヒーラー",
+    "ui.role.2": "アタッカー",
+    "ui.finder.raid": "レイド{name}：Lv{min}-{max}、{party_min}-{party_max}人、待機{waiting}人",
 }

@@ -216,8 +216,8 @@ impl Zone {
             }
             // Refusals are told by `finder_join` itself, with the reason.
             Command::FinderJoin { player, dungeon } => {
-                if self.finder_join(*player, dungeon, out).is_ok() {
-                    out.finder_joins.push((*player, dungeon.clone()));
+                if let Ok(members) = self.finder_join(*player, dungeon, out) {
+                    out.finder_joins.push((members, dungeon.clone()));
                 }
             }
             Command::FinderGo { player, to, leader } => {

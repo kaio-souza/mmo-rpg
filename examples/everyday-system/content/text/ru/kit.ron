@@ -175,7 +175,7 @@
     "system.dungeon_locked": "Вы недавно прошли «{name}». Возвращайтесь через {hours} ч.",
     "system.dungeon_cleared": "«{name}» пройдено за {seconds} с!",
     "system.dungeon_stage": "{name}: этап {stage} из {total} пройден.",
-    "system.finder_alone": "Поиск — для одиночек: выйдите из группы или войдите вместе через вход.",
+    "system.finder_leader": "Поставить группу в очередь поиска может только её лидер.",
     "system.dungeon_first": "Впервые на сервере! {party} проходит «{name}».",
     "system.unique_item_exists": "«{name}» уже существует в этом мире.",
     "system.storage_not_empty": "Освободи часть хранилища, прежде чем убрать эту вещь.",

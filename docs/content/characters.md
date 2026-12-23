@@ -31,7 +31,7 @@ Optional: `specials` (special attributes the class grows per level: `(special: "
  damage_permille: 1600, growth_permille: 70, icon: "")
 ```
 
-Unlocked when the proficiency reaches `unlock_at`; levels 1 to 10 by use; usable only with a weapon of that proficiency in hand (support magic such as healing needs no weapon). Optional: `mp` (cost), `range`, `heal_permille`, `revive_permille`, `buff: Some((stat: Defense, permille: 250, flat: 3, duration_ticks: 600))`, `requires_special: [("faith", 5)]`, `taught_only: true` (only an NPC, a quest or a class teaches it), `damage_type: "fire"` (a blow's [damage type](../damage-types.md); empty: the weapon's).
+Unlocked when the proficiency reaches `unlock_at`; levels 1 to 10 by use; usable only with a weapon of that proficiency in hand (support magic such as healing needs no weapon). Optional: `mp` (cost), `range`, `heal_permille`, `revive_permille`, `buff: Some((stat: Defense, permille: 250, flat: 3, duration_ticks: 600))`, `requires_special: [("faith", 5)]`, `taught_only: true` (only an NPC, a quest or a class teaches it), `damage_type: "fire"` (a blow's [damage type](../damage-types.md); empty: the weapon's), `role: Some(Tank)` (or `Heal`, `Damage`: what it lets its user do for a group; the dungeon window counts it, [D137](../decisions.md)).
 
 A blow (`damage_permille` above 0) may also carry `area: 2` (every monster within 2 tiles of the target takes the same blow, up to 8) and `status: Some((status: "poison", duration_ticks: 100, power: 3))`, left on whoever it hits: one of the [statuses](#statuses), for how long and how strong.
 

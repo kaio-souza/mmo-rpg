@@ -602,4 +602,13 @@
     "ui.finder.waiting_others": (text: "Waiting for the others to accept.", note: "Dungeon window: the player accepted; the rest of the group has not yet.", max_chars: 60),
     "ui.finder.accept": (text: "Accept", note: "Dungeon window: button to accept the group the finder found.", max_chars: 16),
     "ui.finder.decline": (text: "Decline", note: "Dungeon window: button to decline the group the finder found (it also leaves the queue).", max_chars: 16),
+    "ui.dungeon.players": (text: "Players inside: {n}", note: "Dungeon window: how many players are in the run. {n}: number.", max_chars: 40),
+    "ui.dungeon.raid_players": (text: "Raid: {n} players inside", note: "Dungeon window: the run is a raid; {n}: players in it.", max_chars: 40),
+    "ui.dungeon.roles": (text: "Roles", note: "Dungeon window: heading of the roles the run asks for (a warning, never a lock).", max_chars: 30),
+    "ui.dungeon.role": (text: "{role}: {have}/{want}", note: "Dungeon window: a role the run asks for. {role}: ui.role.*; {have}: players inside who can play it; {want}: asked for.", max_chars: 40),
+    "ui.dungeon.role_short": (text: "{role}: {have}/{want}, missing", note: "Dungeon window: a role with fewer players than asked (the run can still go on). {role}: ui.role.*; {have}, {want}: numbers.", max_chars: 50),
+    "ui.role.0": (text: "Tank", note: "A role in a group: takes the blows. Tagged on techniques.", max_chars: 16),
+    "ui.role.1": (text: "Healer", note: "A role in a group: heals the others. Tagged on techniques.", max_chars: 16),
+    "ui.role.2": (text: "Damage", note: "A role in a group: deals the damage. Tagged on techniques.", max_chars: 16),
+    "ui.finder.raid": (text: "Raid {name}: level {min}-{max}, {party_min}-{party_max} players, {waiting} waiting", note: "Dungeon window: a raid in the finder. {name}: dungeon; {min}-{max}: level range; {party_min}-{party_max}: players it takes; {waiting}: players in its queue.", max_chars: 90),
 }

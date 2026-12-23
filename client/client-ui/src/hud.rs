@@ -540,6 +540,11 @@ pub struct DungeonModel {
     pub kills: u16,
     /// Seconds left (`None`: no limit).
     pub secs_left: Option<u32>,
+    /// Each role asked for: `(role number, players who can play it, wanted)`.
+    pub roles: Vec<(u8, u8, u8)>,
+    /// Players inside.
+    pub players: u8,
+    pub raid: bool,
 }
 
 /// The group finder as the dungeon window shows it.
@@ -556,6 +561,7 @@ pub struct FinderDungeonModel {
     pub party: (u8, u8),
     pub queued: bool,
     pub waiting: u16,
+    pub raid: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

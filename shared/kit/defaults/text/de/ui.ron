@@ -602,4 +602,13 @@
     "ui.finder.waiting_others": "Warte, bis die anderen annehmen.",
     "ui.finder.accept": "Annehmen",
     "ui.finder.decline": "Ablehnen",
+    "ui.dungeon.players": "Spieler drinnen: {n}",
+    "ui.dungeon.raid_players": "Schlachtzug: {n} Spieler drinnen",
+    "ui.dungeon.roles": "Rollen",
+    "ui.dungeon.role": "{role}: {have}/{want}",
+    "ui.dungeon.role_short": "{role}: {have}/{want}, fehlt",
+    "ui.role.0": "Tank",
+    "ui.role.1": "Heiler",
+    "ui.role.2": "Schaden",
+    "ui.finder.raid": "Schlachtzug {name}: Stufe {min}-{max}, {party_min}-{party_max} Spieler, {waiting} warten",
 }

@@ -13,6 +13,7 @@ fn content_with(dungeon: &str) -> Arc<Content> {
     let keys = [
         "monster.bat.name",
         "system.dungeon_stage",
+        "system.finder_leader",
         "dungeon.crypt.name",
         "monster.rat.name",
         "proficiency.unarmed.name",
@@ -70,7 +71,7 @@ fn content_with(dungeon: &str) -> Arc<Content> {
         ),
         (
             "monsters/bat.ron".into(),
-            "(level: 1, hp: 1, damage: (0, 0), xp: 1, aggro_radius: 0, leash: 10)".into(),
+            "(level: 1, hp: 1, damage: (0, 0), xp: 1, aggro_radius: 0, leash: 10, coins: (5, 5))".into(),
         ),
         (
             "monsters/rat.ron".into(),
@@ -350,4 +351,92 @@ fn the_window_s_leave_button_sends_a_player_to_the_exit() {
     assert_eq!(fout.runs, vec![(q, None)]);
     tick(&mut f, &mut fout, &[Command::DungeonLeave { player: q }]);
     assert!(!fout.refused.is_empty());
+}
+
+#[test]
+fn in_a_raid_everyone_inside_rolls_their_own_loot_and_roles_are_counted() {
+    let c = content_with(
+        "(zone: \"crypt\", party: (1, 40), raid: true, finder: true, \
+         roles: [(role: Tank, count: 1)])",
+    );
+    let (crypt, _) = c.catalog.zone_by_name("crypt").unwrap();
+    let (bat, _) = c.catalog.monster_by_name("bat").unwrap();
+    let mut k = Zone::new(c.clone(), crypt, 2).unwrap();
+    let mut out = TickOutput::default();
+    let (a, b) = (PlayerId::new(6), PlayerId::new(7));
+    let enter = |p: PlayerId, name: &str, x: i32| Command::Enter {
+        player: p,
+        sheet: Box::new(CharacterSheet::new(CharacterName::try_from(name).unwrap())),
+        pos: Some(TilePos::new(x, 1)),
+    };
+    tick(
+        &mut k,
+        &mut out,
+        &[
+            enter(a, "ash", 103),
+            enter(b, "birch", 101),
+            Command::ItemIds { start: 10, end: 100 },
+        ],
+    );
+    let view = out
+        .runs
+        .iter()
+        .rev()
+        .find(|(q, _)| *q == b)
+        .cloned()
+        .unwrap()
+        .1
+        .unwrap();
+    assert!(view.raid);
+    assert_eq!(view.players, 2);
+    // Nobody knows a technique tagged `Tank`: none of the one wanted.
+    assert_eq!(view.roles, vec![(defs::Role::Tank.index(), 0, 1)]);
+    let t = k.monster_ids(bat)[0];
+    kill(&mut k, &mut out, a, t);
+    for (p, sheet, _) in k.players() {
+        assert_eq!(sheet.coins, 5, "{p:?} got its own drop");
+    }
+}
+
+#[test]
+fn a_group_queues_in_the_finder_by_its_leader_only() {
+    let c = content_with("(zone: \"crypt\", party: (1, 6), level: (1, 5), finder: true)");
+    let (field, _) = c.catalog.zone_by_name("field").unwrap();
+    let mut f = Zone::new(c.clone(), field, 1).unwrap();
+    let mut out = TickOutput::default();
+    let (a, b, solo) = (PlayerId::new(8), PlayerId::new(9), PlayerId::new(10));
+    let enter = |p: PlayerId, name: &str, x: i32| Command::Enter {
+        player: p,
+        sheet: Box::new(CharacterSheet::new(CharacterName::try_from(name).unwrap())),
+        pos: Some(TilePos::new(x, 3)),
+    };
+    tick(
+        &mut f,
+        &mut out,
+        &[enter(a, "ash", 1), enter(b, "birch", 2), enter(solo, "cedar", 3)],
+    );
+    let target = f.world.get::<&crate::zone::Body>(f.by_player[&b]).unwrap().id;
+    tick(&mut f, &mut out, &[Command::PartyInvite { player: a, target }]);
+    tick(
+        &mut f,
+        &mut out,
+        &[Command::AnswerInvite {
+            player: b,
+            accept: true,
+        }],
+    );
+    let join = |p: PlayerId| Command::FinderJoin {
+        player: p,
+        dungeon: "crypt".into(),
+    };
+    // A member is told to ask the leader.
+    tick(&mut f, &mut out, &[join(b)]);
+    assert!(out.finder_joins.is_empty());
+    assert!(!out.system.is_empty());
+    // The leader queues the whole group; a player alone, just itself.
+    tick(&mut f, &mut out, &[join(a), join(solo)]);
+    assert_eq!(
+        out.finder_joins,
+        vec![(vec![a, b], "crypt".to_owned()), (vec![solo], "crypt".to_owned())]
+    );
 }

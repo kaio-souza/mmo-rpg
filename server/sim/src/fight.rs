@@ -846,7 +846,9 @@ pub(crate) fn on_kill(z: &mut Zone, att: EntityId, tgt: EntityId, out: &mut Tick
                     None => h,
                 }
             });
-            if let Some(l) = looter {
+            if !z.raid_loot(m.monster, out)
+                && let Some(l) = looter
+            {
                 loot(z, l, m.monster, out);
             }
             let respawn_at = z.tick.0.saturating_add(u64::from(def.respawn_ticks));
@@ -898,7 +900,7 @@ fn share_kill(z: &mut Zone, h: hecs::Entity, monster: &str) {
     }
 }
 
-fn loot(z: &mut Zone, h: hecs::Entity, monster: MonsterId, out: &mut TickOutput) {
+pub(crate) fn loot(z: &mut Zone, h: hecs::Entity, monster: MonsterId, out: &mut TickOutput) {
     let content = z.content.clone();
     let cat = &content.catalog;
     let Some(def) = cat.monster(monster) else { return };

@@ -73,6 +73,40 @@ pub struct DungeonDef {
     pub stages: Vec<Stage>,
     /// Players may queue for it alone in the finder, which forms the group.
     pub finder: bool,
+    /// A raid: up to `MAX_RAID_PARTY` players, each with their own loot.
+    pub raid: bool,
+    /// Roles it asks for; the dungeon window warns when one is short.
+    pub roles: Vec<RoleNeed>,
+}
+
+/// What a player can do for a group, from the tags on its techniques. New
+/// variants are appended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub enum Role {
+    Tank,
+    Heal,
+    Damage,
+}
+
+impl Role {
+    /// Its place on the wire and in text keys (`ui.role.<n>`).
+    pub fn index(self) -> u8 {
+        match self {
+            Role::Tank => 0,
+            Role::Heal => 1,
+            Role::Damage => 2,
+        }
+    }
+}
+
+/// How many players of a role a dungeon asks for (a warning, never a lock).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct RoleNeed {
+    pub role: Role,
+    pub count: u8,
 }
 
 /// One stage of a run: `count` kills of `monster`.
@@ -127,6 +161,14 @@ pub(crate) struct DungeonFile {
     /// alone and the server forms the group.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub finder: bool,
+    /// A raid: a group of up to 40, formed by the finder, where every
+    /// player inside rolls their own loot from each kill.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub raid: bool,
+    /// Roles the run asks for (from the techniques' `role`): the window
+    /// warns when one is short, and never keeps anyone out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub roles: Vec<RoleNeed>,
 }
 
 fn party() -> (u8, u8) {
@@ -143,14 +185,26 @@ pub fn dungeon_name_key(id: &str) -> String {
 
 /// Largest group a dungeon may ask for (a group holds 6).
 pub const MAX_DUNGEON_PARTY: u8 = 6;
+/// Largest raid.
+pub const MAX_RAID_PARTY: u8 = 40;
 
 pub(crate) fn parse_dungeon(id: &str, text: &str) -> Result<DungeonFile, String> {
     if !valid_id(id) {
         return Err(format!("dungeon id `{id}` must be [a-z0-9_]"));
     }
     let f: DungeonFile = ron::from_str(text).map_err(|e| format!("{id}.ron: {e}"))?;
-    if f.party.0 == 0 || f.party.0 > f.party.1 || f.party.1 > MAX_DUNGEON_PARTY {
-        return Err(format!("party: 1 <= min <= max <= {MAX_DUNGEON_PARTY}"));
+    let most = if f.raid { MAX_RAID_PARTY } else { MAX_DUNGEON_PARTY };
+    if f.party.0 == 0 || f.party.0 > f.party.1 || f.party.1 > most {
+        return Err(format!("party: 1 <= min <= max <= {most}"));
+    }
+    if f.raid && !f.finder {
+        return Err("a raid is formed by the finder: set `finder: true`".into());
+    }
+    let mut roles: Vec<Role> = f.roles.iter().map(|r| r.role).collect();
+    roles.sort();
+    roles.dedup();
+    if roles.len() != f.roles.len() {
+        return Err("roles: each role once".into());
     }
     if f.level.0 == 0 || f.level.0 > f.level.1 {
         return Err("level: 1 <= min <= max".into());
@@ -199,6 +253,22 @@ mod tests {
             parse_dungeon(
                 "crypt",
                 r#"(zone: "crypt", stages: [Kill(monster: "rat", count: 0)])"#
+            )
+            .is_err()
+        );
+        assert!(
+            parse_dungeon(
+                "lair",
+                r#"(zone: "lair", party: (10, 40), raid: true, finder: true)"#
+            )
+            .is_ok()
+        );
+        assert!(parse_dungeon("lair", r#"(zone: "lair", party: (10, 40), raid: true)"#).is_err());
+        assert!(parse_dungeon("lair", r#"(zone: "lair", party: (10, 40), finder: true)"#).is_err());
+        assert!(
+            parse_dungeon(
+                "lair",
+                r#"(zone: "lair", roles: [(role: Tank, count: 1), (role: Tank, count: 2)])"#
             )
             .is_err()
         );

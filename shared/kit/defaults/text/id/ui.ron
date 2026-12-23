@@ -602,4 +602,13 @@
     "ui.finder.waiting_others": "Menunggu yang lain menerima.",
     "ui.finder.accept": "Terima",
     "ui.finder.decline": "Tolak",
+    "ui.dungeon.players": "Pemain di dalam: {n}",
+    "ui.dungeon.raid_players": "Raid: {n} pemain di dalam",
+    "ui.dungeon.roles": "Peran",
+    "ui.dungeon.role": "{role}: {have}/{want}",
+    "ui.dungeon.role_short": "{role}: {have}/{want}, kurang",
+    "ui.role.0": "Tank",
+    "ui.role.1": "Penyembuh",
+    "ui.role.2": "Penyerang",
+    "ui.finder.raid": "Raid {name}: level {min}-{max}, {party_min}-{party_max} pemain, {waiting} menunggu",
 }

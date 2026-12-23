@@ -549,6 +549,9 @@ fn the_dungeon_window_shows_the_stages_and_leaves_by_a_button() {
         stage: 0,
         kills: 2,
         secs_left: Some(600),
+        roles: vec![(0, 0, 1)],
+        players: 1,
+        raid: false,
     });
     assert!(dungeon_clicks(&m).contains(&UiAction::DungeonLeave));
 }
@@ -561,6 +564,7 @@ fn the_finder_queues_accepts_and_declines_by_buttons() {
         party: (2, 4),
         queued,
         waiting: 1,
+        raid: false,
     };
     let mut m = HudModel {
         level: 5,
