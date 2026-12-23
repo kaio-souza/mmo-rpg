@@ -175,6 +175,7 @@
     "system.dungeon_locked": "Kamu baru menuntaskan {name}. Kembali dalam {hours} jam.",
     "system.dungeon_cleared": "{name} tuntas dalam {seconds} dtk!",
     "system.dungeon_stage": "{name}: tahap {stage} dari {total} selesai.",
+    "system.finder_alone": "Pencari untuk pemain sendirian: keluar dari grup, atau masuk bersama lewat pintu.",
     "system.dungeon_first": "Pertama di server! {party} menuntaskan {name}.",
     "system.unique_item_exists": "{name} sudah ada di dunia ini.",
     "system.storage_not_empty": "Kosongkan sebagian penyimpanan sebelum mengambil barang ini.",

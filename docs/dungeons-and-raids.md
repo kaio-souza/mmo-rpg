@@ -96,6 +96,8 @@ Change all of these in `server.ron` (`instances: (units_per_thread, threads, wor
 
 ## Finder
 
+> **Built, first step ([D136](decisions.md)):** `finder: true` per dungeon; solo players queue from the dungeon window (Y), a group forms by queue order, everyone accepts within 30 s, and they enter one copy together. Roles, partial groups, scaling, mercenaries and the abuse rules below are still planned.
+
 Many players play alone, so a **finder** forms parties for them.
 
 - A player (or a partial group) queues for one or more dungeons and difficulties, with the roles it can play (from the tags on its techniques: `Tank`, `Heal`, `Damage`).

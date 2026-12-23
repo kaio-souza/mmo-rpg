@@ -94,6 +94,46 @@ impl Zone {
         cleared
     }
 
+    /// A player asks to queue in the finder for `dungeon`: it is offered
+    /// there, the level fits and the player is not in a group (a group
+    /// walks in by the door). Told why when not.
+    pub(crate) fn finder_join(
+        &mut self,
+        player: PlayerId,
+        dungeon: &str,
+        out: &mut TickOutput,
+    ) -> Result<(), Refusal> {
+        let content = self.content.clone();
+        let d = content
+            .catalog
+            .dungeons()
+            .iter()
+            .find(|d| d.id == dungeon && d.finder)
+            .ok_or(Refusal::RequirementsNotMet)?;
+        let h = *self.by_player.get(&player).ok_or(Refusal::RequirementsNotMet)?;
+        let level = self
+            .world
+            .get::<&crate::zone::PlayerComp>(h)
+            .map_or(0, |p| p.growth.sheet.level);
+        if !(d.level.0..=d.level.1).contains(&level) {
+            let int = |v: u8| Arg::Int(i64::from(v));
+            let args = smallvec::smallvec![
+                Arg::Ref(Box::new(TextRef::new(d.name))),
+                int(d.level.0),
+                int(d.level.1),
+                int(d.party.0),
+                int(d.party.1)
+            ];
+            self.tell(out, player, "system.dungeon_requirements", args);
+            return Err(Refusal::RequirementsNotMet);
+        }
+        if self.party_members(player).is_some_and(|m| m.len() > 1) {
+            self.tell(out, player, "system.finder_alone", smallvec::smallvec![]);
+            return Err(Refusal::RequirementsNotMet);
+        }
+        Ok(())
+    }
+
     /// A player leaves the dungeon copy from the window: to its exit.
     pub(crate) fn dungeon_leave(&mut self, player: PlayerId, out: &mut TickOutput) -> Result<(), Refusal> {
         let content = self.content.clone();

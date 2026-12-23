@@ -85,6 +85,8 @@ struct Client {
     me: EntityId,
     pos: TilePos,
     welcomes: u32,
+    finder: Option<protocol::FinderInfo>,
+    dungeon: Option<protocol::DungeonInfo>,
 }
 
 impl Client {
@@ -103,6 +105,8 @@ impl Client {
             me: EntityId::new(0),
             pos: TilePos::new(0, 0),
             welcomes: 0,
+            finder: None,
+            dungeon: None,
         };
         c.send(&ClientMsg::Hello {
             version: PROTOCOL_VERSION,
@@ -148,6 +152,8 @@ impl Client {
                             }
                         }
                     }
+                    ServerMsg::Finder(f) => self.finder = Some(*f),
+                    ServerMsg::Dungeon(d) => self.dungeon = d.map(|b| *b),
                     ServerMsg::Error { code, .. } => panic!("server error {code:?}"),
                     _ => {}
                 }
@@ -210,5 +216,77 @@ async fn a_portal_opens_a_copy_and_leaving_inside_saves_at_the_exit() {
     c.until(30, |c| c.pos.x < 1000).await;
     assert!(c.pos.distance(EXIT) <= 2, "sent to the exit: {:?}", c.pos);
     assert_eq!(c.welcomes, 1);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The crypt as a dungeon of two in the finder, named in every language.
+fn finder_content(dir: &Path) {
+    content(dir);
+    std::fs::create_dir_all(dir.join("dungeons")).unwrap();
+    std::fs::write(
+        dir.join("dungeons/crypt.ron"),
+        "(zone: \"crypt\", party: (2, 2), finder: true)",
+    )
+    .unwrap();
+    for e in std::fs::read_dir(dir.join("text")).unwrap() {
+        let path = e.unwrap().path();
+        if path.is_dir() {
+            std::fs::write(path.join("crypt.ron"), "{ \"dungeon.crypt.name\": \"Crypt\" }").unwrap();
+        }
+    }
+}
+
+fn server(dir: &Path, data: &Path, port: u16) -> Process {
+    Process(
+        Command::new(env!("CARGO_BIN_EXE_server"))
+            .args([
+                "--dev",
+                "--address",
+                &format!("127.0.0.1:{port}"),
+                "--threads",
+                "2",
+            ])
+            .arg("--data-dir")
+            .arg(data)
+            .arg("--content")
+            .arg(dir)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    )
+}
+
+#[tokio::test]
+async fn the_finder_forms_a_group_of_two_and_the_window_leaves() {
+    let root: PathBuf = std::env::temp_dir().join(format!("server-finder-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (dir, data) = (root.join("content"), root.join("data"));
+    finder_content(&dir);
+    let port = free_port();
+    let _server = server(&dir, &data, port);
+    let mut a = Client::connect(port, "Ash").await;
+    let mut b = Client::connect(port, "Birch").await;
+    // Both see the finder with the crypt in it, and queue alone.
+    a.until(10, |c| c.finder.as_ref().is_some_and(|f| f.dungeons.len() == 1))
+        .await;
+    a.send(&ClientMsg::FinderJoin { dungeon: 0 }).await;
+    b.send(&ClientMsg::FinderJoin { dungeon: 0 }).await;
+    // A group is found: each is asked, and accepts.
+    for c in [&mut a, &mut b] {
+        c.until(10, |c| c.finder.as_ref().is_some_and(|f| f.ready.is_some()))
+            .await;
+        c.send(&ClientMsg::FinderAnswer { yes: true }).await;
+    }
+    // Into one copy, together.
+    a.until(30, |c| c.pos.x >= 1000).await;
+    b.until(30, |c| c.pos.x >= 1000).await;
+    a.until(10, |c| c.dungeon.is_some()).await;
+    assert_eq!((a.welcomes, b.welcomes), (1, 1));
+    // The window's Leave button: out to the exit.
+    a.send(&ClientMsg::DungeonLeave).await;
+    a.until(30, |c| c.pos.x < 1000).await;
+    assert!(a.pos.distance(EXIT) <= 2, "at the exit: {:?}", a.pos);
+    a.until(10, |c| c.dungeon.is_none()).await;
     let _ = std::fs::remove_dir_all(&root);
 }

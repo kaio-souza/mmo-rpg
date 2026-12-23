@@ -71,6 +71,8 @@ pub struct DungeonDef {
     /// Every stage in order, the boss last when set: finishing the last
     /// one clears the run. Empty: never cleared.
     pub stages: Vec<Stage>,
+    /// Players may queue for it alone in the finder, which forms the group.
+    pub finder: bool,
 }
 
 /// One stage of a run: `count` kills of `monster`.
@@ -91,6 +93,9 @@ pub enum StageFile {
         count: u16,
     },
 }
+
+/// Seconds each player found by the finder has to accept.
+pub const FINDER_READY_SECS: u32 = 30;
 
 /// Most stages a dungeon may have.
 pub const MAX_STAGES: usize = 16;
@@ -118,6 +123,10 @@ pub(crate) struct DungeonFile {
     /// Stages before the boss, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stages: Vec<StageFile>,
+    /// Offered in the group finder (the dungeon window): players queue
+    /// alone and the server forms the group.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub finder: bool,
 }
 
 fn party() -> (u8, u8) {

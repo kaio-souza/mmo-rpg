@@ -7,4 +7,6 @@
     boss: "alpha_wolf",
     lockout: None,
     stages: [Kill(monster: "wolf", count: 3)],
+    // In the group finder too (key Y): queue alone, from anywhere.
+    finder: true,
 )

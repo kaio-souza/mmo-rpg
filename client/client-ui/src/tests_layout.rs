@@ -552,3 +552,42 @@ fn the_dungeon_window_shows_the_stages_and_leaves_by_a_button() {
     });
     assert!(dungeon_clicks(&m).contains(&UiAction::DungeonLeave));
 }
+
+#[test]
+fn the_finder_queues_accepts_and_declines_by_buttons() {
+    let dungeon = |queued: bool| crate::FinderDungeonModel {
+        name: "Crypt".into(),
+        level: (1, 10),
+        party: (2, 4),
+        queued,
+        waiting: 1,
+    };
+    let mut m = HudModel {
+        level: 5,
+        ..HudModel::default()
+    };
+    m.finder = Some(crate::FinderModel {
+        dungeons: vec![dungeon(false), dungeon(true)],
+        ready: None,
+    });
+    let found = dungeon_clicks(&m);
+    assert!(found.contains(&UiAction::FinderJoin(0)), "{found:?}");
+    assert!(found.contains(&UiAction::FinderLeave(1)), "{found:?}");
+    // Below the level: no Join.
+    m.level = 20;
+    assert!(!dungeon_clicks(&m).contains(&UiAction::FinderJoin(0)));
+    m.level = 5;
+    if let Some(f) = m.finder.as_mut() {
+        f.ready = Some(crate::FinderReadyModel {
+            dungeon: "Crypt".into(),
+            secs_left: 20,
+            accepted: 1,
+            size: 2,
+            answered: false,
+        });
+    }
+    let found = dungeon_clicks(&m);
+    assert!(found.contains(&UiAction::FinderAnswer(true)));
+    assert!(found.contains(&UiAction::FinderAnswer(false)));
+    assert!(!found.contains(&UiAction::FinderJoin(0)), "busy while asked");
+}

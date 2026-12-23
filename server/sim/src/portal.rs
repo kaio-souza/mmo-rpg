@@ -79,6 +79,29 @@ pub(crate) fn teleport_as(
     party: Option<PlayerId>,
     out: &mut TickOutput,
 ) {
+    send(z, player, to, party, true, out);
+}
+
+/// [`teleport_as`] for a group the finder formed: the gateway checked the
+/// level and the size, and the members are not one group in any zone.
+pub(crate) fn teleport_past_door(
+    z: &mut Zone,
+    player: PlayerId,
+    to: TilePos,
+    leader: PlayerId,
+    out: &mut TickOutput,
+) {
+    send(z, player, to, Some(leader), false, out);
+}
+
+fn send(
+    z: &mut Zone,
+    player: PlayerId,
+    to: TilePos,
+    party: Option<PlayerId>,
+    door: bool,
+    out: &mut TickOutput,
+) {
     let content = z.content.clone();
     let cat = &content.catalog;
     let Some(&h) = z.by_player.get(&player) else {
@@ -104,7 +127,7 @@ pub(crate) fn teleport_as(
         return;
     }
     // A dungeon asks for a level and a group size at the door.
-    if let Some(d) = cat.dungeon_of_zone(target) {
+    if let Some(d) = cat.dungeon_of_zone(target).filter(|_| door) {
         let level = z
             .world
             .get::<&crate::zone::PlayerComp>(h)

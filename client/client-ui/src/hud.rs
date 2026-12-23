@@ -542,6 +542,31 @@ pub struct DungeonModel {
     pub secs_left: Option<u32>,
 }
 
+/// The group finder as the dungeon window shows it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FinderModel {
+    pub dungeons: Vec<FinderDungeonModel>,
+    pub ready: Option<FinderReadyModel>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FinderDungeonModel {
+    pub name: String,
+    pub level: (u8, u8),
+    pub party: (u8, u8),
+    pub queued: bool,
+    pub waiting: u16,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FinderReadyModel {
+    pub dungeon: String,
+    pub secs_left: u32,
+    pub accepted: u8,
+    pub size: u8,
+    pub answered: bool,
+}
+
 /// The town window's content, texts already in the player's language.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TownModel {
@@ -723,6 +748,8 @@ pub struct HudModel {
     pub town: Option<TownModel>,
     /// The dungeon run the player is in (`None`: not in one).
     pub dungeon: Option<DungeonModel>,
+    /// The group finder (`None`: the game has no dungeon in it).
+    pub finder: Option<FinderModel>,
     /// The rows of the wardrobe window (the parts offered at creation) and
     /// the figure of the look being tried in it.
     pub wardrobe_lists: Vec<crate::LookList>,

@@ -715,6 +715,9 @@ impl App {
             A::TownDonate(coins) => self.send(&ClientMsg::TownDonate { coins }),
             A::TownJoin => self.send(&ClientMsg::TownJoin),
             A::DungeonLeave => self.send(&ClientMsg::DungeonLeave),
+            A::FinderJoin(dungeon) => self.send(&ClientMsg::FinderJoin { dungeon }),
+            A::FinderLeave(dungeon) => self.send(&ClientMsg::FinderLeave { dungeon }),
+            A::FinderAnswer(yes) => self.send(&ClientMsg::FinderAnswer { yes }),
             A::ReleaseCompanion(index) => self.send(&ClientMsg::ReleaseCompanion { index }),
             A::NameCompanion(index, name) => {
                 if name.is_empty() {

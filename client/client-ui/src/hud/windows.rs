@@ -463,6 +463,7 @@ pub(super) fn dungeon(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> boo
     let int = |v: u64| base::Arg::Int(i64::try_from(v).unwrap_or(i64::MAX));
     let mut rows: Vec<TownRow> = Vec::new();
     match &m.dungeon {
+        None if m.finder.is_some() => finder_rows(f, m, &mut rows),
         None => rows.push(TownRow::Line(f.tr("ui.dungeon.none"))),
         Some(d) => {
             rows.push(TownRow::Head(d.name.clone()));
@@ -517,6 +518,60 @@ pub(super) fn dungeon(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> boo
     let (y, closed) = window(f, r, "ui.dungeon.title", Some(&key_of(m, MenuWindow::Dungeon)));
     draw_rows(f, r, y, &rows, first);
     closed
+}
+
+/// The finder, outside a run: the group found to accept, then each
+/// dungeon with its queue and a button to join or leave it.
+fn finder_rows(f: &Frame<'_>, m: &HudModel, rows: &mut Vec<TownRow>) {
+    let Some(fi) = &m.finder else { return };
+    let int = |v: u64| base::Arg::Int(i64::try_from(v).unwrap_or(i64::MAX));
+    if let Some(r) = &fi.ready {
+        rows.push(TownRow::Head(
+            f.tr_args("ui.finder.ready", &[base::Arg::Str(r.dungeon.clone())]),
+        ));
+        rows.push(TownRow::Line(f.tr_args(
+            "ui.finder.ready_line",
+            &[
+                int(u64::from(r.accepted)),
+                int(u64::from(r.size)),
+                base::Arg::Str(span(f, r.secs_left)),
+            ],
+        )));
+        if r.answered {
+            rows.push(TownRow::Line(f.tr("ui.finder.waiting_others")));
+        } else {
+            rows.push(TownRow::Buttons(vec![
+                (f.tr("ui.finder.accept"), UiAction::FinderAnswer(true), true),
+                (f.tr("ui.finder.decline"), UiAction::FinderAnswer(false), true),
+            ]));
+        }
+    }
+    rows.push(TownRow::Head(f.tr("ui.finder.title")));
+    if fi.dungeons.is_empty() {
+        rows.push(TownRow::Line(f.tr("ui.finder.none")));
+    }
+    let free = fi.ready.is_none();
+    for (i, d) in fi.dungeons.iter().enumerate() {
+        let i = u8::try_from(i).unwrap_or(u8::MAX);
+        rows.push(TownRow::Line(f.tr_args(
+            "ui.finder.dungeon",
+            &[
+                base::Arg::Str(d.name.clone()),
+                int(u64::from(d.level.0)),
+                int(u64::from(d.level.1)),
+                int(u64::from(d.party.0)),
+                int(u64::from(d.party.1)),
+                int(u64::from(d.waiting)),
+            ],
+        )));
+        let fits = (d.level.0..=d.level.1).contains(&m.level);
+        let button = if d.queued {
+            (f.tr("ui.finder.leave_queue"), UiAction::FinderLeave(i), free)
+        } else {
+            (f.tr("ui.finder.join"), UiAction::FinderJoin(i), free && fits)
+        };
+        rows.push(TownRow::Buttons(vec![button]));
+    }
 }
 
 /// Draws the rows of a list window (town, dungeon) under its title.

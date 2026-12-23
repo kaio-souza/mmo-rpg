@@ -319,6 +319,19 @@ pub enum ClientMsg {
     /// Protocol 51: leaves the dungeon copy the player is in, to its exit
     /// (the dungeon window's button).
     DungeonLeave,
+    /// Protocol 52: queue alone in the finder for the dungeon at this place
+    /// in `FinderInfo::dungeons`.
+    FinderJoin {
+        dungeon: u8,
+    },
+    /// Protocol 52: leave the finder's queue for that dungeon.
+    FinderLeave {
+        dungeon: u8,
+    },
+    /// Protocol 52: accept (or decline) the group the finder found.
+    FinderAnswer {
+        yes: bool,
+    },
 }
 
 /// Id of a ranking of `content/rankings/` (`hunters`).
@@ -663,6 +676,45 @@ pub enum ServerMsg {
     /// window; sent on entering any zone and when a stage moves. `None`:
     /// not in a dungeon.
     Dungeon(Option<Box<DungeonInfo>>),
+    /// Protocol 52: the group finder as the dungeon window shows it; sent
+    /// on entering and when it changes, only in a game with dungeons in
+    /// the finder.
+    Finder(Box<FinderInfo>),
+}
+
+/// The group finder (protocol 52).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FinderInfo {
+    /// Dungeons offered in the finder, in content order.
+    pub dungeons: Vec<FinderDungeon>,
+    /// A group found for this player, waiting for everyone to accept.
+    pub ready: Option<FinderReady>,
+}
+
+/// A dungeon of the finder.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FinderDungeon {
+    pub name: TextId,
+    /// Character level to queue, inclusive.
+    pub level: (u8, u8),
+    /// Group size it forms, inclusive.
+    pub party: (u8, u8),
+    /// This player is in its queue.
+    pub queued: bool,
+    /// Players in its queue now.
+    pub waiting: u16,
+}
+
+/// A group the finder found, to accept or decline.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FinderReady {
+    pub dungeon: TextId,
+    pub secs_left: u32,
+    /// Members who accepted, of `size`.
+    pub accepted: u8,
+    pub size: u8,
+    /// This player already accepted.
+    pub answered: bool,
 }
 
 /// A dungeon run as its window shows it (protocol 51).

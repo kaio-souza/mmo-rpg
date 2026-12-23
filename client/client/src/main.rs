@@ -607,6 +607,7 @@ impl App {
     fn receive(&mut self, now_ms: f64) -> usize {
         let was_in_game = self.flow.in_game();
         let was_in_dungeon = self.state.dungeon().is_some();
+        let was_found = self.state.finder().is_some_and(|f| f.ready.is_some());
         let mut msgs = Vec::new();
         if let Some(c) = &self.flow.conn {
             while let Some(m) = c.receive() {
@@ -631,6 +632,10 @@ impl App {
         let in_dungeon = self.state.dungeon().is_some();
         if in_dungeon != was_in_dungeon {
             self.ui.hud.dungeon = in_dungeon;
+        }
+        // A group found by the finder opens it, to accept.
+        if !was_found && self.state.finder().is_some_and(|f| f.ready.is_some()) {
+            self.ui.hud.dungeon = true;
         }
         if self.flow.in_game() && !was_in_game {
             self.destination = None;

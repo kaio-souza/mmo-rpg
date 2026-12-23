@@ -232,6 +232,7 @@ impl Gateway {
             FromZone::Feats(feats) => self.on_feats(feats),
             FromZone::Claims(claims) => self.on_claims(claims),
             FromZone::Clears(clears) => self.on_clears(clears),
+            FromZone::FinderJoins(joins) => self.on_finder_joins(joins),
             FromZone::Released(keys) => self.on_released(keys),
             FromZone::Goals(counts) => self.on_goal_counts(counts),
             FromZone::Parties(groups) => self.on_parties(groups),
@@ -297,6 +298,18 @@ impl Gateway {
             (Phase::InZone(player), ClientMsg::Move { destination }) => {
                 let player = *player;
                 self.to_player(player, Command::Move { player, destination });
+            }
+            (Phase::InZone(player), ClientMsg::FinderJoin { dungeon }) => {
+                let player = *player;
+                self.finder_join(player, dungeon);
+            }
+            (Phase::InZone(player), ClientMsg::FinderLeave { dungeon }) => {
+                let player = *player;
+                self.finder_leave(player, dungeon);
+            }
+            (Phase::InZone(player), ClientMsg::FinderAnswer { yes }) => {
+                let player = *player;
+                self.finder_answer(player, yes);
             }
             (Phase::InZone(player), ClientMsg::Stop) => {
                 let player = *player;

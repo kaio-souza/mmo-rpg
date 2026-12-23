@@ -214,6 +214,15 @@ impl Zone {
                     out.refused.push((*player, e));
                 }
             }
+            // Refusals are told by `finder_join` itself, with the reason.
+            Command::FinderJoin { player, dungeon } => {
+                if self.finder_join(*player, dungeon, out).is_ok() {
+                    out.finder_joins.push((*player, dungeon.clone()));
+                }
+            }
+            Command::FinderGo { player, to, leader } => {
+                crate::portal::teleport_past_door(self, *player, *to, *leader, out);
+            }
             Command::DungeonLeave { player } => {
                 if let Err(e) = self.dungeon_leave(*player, out) {
                     out.refused.push((*player, e));

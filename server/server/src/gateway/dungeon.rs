@@ -22,7 +22,11 @@ impl Gateway {
     }
 
     /// A character locked out of the dungeon in `template`: hours left.
-    fn locked_hours(&self, character: CharacterId, template: ZoneId) -> Option<(base::TextId, u64)> {
+    pub(super) fn locked_hours(
+        &self,
+        character: CharacterId,
+        template: ZoneId,
+    ) -> Option<(base::TextId, u64)> {
         let d = self.cfg.content.dungeons.iter().find(|d| d.zone == template)?;
         let until = *self.lockouts.get(&(character, d.id.clone()))?;
         let now = login::now_unix();

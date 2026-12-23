@@ -70,6 +70,12 @@ pub enum UiAction {
     TownJoin,
     /// The dungeon window: leave the run, to the dungeon's exit.
     DungeonLeave,
+    /// The dungeon window: queue in the finder for the dungeon at this place.
+    FinderJoin(u8),
+    /// The dungeon window: leave the finder's queue for that dungeon.
+    FinderLeave(u8),
+    /// The dungeon window: accept or decline the group found.
+    FinderAnswer(bool),
     /// Sit down to rest (`true`) or stand up.
     Rest(bool),
     Login {

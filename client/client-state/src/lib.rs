@@ -265,6 +265,8 @@ pub struct WorldState {
     /// The dungeon run the player is in (the dungeon window), with the
     /// time it came, for the countdown.
     dungeon: Option<(protocol::DungeonInfo, f64)>,
+    /// The group finder (the dungeon window), with the time it came.
+    finder: Option<(protocol::FinderInfo, f64)>,
     /// The standing with each faction dealt with.
     standing: Vec<protocol::StandingInfo>,
     /// A piece the server opened to read, until the frame takes it.
@@ -643,6 +645,7 @@ impl WorldState {
             ServerMsg::Journal(j) => self.journal = j,
             ServerMsg::Town(t) => self.town = t.map(|b| *b),
             ServerMsg::Dungeon(d) => self.dungeon = d.map(|b| (*b, now_ms)),
+            ServerMsg::Finder(f) => self.finder = Some((*f, now_ms)),
             ServerMsg::Standing(s) => self.standing = s,
             ServerMsg::Lore(l) => self.lore = Some(*l),
             ServerMsg::StorageEnd => {
@@ -1070,6 +1073,19 @@ impl WorldState {
     /// The open home storage.
     pub fn storage(&self) -> Option<&protocol::StorageView> {
         self.storage.as_ref()
+    }
+
+    /// The group finder, when the game has dungeons in it.
+    pub fn finder(&self) -> Option<&protocol::FinderInfo> {
+        self.finder.as_ref().map(|(f, _)| f)
+    }
+
+    /// Seconds left to accept the group found, at `now_ms`.
+    pub fn finder_secs_left(&self, now_ms: f64) -> Option<u32> {
+        let (f, at) = self.finder.as_ref()?;
+        let left = f.ready.as_ref()?.secs_left;
+        let gone = ((now_ms - at).max(0.0) / 1000.0) as u32;
+        Some(left.saturating_sub(gone))
     }
 
     /// The dungeon run the player is in.

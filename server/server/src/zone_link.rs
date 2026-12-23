@@ -139,6 +139,8 @@ pub enum FromZone {
     /// Home town of players who entered or joined a town:
     /// `(town id, unix second it joined)`.
     Citizens(Vec<(PlayerId, Option<(String, u64)>)>),
+    /// Players the zone let queue in the finder, with the dungeon id.
+    FinderJoins(Vec<(PlayerId, String)>),
 }
 
 pub struct GatewayEnd {

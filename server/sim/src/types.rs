@@ -591,6 +591,19 @@ pub enum Command {
     DungeonLeave {
         player: PlayerId,
     },
+    /// A player asks to queue alone in the finder for a dungeon (id): the
+    /// zone checks the level and that the player is not in a group.
+    FinderJoin {
+        player: PlayerId,
+        dungeon: String,
+    },
+    /// The finder formed a group: off to `to` (the dungeon's spawn), in the
+    /// copy keyed by `leader`, without the door's group check.
+    FinderGo {
+        player: PlayerId,
+        to: TilePos,
+        leader: PlayerId,
+    },
 }
 
 /// What custody holds, in saved form (rule 4). Each piece keeps
@@ -895,6 +908,8 @@ pub struct TickOutput {
     /// The dungeon run of players who entered a zone or whose run moved
     /// this tick, in order (`None`: not in a dungeon).
     pub runs: Vec<(PlayerId, Option<RunView>)>,
+    /// Players the zone let queue in the finder, with the dungeon id.
+    pub finder_joins: Vec<(PlayerId, String)>,
     /// Home town of players who entered or joined a town this tick:
     /// `(town id, unix second it joined)`.
     pub citizens: Vec<(PlayerId, Option<(String, u64)>)>,
@@ -1085,6 +1100,7 @@ impl TickOutput {
         self.council.clear();
         self.standings.clear();
         self.runs.clear();
+        self.finder_joins.clear();
         self.citizens.clear();
         self.parties.clear();
         self.trades.clear();

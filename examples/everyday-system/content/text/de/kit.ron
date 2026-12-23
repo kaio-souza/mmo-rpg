@@ -175,6 +175,7 @@
     "system.dungeon_locked": "Du hast {name} kürzlich abgeschlossen. Komm in {hours} h wieder.",
     "system.dungeon_cleared": "{name} in {seconds} s abgeschlossen!",
     "system.dungeon_stage": "{name}: Etappe {stage} von {total} geschafft.",
+    "system.finder_alone": "Die Gruppensuche ist für Einzelne: verlasse die Gruppe oder geht gemeinsam durchs Tor.",
     "system.dungeon_first": "Serverweit zuerst! {party} hat {name} abgeschlossen.",
     "system.unique_item_exists": "{name} existiert in dieser Welt bereits.",
     "system.storage_not_empty": "Leere einen Teil des Lagers, bevor du dieses Stück zurücknimmst.",

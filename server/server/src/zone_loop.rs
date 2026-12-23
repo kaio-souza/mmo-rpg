@@ -314,6 +314,9 @@ impl ZoneTask {
         if !self.out.goals.is_empty() {
             let _ = tx.send(FromZone::Goals(std::mem::take(&mut self.out.goals)));
         }
+        if !self.out.finder_joins.is_empty() {
+            let _ = tx.send(FromZone::FinderJoins(std::mem::take(&mut self.out.finder_joins)));
+        }
         if !self.out.clears.is_empty() {
             let _ = tx.send(FromZone::Clears(std::mem::take(&mut self.out.clears)));
         }

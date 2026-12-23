@@ -1225,6 +1225,29 @@ pub fn model(
         kills: d.kills,
         secs_left: state.dungeon_secs_left(now_ms),
     });
+    m.finder = state
+        .finder()
+        .filter(|f| !f.dungeons.is_empty())
+        .map(|f| client_ui::FinderModel {
+            dungeons: f
+                .dungeons
+                .iter()
+                .map(|d| client_ui::FinderDungeonModel {
+                    name: show(d.name),
+                    level: d.level,
+                    party: d.party,
+                    queued: d.queued,
+                    waiting: d.waiting,
+                })
+                .collect(),
+            ready: f.ready.as_ref().map(|r| client_ui::FinderReadyModel {
+                dungeon: show(r.dungeon),
+                secs_left: state.finder_secs_left(now_ms).unwrap_or(r.secs_left),
+                accepted: r.accepted,
+                size: r.size,
+                answered: r.answered,
+            }),
+        });
     m.standing = state
         .standing()
         .iter()
@@ -1375,8 +1398,8 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
     .filter(|(w, ..)| *w != MenuWindow::Bestiary || !m.bestiary.is_empty())
     // The town button shows up in a town, or once a faction has a standing.
     .filter(|(w, ..)| *w != MenuWindow::Town || m.town.is_some() || !m.standing.is_empty())
-    // The dungeon button shows up inside a dungeon run.
-    .filter(|(w, ..)| *w != MenuWindow::Dungeon || m.dungeon.is_some())
+    // The dungeon button shows up inside a run, or with a finder.
+    .filter(|(w, ..)| *w != MenuWindow::Dungeon || m.dungeon.is_some() || m.finder.is_some())
     // The journal button shows up with the first piece read.
     .filter(|(w, ..)| *w != MenuWindow::Journal || !m.journal.is_empty())
     // Mail and market show up when the rules have them, from their level

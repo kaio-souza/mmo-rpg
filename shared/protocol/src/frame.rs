@@ -257,6 +257,9 @@ mod tests {
             },
             ClientMsg::TownDonate { coins: 500 },
             ClientMsg::DungeonLeave,
+            ClientMsg::FinderJoin { dungeon: 1 },
+            ClientMsg::FinderLeave { dungeon: 1 },
+            ClientMsg::FinderAnswer { yes: true },
             ClientMsg::TownJoin,
             ClientMsg::Rest { on: true },
             ClientMsg::PartyLoot {

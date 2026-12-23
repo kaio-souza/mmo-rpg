@@ -1048,6 +1048,7 @@ impl Catalog {
                     boss,
                     lockout: f.lockout,
                     stages,
+                    finder: f.finder,
                 });
             }
             out
