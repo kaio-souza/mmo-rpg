@@ -68,6 +68,8 @@ pub enum UiAction {
     TownDonate(u32),
     /// The town window: become a citizen of the town.
     TownJoin,
+    /// The dungeon window: leave the run, to the dungeon's exit.
+    DungeonLeave,
     /// Sit down to rest (`true`) or stand up.
     Rest(bool),
     Login {

@@ -453,6 +453,108 @@ pub(super) fn town(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> bool {
     closed
 }
 
+/// The dungeon window (Y): the run's stages, which one is on and its
+/// kills, the time left, and a button to leave.
+pub(super) fn dungeon(f: &mut Frame<'_>, m: &HudModel, first: &mut usize) -> bool {
+    let s = f.theme.sizes.clone();
+    let pad = f.px(s.padding);
+    let lh = f.line_height(Role::Text, s.text);
+    let row = lh + pad;
+    let int = |v: u64| base::Arg::Int(i64::try_from(v).unwrap_or(i64::MAX));
+    let mut rows: Vec<TownRow> = Vec::new();
+    match &m.dungeon {
+        None => rows.push(TownRow::Line(f.tr("ui.dungeon.none"))),
+        Some(d) => {
+            rows.push(TownRow::Head(d.name.clone()));
+            if let Some(left) = d.secs_left {
+                let time = span(f, left);
+                rows.push(TownRow::Line(
+                    f.tr_args("ui.dungeon.time_left", &[base::Arg::Str(time)]),
+                ));
+            }
+            let total = d.stages.len();
+            if usize::from(d.stage) >= total && total > 0 {
+                rows.push(TownRow::Line(f.tr("ui.dungeon.cleared")));
+            }
+            rows.push(TownRow::Head(f.tr("ui.dungeon.stages")));
+            if d.stages.is_empty() {
+                rows.push(TownRow::Line(f.tr("ui.dungeon.no_stages")));
+            }
+            for (i, (monster, count)) in d.stages.iter().enumerate() {
+                let (key, kills) = match i.cmp(&usize::from(d.stage)) {
+                    std::cmp::Ordering::Less => ("ui.dungeon.stage_done", *count),
+                    std::cmp::Ordering::Equal => ("ui.dungeon.stage_now", d.kills),
+                    std::cmp::Ordering::Greater => ("ui.dungeon.stage_next", 0),
+                };
+                rows.push(TownRow::Line(f.tr_args(
+                    key,
+                    &[
+                        int(i as u64 + 1),
+                        base::Arg::Str(monster.clone()),
+                        int(u64::from(kills)),
+                        int(u64::from(*count)),
+                    ],
+                )));
+            }
+            rows.push(TownRow::Buttons(vec![(
+                f.tr("ui.dungeon.leave"),
+                UiAction::DungeonLeave,
+                true,
+            )]));
+        }
+    }
+    let w = f.px(380.0).min(f.input.screen.0 - 2.0 * pad);
+    let th = f.line_height(Role::Title, s.title);
+    let want = th + rows.len().max(1) as f32 * row + 3.0 * pad;
+    let h = want.min(f.input.screen.1 - 2.0 * pad - f.px(s.hotbar_slot) - 2.0 * pad);
+    // On the right, so the run stays in view while fighting.
+    let r = Rect::new(
+        f.input.screen.0 - w - pad,
+        pad + f.px(120.0).min(f.input.screen.1 / 6.0),
+        w,
+        h,
+    );
+    let (y, closed) = window(f, r, "ui.dungeon.title", Some(&key_of(m, MenuWindow::Dungeon)));
+    draw_rows(f, r, y, &rows, first);
+    closed
+}
+
+/// Draws the rows of a list window (town, dungeon) under its title.
+fn draw_rows(f: &mut Frame<'_>, r: Rect, y: f32, rows: &[TownRow], first: &mut usize) {
+    let s = f.theme.sizes.clone();
+    let pad = f.px(s.padding);
+    let lh = f.line_height(Role::Text, s.text);
+    let row = lh + pad;
+    let c = f.theme.colors.clone();
+    let area = Rect::new(r.x, y, r.w, r.y + r.h - y - pad);
+    let heights = vec![row; rows.len()];
+    let shown = scroll_rows(f, area, &heights, first);
+    for (n, i) in shown.enumerate() {
+        let Some(item) = rows.get(i) else { continue };
+        let top = y + n as f32 * row;
+        let inner = r.w - 2.0 * pad;
+        match item {
+            TownRow::Head(text) => {
+                f.label_fit(Role::Text, s.text, (r.x + pad, top), inner, c.highlight, text)
+            }
+            TownRow::Line(text) => f.label_fit(Role::Text, s.small, (r.x + pad, top), inner, c.text, text),
+            TownRow::Buttons(buttons) => {
+                let bw = f.px(110.0).min(inner / buttons.len().max(1) as f32 - pad / 2.0);
+                for (k, (label, action, enabled)) in buttons.iter().enumerate() {
+                    let b = Rect::new(r.x + pad + k as f32 * (bw + pad / 2.0), top, bw, lh + pad / 2.0);
+                    if *enabled {
+                        if f.button(b, label) {
+                            f.actions.push(action.clone());
+                        }
+                    } else {
+                        f.label_fit(Role::Text, s.small, (b.x, top), bw, c.dim_text, label);
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// A piece of lore open to read: its title, one page and the buttons to
 /// turn pages. Returns true when closed.
 /// The wardrobe at a tailor: each part offered at creation with < and >,

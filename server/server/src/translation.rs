@@ -259,6 +259,26 @@ pub fn lore_frames(out: &TickOutput, catalog: &defs::ValidatedCatalog) -> Vec<(P
             .collect();
         push(&mut frames, *player, &ServerMsg::Standing(list));
     }
+    // The dungeon run, for the dungeon window.
+    for (player, run) in &out.runs {
+        let info = run.as_ref().map(|r| {
+            Box::new(protocol::DungeonInfo {
+                name: r.name,
+                stages: r
+                    .stages
+                    .iter()
+                    .map(|(monster, count)| protocol::StageInfo {
+                        monster: *monster,
+                        count: *count,
+                    })
+                    .collect(),
+                stage: r.stage,
+                kills: r.kills,
+                secs_left: r.secs_left,
+            })
+        });
+        push(&mut frames, *player, &ServerMsg::Dungeon(info));
+    }
     frames
 }
 
@@ -644,6 +664,7 @@ pub fn fight_command(player: PlayerId, msg: protocol::ClientMsg) -> Option<sim::
         M::TownVote { motion, yes } => C::TownVote { player, motion, yes },
         M::TownDonate { coins } => C::TownDonate { player, coins },
         M::TownJoin => C::TownJoin { player },
+        M::DungeonLeave => C::DungeonLeave { player },
         M::Rest { on } => C::Rest { player, on },
         M::UseTechnique { technique, target } => C::UseTechnique {
             player,

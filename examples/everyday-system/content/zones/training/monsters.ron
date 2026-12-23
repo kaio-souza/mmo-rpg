@@ -1,4 +1,4 @@
-// Young wolves and the alpha at the back: kill the alpha to clear the run.
+// Young wolves, then the alpha at the back: the stages of the run.
 [
     (monster: "wolf", pos: (x: 406, y: 3), count: 3, radius: 2),
     (monster: "alpha_wolf", pos: (x: 408, y: 7)),

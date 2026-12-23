@@ -714,6 +714,7 @@ impl App {
             A::TownVote(motion, yes) => self.send(&ClientMsg::TownVote { motion, yes }),
             A::TownDonate(coins) => self.send(&ClientMsg::TownDonate { coins }),
             A::TownJoin => self.send(&ClientMsg::TownJoin),
+            A::DungeonLeave => self.send(&ClientMsg::DungeonLeave),
             A::ReleaseCompanion(index) => self.send(&ClientMsg::ReleaseCompanion { index }),
             A::NameCompanion(index, name) => {
                 if name.is_empty() {
@@ -1273,6 +1274,7 @@ impl App {
             K::OpenBestiary => self.ui.hud.toggle_bestiary(),
             K::OpenJournal => self.ui.hud.toggle_journal(),
             K::OpenTown => self.ui.hud.toggle_town(),
+            K::OpenDungeon => self.ui.hud.toggle_dungeon(),
             K::OpenSocial => self.toggle_window(client_ui::MenuWindow::Social),
             K::OpenMail => self.toggle_window(client_ui::MenuWindow::Mail),
             K::OpenMarket => self.toggle_window(client_ui::MenuWindow::Market),

@@ -84,6 +84,9 @@ pub struct ZoneState {
     /// bytes (the pieces are not `Clone`).
     #[serde(default)]
     pub(crate) escrows: Vec<u8>,
+    /// A dungeon run's stage and the kills in it.
+    #[serde(default)]
+    pub(crate) run: crate::dungeon::Run,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

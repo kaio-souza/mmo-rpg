@@ -1218,6 +1218,13 @@ pub fn model(
     m.storage = storage_model(state, texts, ui_text, input.gfx);
     m.journal = state.journal().iter().map(|l| lore_model(l, texts)).collect();
     m.town = state.town().map(|t| town_model(t, m.level, texts));
+    m.dungeon = state.dungeon().map(|d| client_ui::DungeonModel {
+        name: show(d.name),
+        stages: d.stages.iter().map(|s| (show(s.monster), s.count)).collect(),
+        stage: d.stage,
+        kills: d.kills,
+        secs_left: state.dungeon_secs_left(now_ms),
+    });
     m.standing = state
         .standing()
         .iter()
@@ -1301,6 +1308,7 @@ fn help(keys: &client_ui::KeyMap, ui: &UiText) -> client_ui::HelpModel {
         (A::OpenBestiary, "ui.help.open_bestiary"),
         (A::OpenJournal, "ui.help.open_journal"),
         (A::OpenTown, "ui.help.open_town"),
+        (A::OpenDungeon, "ui.help.open_dungeon"),
         (A::OpenSocial, "ui.help.open_social"),
         (A::OpenMail, "ui.help.open_mail"),
         (A::OpenMarket, "ui.help.open_market"),
@@ -1348,6 +1356,7 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
         (MenuWindow::Bestiary, A::OpenBestiary, "ui_bestiary", false),
         (MenuWindow::Journal, A::OpenJournal, "ui_journal", false),
         (MenuWindow::Town, A::OpenTown, "ui_town", false),
+        (MenuWindow::Dungeon, A::OpenDungeon, "ui_dungeon", false),
         (MenuWindow::Social, A::OpenSocial, "ui_social", false),
         (
             MenuWindow::Mail,
@@ -1366,6 +1375,8 @@ fn menu(m: &HudModel, keys: &client_ui::KeyMap, gfx: &crate::graphics::Graphics)
     .filter(|(w, ..)| *w != MenuWindow::Bestiary || !m.bestiary.is_empty())
     // The town button shows up in a town, or once a faction has a standing.
     .filter(|(w, ..)| *w != MenuWindow::Town || m.town.is_some() || !m.standing.is_empty())
+    // The dungeon button shows up inside a dungeon run.
+    .filter(|(w, ..)| *w != MenuWindow::Dungeon || m.dungeon.is_some())
     // The journal button shows up with the first piece read.
     .filter(|(w, ..)| *w != MenuWindow::Journal || !m.journal.is_empty())
     // Mail and market show up when the rules have them, from their level

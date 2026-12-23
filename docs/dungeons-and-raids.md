@@ -4,7 +4,7 @@ Closed places for a group (**dungeon**, up to 6) or many groups (**raid**, up to
 
 ## Instances
 
-**In the engine** (steps G5 to G7): portals, the `Teleport` effect, zones marked `instance` that open a copy per party, close when empty, send everyone out on a time limit and save leavers at the exit ([D63](decisions.md)); `dungeons/` with level and group checks at the door, a boss that clears the run, lockouts, `clears` counters and fastest-clear rankings ([world](content/world.md#dungeons), [D64](decisions.md)). What follows is the rest of the plan: stages, phase scripts, raids, the finder.
+**In the engine** (steps G5 to G7): portals, the `Teleport` effect, zones marked `instance` that open a copy per party, close when empty, send everyone out on a time limit and save leavers at the exit ([D63](decisions.md)); `dungeons/` with level and group checks at the door, stages of kills in order with the boss last, the dungeon window with the time and a Leave button ([D135](decisions.md)), a boss that clears the run, lockouts, `clears` counters and fastest-clear rankings ([world](content/world.md#dungeons), [D64](decisions.md)). What follows is the rest of the plan: other kinds of stages, phase scripts, raids, the finder.
 
 Besides the fixed zones of the open world ([D12](decisions.md)), an **instance** is a zone of its own kind:
 

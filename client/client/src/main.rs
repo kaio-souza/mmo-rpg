@@ -606,6 +606,7 @@ impl App {
 
     fn receive(&mut self, now_ms: f64) -> usize {
         let was_in_game = self.flow.in_game();
+        let was_in_dungeon = self.state.dungeon().is_some();
         let mut msgs = Vec::new();
         if let Some(c) = &self.flow.conn {
             while let Some(m) = c.receive() {
@@ -625,6 +626,11 @@ impl App {
             if session {
                 self.on_session();
             }
+        }
+        // The dungeon window opens on entering a run and closes on leaving it.
+        let in_dungeon = self.state.dungeon().is_some();
+        if in_dungeon != was_in_dungeon {
+            self.ui.hud.dungeon = in_dungeon;
         }
         if self.flow.in_game() && !was_in_game {
             self.destination = None;

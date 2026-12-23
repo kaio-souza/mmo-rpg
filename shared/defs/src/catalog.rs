@@ -1012,6 +1012,29 @@ impl Catalog {
                         }
                     }
                 };
+                let mut stages = Vec::new();
+                for crate::StageFile::Kill { monster, count } in &f.stages {
+                    match phase4.monsters.iter().position(|m| &m.id == monster) {
+                        Some(i) => {
+                            if zone_def.is_some_and(|z| !z.monsters.iter().any(|s| &s.monster == monster)) {
+                                err(format!(
+                                    "stage monster `{monster}` does not spawn in zone `{}`",
+                                    f.zone
+                                ));
+                            }
+                            if let Ok(i) = u32::try_from(i) {
+                                stages.push(crate::Stage {
+                                    monster: base::MonsterId::new(i),
+                                    count: *count,
+                                });
+                            }
+                        }
+                        None => err(format!("monster `{monster}` not found")),
+                    }
+                }
+                if let Some(b) = boss {
+                    stages.push(crate::Stage { monster: b, count: 1 });
+                }
                 let Some(name) = keys.id(&crate::dungeon::dungeon_name_key(id)) else {
                     err(format!("text `{}` missing", crate::dungeon::dungeon_name_key(id)));
                     continue;
@@ -1024,6 +1047,7 @@ impl Catalog {
                     level: f.level,
                     boss,
                     lockout: f.lockout,
+                    stages,
                 });
             }
             out

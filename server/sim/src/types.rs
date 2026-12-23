@@ -587,6 +587,10 @@ pub enum Command {
         owner: PlayerId,
         to: TilePos,
     },
+    /// A player leaves the dungeon copy they are in, to its exit.
+    DungeonLeave {
+        player: PlayerId,
+    },
 }
 
 /// What custody holds, in saved form (rule 4). Each piece keeps
@@ -888,6 +892,9 @@ pub struct TickOutput {
     /// Standing with factions of players who entered or whose standing
     /// changed this tick, sorted by player: `(faction id, standing)`.
     pub standings: Vec<(PlayerId, Vec<(String, i32)>)>,
+    /// The dungeon run of players who entered a zone or whose run moved
+    /// this tick, in order (`None`: not in a dungeon).
+    pub runs: Vec<(PlayerId, Option<RunView>)>,
     /// Home town of players who entered or joined a town this tick:
     /// `(town id, unix second it joined)`.
     pub citizens: Vec<(PlayerId, Option<(String, u64)>)>,
@@ -934,6 +941,21 @@ pub struct TickOutput {
     /// What this tick added to each server goal not reached yet:
     /// `(goal id, count)`, in the order first counted.
     pub goals: Vec<(String, u64)>,
+}
+
+/// A dungeon run as its window shows it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunView {
+    /// `dungeon.<id>.name`.
+    pub name: base::TextId,
+    /// Each stage: the monster's name and the kills it needs.
+    pub stages: Vec<(base::TextId, u16)>,
+    /// The stage the run is on (`stages.len()`: cleared).
+    pub stage: u8,
+    /// Kills made in that stage.
+    pub kills: u16,
+    /// Seconds before everyone is sent out (`None`: no limit).
+    pub secs_left: Option<u32>,
 }
 
 /// A dungeon run cleared: who was inside and how long the run took.
@@ -1062,6 +1084,7 @@ impl TickOutput {
         self.world_quests.clear();
         self.council.clear();
         self.standings.clear();
+        self.runs.clear();
         self.citizens.clear();
         self.parties.clear();
         self.trades.clear();

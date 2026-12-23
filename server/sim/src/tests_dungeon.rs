@@ -6,7 +6,13 @@ use base::{CharacterName, PlayerId, TilePos};
 use std::sync::Arc;
 
 fn content() -> Arc<Content> {
+    content_with("(zone: \"crypt\", party: (1, 1), level: (1, 5), boss: \"rat\", lockout: Daily)")
+}
+
+fn content_with(dungeon: &str) -> Arc<Content> {
     let keys = [
+        "monster.bat.name",
+        "system.dungeon_stage",
         "dungeon.crypt.name",
         "monster.rat.name",
         "proficiency.unarmed.name",
@@ -60,7 +66,11 @@ fn content() -> Arc<Content> {
         ("zones/crypt/map.ron".into(), map(6, 4)),
         (
             "zones/crypt/monsters.ron".into(),
-            "[(monster: \"rat\", pos: (x: 102, y: 1))]".into(),
+            "[(monster: \"rat\", pos: (x: 102, y: 1)), (monster: \"bat\", pos: (x: 104, y: 2))]".into(),
+        ),
+        (
+            "monsters/bat.ron".into(),
+            "(level: 1, hp: 1, damage: (0, 0), xp: 1, aggro_radius: 0, leash: 10)".into(),
         ),
         (
             "monsters/rat.ron".into(),
@@ -80,10 +90,7 @@ fn content() -> Arc<Content> {
             "quests/hunt.ron".into(),
             "(rank: F, objectives: [Kill(monster: \"rat\", qty: 2), Reach(pos: (x: 2, y: 2), radius: 1), Craft(item: \"relic\", qty: 1)])".into(),
         ),
-        (
-            "dungeons/crypt.ron".into(),
-            "(zone: \"crypt\", party: (1, 1), level: (1, 5), boss: \"rat\", lockout: Daily)".into(),
-        ),
+        ("dungeons/crypt.ron".into(), dungeon.to_owned()),
     ];
     let refs: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     Arc::new(Content::new(defs::from_text(&refs).unwrap().validate().unwrap()))
@@ -235,4 +242,112 @@ fn kill_travel_and_craft_objectives_count_while_active() {
     p.export(cat, &mut sheet);
     assert_eq!(sheet.quests[0].progress, vec![2, 1, 1]);
     assert!(PlayerData::import(&sheet, cat).ready(cat, hunt));
+}
+
+/// Kills `target` in `k`, a few ticks at most.
+fn kill(k: &mut Zone, out: &mut TickOutput, player: PlayerId, target: base::EntityId) {
+    for i in 0..200 {
+        let attack = [Command::Attack { player, target }];
+        tick(k, out, if i == 0 { &attack } else { &[] });
+        if !k.by_id.contains_key(&target) {
+            return;
+        }
+    }
+    panic!("the monster did not die");
+}
+
+#[test]
+fn stages_go_in_order_and_the_last_clears_the_run() {
+    let c = content_with(
+        "(zone: \"crypt\", boss: \"rat\", stages: [Kill(monster: \"bat\", count: 1)], \
+         lockout: None)",
+    );
+    let (crypt, _) = c.catalog.zone_by_name("crypt").unwrap();
+    let (rat, _) = c.catalog.monster_by_name("rat").unwrap();
+    let (bat, _) = c.catalog.monster_by_name("bat").unwrap();
+    assert_eq!(c.catalog.dungeon_of_zone(crypt).unwrap().stages.len(), 2);
+    let mut k = Zone::new(c.clone(), crypt, 2).unwrap();
+    let mut out = TickOutput::default();
+    let p = PlayerId::new(3);
+    let hero = CharacterSheet::new(CharacterName::try_from("hero").unwrap());
+    tick(
+        &mut k,
+        &mut out,
+        &[
+            Command::Enter {
+                player: p,
+                sheet: Box::new(hero),
+                pos: Some(TilePos::new(103, 1)),
+            },
+            Command::ItemIds { start: 10, end: 100 },
+        ],
+    );
+    let (who, view) = out.runs.last().cloned().expect("told the run");
+    let view = view.expect("a dungeon");
+    assert_eq!((who, view.stage, view.kills, view.stages.len()), (p, 0, 0, 2));
+    // The boss first does not count: the run is on the bat.
+    let r = k.monster_ids(rat)[0];
+    kill(&mut k, &mut out, p, r);
+    assert!(out.clears.is_empty());
+    assert_eq!(k.run.stage, 0);
+    let b = k.monster_ids(bat)[0];
+    kill(&mut k, &mut out, p, b);
+    assert_eq!(k.run.stage, 1, "on to the boss");
+    // The rat comes back after its respawn; killing it now clears.
+    let mut cleared = false;
+    for _ in 0..2_000 {
+        if let Some(&r) = k.monster_ids(rat).first() {
+            let attack = [Command::Attack { player: p, target: r }];
+            tick(&mut k, &mut out, &attack);
+        } else {
+            tick(&mut k, &mut out, &[]);
+        }
+        if !out.clears.is_empty() {
+            cleared = true;
+            break;
+        }
+    }
+    assert!(cleared, "the boss as the last stage cleared the run");
+    let (_, view) = out.runs.iter().find(|(q, _)| *q == p).cloned().unwrap();
+    assert_eq!(view.unwrap().stage, 2);
+}
+
+#[test]
+fn the_window_s_leave_button_sends_a_player_to_the_exit() {
+    let c = content();
+    let (crypt, _) = c.catalog.zone_by_name("crypt").unwrap();
+    let (field, _) = c.catalog.zone_by_name("field").unwrap();
+    let mut k = Zone::new(c.clone(), crypt, 2).unwrap();
+    let mut out = TickOutput::default();
+    let p = PlayerId::new(4);
+    let hero = CharacterSheet::new(CharacterName::try_from("hero").unwrap());
+    tick(
+        &mut k,
+        &mut out,
+        &[Command::Enter {
+            player: p,
+            sheet: Box::new(hero),
+            pos: Some(TilePos::new(103, 1)),
+        }],
+    );
+    tick(&mut k, &mut out, &[Command::DungeonLeave { player: p }]);
+    let (who, to, a) = out.handoffs.pop().expect("sent out");
+    assert_eq!((who, to, a.pos), (p, field, TilePos::new(2, 2)));
+    // Outside a dungeon the button refuses.
+    let mut f = Zone::new(c.clone(), field, 1).unwrap();
+    let mut fout = TickOutput::default();
+    let q = PlayerId::new(5);
+    let other = CharacterSheet::new(CharacterName::try_from("other").unwrap());
+    tick(
+        &mut f,
+        &mut fout,
+        &[Command::Enter {
+            player: q,
+            sheet: Box::new(other),
+            pos: Some(TilePos::new(1, 1)),
+        }],
+    );
+    assert_eq!(fout.runs, vec![(q, None)]);
+    tick(&mut f, &mut fout, &[Command::DungeonLeave { player: q }]);
+    assert!(!fout.refused.is_empty());
 }

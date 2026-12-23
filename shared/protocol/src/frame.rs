@@ -256,6 +256,7 @@ mod tests {
                 yes: false,
             },
             ClientMsg::TownDonate { coins: 500 },
+            ClientMsg::DungeonLeave,
             ClientMsg::TownJoin,
             ClientMsg::Rest { on: true },
             ClientMsg::PartyLoot {

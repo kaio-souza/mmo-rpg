@@ -26,6 +26,7 @@ impl Zone {
         z.ghosts = state.ghosts.clone();
         z.escrows = postcard::from_bytes(&state.escrows).unwrap_or_default();
         z.now_unix = state.now_unix;
+        z.run = state.run;
         for e in &state.entities {
             let mut builder = hecs::EntityBuilder::new();
             builder.add(e.body.clone()).add(e.walk.clone());
@@ -162,6 +163,7 @@ impl Zone {
             ghosts: self.ghosts.clone(),
             escrows: postcard::to_stdvec(&self.escrows).unwrap_or_default(),
             now_unix: self.now_unix,
+            run: self.run,
         }
     }
 

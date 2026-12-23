@@ -43,6 +43,8 @@ pub enum Action {
     OpenJournal,
     /// The town window: its mood, council and treasury, and reputation.
     OpenTown,
+    /// The dungeon window: the run's stages, time and a way out.
+    OpenDungeon,
     /// The mailbox: letters, with items and coins.
     OpenMail,
     /// The players' market.
@@ -83,6 +85,7 @@ impl Action {
             Action::OpenBestiary,
             Action::OpenJournal,
             Action::OpenTown,
+            Action::OpenDungeon,
             Action::OpenMail,
             Action::OpenMarket,
             Action::Rest,
@@ -122,6 +125,7 @@ impl Action {
             Action::OpenBestiary => "open_bestiary".into(),
             Action::OpenJournal => "open_journal".into(),
             Action::OpenTown => "open_town".into(),
+            Action::OpenDungeon => "open_dungeon".into(),
             Action::OpenMail => "open_mail".into(),
             Action::OpenMarket => "open_market".into(),
             Action::Rest => "rest".into(),
@@ -157,6 +161,7 @@ impl Action {
             Action::OpenBestiary => "KeyJ".into(),
             Action::OpenJournal => "KeyB".into(),
             Action::OpenTown => "KeyT".into(),
+            Action::OpenDungeon => "KeyY".into(),
             Action::OpenMail => "KeyN".into(),
             Action::OpenMarket => "KeyH".into(),
             Action::Rest => "KeyX".into(),

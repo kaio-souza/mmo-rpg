@@ -852,11 +852,9 @@ pub(crate) fn on_kill(z: &mut Zone, att: EntityId, tgt: EntityId, out: &mut Tick
             let respawn_at = z.tick.0.saturating_add(u64::from(def.respawn_ticks));
             z.respawns.push((respawn_at, m.spawn));
             z.remove_entity(tgt);
-            // A dungeon's boss: the run is cleared.
-            if let Some(d) = content
-                .catalog
-                .dungeon_of_zone(z.zone_id())
-                .filter(|d| d.boss == Some(m.monster))
+            // A dungeon's stage: its last one clears the run.
+            if z.stage_kill(m.monster, out)
+                && let Some(d) = content.catalog.dungeon_of_zone(z.zone_id())
             {
                 cleared(z, d, out);
             }

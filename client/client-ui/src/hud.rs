@@ -464,10 +464,13 @@ pub enum MenuWindow {
     /// The town the player stands in: how it stands, its council, a gift
     /// for its treasury, and the character's reputation.
     Town,
+    /// The dungeon run the player is in: its stages, time and a way out.
+    Dungeon,
 }
 
 impl MenuWindow {
-    pub const ALL: [MenuWindow; 14] = [
+    pub const ALL: [MenuWindow; 15] = [
+        MenuWindow::Dungeon,
         MenuWindow::Town,
         MenuWindow::Social,
         MenuWindow::Mail,
@@ -500,6 +503,7 @@ impl MenuWindow {
             MenuWindow::Market => "ui.market.title",
             MenuWindow::Journal => "ui.journal.title",
             MenuWindow::Town => "ui.town.title",
+            MenuWindow::Dungeon => "ui.dungeon.title",
         }
     }
 
@@ -519,8 +523,23 @@ impl MenuWindow {
             MenuWindow::Market => "ui.menu.market",
             MenuWindow::Journal => "ui.menu.journal",
             MenuWindow::Town => "ui.menu.town",
+            MenuWindow::Dungeon => "ui.menu.dungeon",
         }
     }
+}
+
+/// The dungeon window's content, texts already in the player's language.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DungeonModel {
+    pub name: String,
+    /// Each stage: the monster's name and the kills it needs.
+    pub stages: Vec<(String, u16)>,
+    /// The stage the run is on (`stages.len()`: cleared).
+    pub stage: u8,
+    /// Kills made in that stage.
+    pub kills: u16,
+    /// Seconds left (`None`: no limit).
+    pub secs_left: Option<u32>,
 }
 
 /// The town window's content, texts already in the player's language.
@@ -702,6 +721,8 @@ pub struct HudModel {
     pub journal: Vec<LoreModel>,
     /// The town the player stands in (`None`: not in one).
     pub town: Option<TownModel>,
+    /// The dungeon run the player is in (`None`: not in one).
+    pub dungeon: Option<DungeonModel>,
     /// The rows of the wardrobe window (the parts offered at creation) and
     /// the figure of the look being tried in it.
     pub wardrobe_lists: Vec<crate::LookList>,
@@ -774,6 +795,8 @@ pub struct HudState {
     pub journal: bool,
     /// The town window (T).
     pub town: bool,
+    /// The dungeon window (Y).
+    pub dungeon: bool,
     /// The piece being read and its page (from 0).
     pub reading: Option<(LoreModel, usize)>,
     /// The wardrobe window open at a tailor: the tailor and the look being
@@ -816,7 +839,7 @@ pub struct HudState {
     /// Backpack slots as drawn last frame, for a drop between them.
     pub(crate) bag_rects: Vec<Rect>,
     /// First visible row of the windows that scroll (`Scroll::*`).
-    pub(crate) scroll: [usize; 8],
+    pub(crate) scroll: [usize; 9],
     /// `(text, shown at ms)`.
     system: Vec<(String, u64)>,
     /// Each window's fade: open or closing, since when (ms). See `anim`.
@@ -853,6 +876,7 @@ enum Scroll {
     Bestiary = 5,
     Journal = 6,
     Town = 7,
+    Dungeon = 8,
 }
 const ATTRS: [&str; 6] = ["str", "vit", "agi", "dex", "int", "spi"];
 /// How long a refusal stays over the hotbar.
@@ -878,6 +902,10 @@ impl HudState {
 
     pub fn toggle_bestiary(&mut self) {
         self.bestiary = !self.bestiary;
+    }
+
+    pub fn toggle_dungeon(&mut self) {
+        self.dungeon = !self.dungeon;
     }
 
     pub fn toggle_town(&mut self) {
@@ -1109,6 +1137,12 @@ impl HudState {
         }) {
             self.town = false;
         }
+        let open = self.dungeon;
+        if self.animated(f, "dungeon", open, |s, f| {
+            dungeon(f, m, &mut s.scroll[Scroll::Dungeon as usize])
+        }) {
+            self.dungeon = false;
+        }
         match self.wardrobe.take() {
             Some((npc, mut look)) => {
                 let (closed, save) = self.appear(f, "wardrobe", |_, f| wardrobe(f, m, &mut look));
@@ -1284,6 +1318,7 @@ impl HudState {
             MenuWindow::Bestiary => self.bestiary,
             MenuWindow::Journal => self.journal,
             MenuWindow::Town => self.town,
+            MenuWindow::Dungeon => self.dungeon,
             MenuWindow::Social => self.community.social,
             MenuWindow::Mail => self.community.mail,
             MenuWindow::Market => self.community.market,
@@ -1303,6 +1338,7 @@ impl HudState {
             MenuWindow::Bestiary => self.bestiary = !self.bestiary,
             MenuWindow::Journal => self.journal = !self.journal,
             MenuWindow::Town => self.town = !self.town,
+            MenuWindow::Dungeon => self.dungeon = !self.dungeon,
             MenuWindow::Social => self.community.social = !self.community.social,
             MenuWindow::Mail => self.community.mail = !self.community.mail,
             MenuWindow::Market => self.community.market = !self.community.market,

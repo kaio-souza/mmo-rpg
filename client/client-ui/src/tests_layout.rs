@@ -497,3 +497,58 @@ fn a_character_below_the_councils_level_cannot_press_its_buttons() {
         "{found:?}"
     );
 }
+
+/// The dungeon window: every click on a 10-pixel grid over the right side
+/// of the screen, and the actions they made.
+fn dungeon_clicks(m: &HudModel) -> Vec<UiAction> {
+    let mut u = ui(Locale::EN);
+    u.hud.dungeon = true;
+    let still = Input {
+        screen: (1280.0, 720.0),
+        scale: 1.0,
+        mouse: (-10.0, -10.0),
+        ..Input::default()
+    };
+    for now_ms in [1_000, 2_000, 3_000] {
+        let at = Input {
+            now_ms,
+            ..still.clone()
+        };
+        u.frame(&at, |f, hud| hud.draw(f, m));
+    }
+    let mut found = Vec::new();
+    for y in (100..560).step_by(10) {
+        for x in (840..1280).step_by(10) {
+            let (x, y) = (x as f32, y as f32);
+            let click = Input {
+                mouse: (x, y),
+                clicked: true,
+                released: true,
+                press_at: Some((x, y)),
+                now_ms: 3_000,
+                ..still.clone()
+            };
+            u.hud.dungeon = true;
+            let out = u.frame(&click, |f, hud| hud.draw(f, m));
+            found.extend(out.actions);
+        }
+    }
+    found
+}
+
+#[test]
+fn the_dungeon_window_shows_the_stages_and_leaves_by_a_button() {
+    let mut m = HudModel::default();
+    assert!(
+        !dungeon_clicks(&m).contains(&UiAction::DungeonLeave),
+        "no run, no button"
+    );
+    m.dungeon = Some(crate::DungeonModel {
+        name: "Crypt".into(),
+        stages: vec![("Bat".into(), 3), ("Rat".into(), 1)],
+        stage: 0,
+        kills: 2,
+        secs_left: Some(600),
+    });
+    assert!(dungeon_clicks(&m).contains(&UiAction::DungeonLeave));
+}

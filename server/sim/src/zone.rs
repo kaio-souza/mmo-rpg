@@ -209,6 +209,8 @@ pub struct Zone {
     pub(crate) ghosts: crate::seam::Ghosts,
     /// Rule 4: deposits waiting for the database.
     pub(crate) escrows: crate::escrow::Escrows,
+    /// The dungeon run of this copy: its stage and the kills in it.
+    pub(crate) run: crate::dungeon::Run,
 }
 
 impl Zone {
@@ -259,6 +261,7 @@ impl Zone {
             seam: crate::seam::Seam::of(catalog, zone),
             ghosts: crate::seam::Ghosts::default(),
             escrows: crate::escrow::Escrows::default(),
+            run: crate::dungeon::Run::default(),
         };
         zone.spawn_npcs(def);
         zone.spawn_nodes(def);

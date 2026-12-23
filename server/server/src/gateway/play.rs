@@ -360,6 +360,7 @@ impl Gateway {
                 | ClientMsg::TownVote { .. }
                 | ClientMsg::TownDonate { .. }
                 | ClientMsg::TownJoin
+                | ClientMsg::DungeonLeave
                 | ClientMsg::Rest { .. }
                 | ClientMsg::PartyLoot { .. }
                 | ClientMsg::GiveUp),

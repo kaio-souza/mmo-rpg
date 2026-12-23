@@ -174,6 +174,7 @@
     "system.dungeon_requirements": "{name} requiere nivel {min} a {max} y un grupo de {party_min} a {party_max}.",
     "system.dungeon_locked": "Completaste {name} hace poco. Vuelve en {hours} h.",
     "system.dungeon_cleared": "¡{name} completado en {seconds} s!",
+    "system.dungeon_stage": "{name}: etapa {stage} de {total} completada.",
     "system.dungeon_first": "¡Primero del servidor! {party} completó {name}.",
     "system.unique_item_exists": "{name} ya existe en este mundo.",
     "system.storage_not_empty": "Vacía parte del almacén antes de recoger esta pieza.",

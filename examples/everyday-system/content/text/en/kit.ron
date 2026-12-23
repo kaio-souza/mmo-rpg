@@ -174,6 +174,7 @@
     "system.dungeon_requirements": (text: "{name} needs level {min} to {max} and a group of {party_min} to {party_max}.", note: "A dungeon door refused the character. {name}: dungeon; {min}-{max}: level range; {party_min}-{party_max}: group size (1 is alone).", max_chars: 120),
     "system.dungeon_locked": (text: "You cleared {name} recently. Come back in {hours} h.", note: "The character cleared this dungeon recently and must wait. {name}: dungeon; {hours}: hours left.", max_chars: 90),
     "system.dungeon_cleared": (text: "{name} cleared in {seconds} s!", note: "The group killed the dungeon's boss. {name}: dungeon; {seconds}: how long the run took.", max_chars: 80),
+    "system.dungeon_stage": (text: "{name}: stage {stage} of {total} done.", note: "Told to everyone in a dungeon run when a stage is finished. {name}: dungeon; {stage}: stages done; {total}: all stages.", max_chars: 80),
     "system.dungeon_first": (text: "Server first! {party} cleared {name}.", note: "Told to the whole server once: the first group to clear a dungeon. {party}: character names; {name}: dungeon.", max_chars: 110),
     "system.unique_item_exists": (text: "{name} already exists in this world.", note: "A unique item cannot be crafted: one piece already exists on the server. {name}: item name.", max_chars: 80),
     "system.storage_not_empty": (text: "Empty part of the storage before taking this piece back.", note: "Furniture with storage could not be picked up: its slots are still in use.", max_chars: 90),

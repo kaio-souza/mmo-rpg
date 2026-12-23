@@ -214,6 +214,11 @@ impl Zone {
                     out.refused.push((*player, e));
                 }
             }
+            Command::DungeonLeave { player } => {
+                if let Err(e) = self.dungeon_leave(*player, out) {
+                    out.refused.push((*player, e));
+                }
+            }
             Command::TownJoin { player } => match self.town_join(*player) {
                 Ok(()) => self.push_citizen(*player, out),
                 Err(e) => out.refused.push((*player, e)),
@@ -537,6 +542,7 @@ impl Zone {
         self.push_journal(player, out);
         self.push_standing(player, out);
         self.push_citizen(player, out);
+        self.push_run(player, out);
         fight::announce(self, player, &titles, out);
         self.companion_enters(player);
         Some(h)

@@ -2,8 +2,13 @@
 //!
 //! ```ron
 //! // content/dungeons/crypt.ron
-//! (zone: "crypt", party: (1, 6), level: (5, 30), boss: "crypt_lord", lockout: Daily)
+//! (zone: "crypt", party: (1, 6), level: (5, 30), boss: "crypt_lord", lockout: Daily,
+//!  stages: [Kill(monster: "skeleton", count: 6), Kill(monster: "ghoul", count: 2)])
 //! ```
+//!
+//! `stages` are done in order, each by killing `count` of a monster; the
+//! boss, when set, is one last stage of one kill. A kill counts only for
+//! the stage the run is on. The dungeon window shows them.
 //!
 //! The name is the text `dungeon.<id>.name`. Entering (a portal or a
 //! `Teleport` into the zone) needs the level range and a group of the
@@ -63,7 +68,32 @@ pub struct DungeonDef {
     /// Killing it clears the run.
     pub boss: Option<MonsterId>,
     pub lockout: Lockout,
+    /// Every stage in order, the boss last when set: finishing the last
+    /// one clears the run. Empty: never cleared.
+    pub stages: Vec<Stage>,
 }
+
+/// One stage of a run: `count` kills of `monster`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stage {
+    pub monster: MonsterId,
+    pub count: u16,
+}
+
+/// A stage as written in content. New variants are appended.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
+pub enum StageFile {
+    /// Kill this many of a monster that spawns in the zone.
+    Kill {
+        #[cfg_attr(feature = "editor", schemars(with = "crate::editor::MonsterRef"))]
+        monster: String,
+        count: u16,
+    },
+}
+
+/// Most stages a dungeon may have.
+pub const MAX_STAGES: usize = 16;
 
 #[derive(Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "editor", derive(schemars::JsonSchema))]
@@ -85,6 +115,9 @@ pub(crate) struct DungeonFile {
     /// When those who cleared it may enter again.
     #[serde(default)]
     pub lockout: Lockout,
+    /// Stages before the boss, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stages: Vec<StageFile>,
 }
 
 fn party() -> (u8, u8) {
@@ -113,6 +146,12 @@ pub(crate) fn parse_dungeon(id: &str, text: &str) -> Result<DungeonFile, String>
     if f.level.0 == 0 || f.level.0 > f.level.1 {
         return Err("level: 1 <= min <= max".into());
     }
+    if f.stages.len() > MAX_STAGES {
+        return Err(format!("stages: at most {MAX_STAGES}"));
+    }
+    if f.stages.iter().any(|StageFile::Kill { count, .. }| *count == 0) {
+        return Err("stages: count must be 1 or more".into());
+    }
     Ok(f)
 }
 
@@ -140,5 +179,19 @@ mod tests {
         assert!(parse_dungeon("crypt", r#"(zone: "crypt", party: (3, 2))"#).is_err());
         assert!(parse_dungeon("crypt", r#"(zone: "crypt", party: (1, 7))"#).is_err());
         assert!(parse_dungeon("crypt", r#"(zone: "crypt", level: (0, 5))"#).is_err());
+        assert!(
+            parse_dungeon(
+                "crypt",
+                r#"(zone: "crypt", stages: [Kill(monster: "rat", count: 3)])"#
+            )
+            .is_ok()
+        );
+        assert!(
+            parse_dungeon(
+                "crypt",
+                r#"(zone: "crypt", stages: [Kill(monster: "rat", count: 0)])"#
+            )
+            .is_err()
+        );
     }
 }

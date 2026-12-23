@@ -316,6 +316,9 @@ pub enum ClientMsg {
         target: EntityId,
         look: Look,
     },
+    /// Protocol 51: leaves the dungeon copy the player is in, to its exit
+    /// (the dungeon window's button).
+    DungeonLeave,
 }
 
 /// Id of a ranking of `content/rankings/` (`hunters`).
@@ -656,6 +659,31 @@ pub enum ServerMsg {
         parts: u16,
         data: Vec<u8>,
     },
+    /// Protocol 51: the dungeon run the player is in, for the dungeon
+    /// window; sent on entering any zone and when a stage moves. `None`:
+    /// not in a dungeon.
+    Dungeon(Option<Box<DungeonInfo>>),
+}
+
+/// A dungeon run as its window shows it (protocol 51).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DungeonInfo {
+    pub name: TextId,
+    /// Each stage in order: the monster to kill and how many.
+    pub stages: Vec<StageInfo>,
+    /// The stage the run is on (`stages.len()`: cleared).
+    pub stage: u8,
+    /// Kills made in that stage.
+    pub kills: u16,
+    /// Seconds left when sent (`None`: no time limit).
+    pub secs_left: Option<u32>,
+}
+
+/// One stage of a run.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StageInfo {
+    pub monster: TextId,
+    pub count: u16,
 }
 
 /// A file of the game's `assets/`: its path below it (`sprites/tiles/grass.png`),

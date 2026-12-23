@@ -141,7 +141,7 @@ A spawn in `monsters.ron` may be only for a moment: `(monster: "ghost", pos: (x:
 (zone: "crypt", party: (1, 6), level: (5, 30), boss: "crypt_lord", lockout: Daily)
 ```
 
-The door (a portal or `Teleport` into the zone) asks for the level range and a group of `party` size (alone is 1) and says why when it refuses. Killing `boss` clears the run: everyone inside counts a `clears` with the dungeon as key (titles can use it), the time goes to the fastest clears (`RankBy::FastestClear("crypt")` in a [ranking](characters.md#rankings)), the first party of the server is told to everyone, and with `lockout: Daily` or `Weekly` they cannot enter again until the next midnight or Monday (UTC).
+The door (a portal or `Teleport` into the zone) asks for the level range and a group of `party` size (alone is 1) and says why when it refuses. `stages: [Kill(monster: "skeleton", count: 6)]` adds steps before the boss, done in order: a kill counts only for the stage the run is on, and the boss is the last stage (one kill). The dungeon window (key Y) shows them, the time left and a button to leave ([D135](../decisions.md)). Finishing the last stage (killing `boss`) clears the run: everyone inside counts a `clears` with the dungeon as key (titles can use it), the time goes to the fastest clears (`RankBy::FastestClear("crypt")` in a [ranking](characters.md#rankings)), the first party of the server is told to everyone, and with `lockout: Daily` or `Weekly` they cannot enter again until the next midnight or Monday (UTC).
 
 ## Day and night
 
