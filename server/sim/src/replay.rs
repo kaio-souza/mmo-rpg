@@ -87,6 +87,22 @@ pub struct ZoneState {
     /// A dungeon run's stage and the kills in it.
     #[serde(default)]
     pub(crate) run: crate::dungeon::Run,
+    /// What the gateway pushed as commands and the zone keeps (goals,
+    /// towns, world quests, unique items taken, early growth), so a
+    /// replay from here reads the same world.
+    #[serde(default)]
+    pub(crate) pushed: Pushed,
+}
+
+/// The world state the gateway pushed into the zone, as kept.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Pushed {
+    pub(crate) goals_done: std::collections::BTreeSet<String>,
+    pub(crate) towns_now: std::collections::BTreeMap<String, crate::TownNow>,
+    pub(crate) events_now: std::collections::BTreeSet<String>,
+    pub(crate) offered_names: std::collections::BTreeSet<String>,
+    pub(crate) taken_items: std::collections::BTreeSet<base::ItemId>,
+    pub(crate) early_taken: std::collections::BTreeMap<base::PlayerId, Vec<String>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -143,7 +143,8 @@ mod tests {
         f.insert("content/x.ron".into(), vec![3]);
         let names: Vec<_> = list(&f, Path::new("assets"))
             .into_iter()
-            .map(|e| (e.path.to_string_lossy().into_owned(), e.is_dir))
+            // As bundle keys: the path is native (`\\` on Windows).
+            .map(|e| (key(&e.path), e.is_dir))
             .collect();
         assert_eq!(
             names,

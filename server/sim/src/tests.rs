@@ -1244,3 +1244,47 @@ fn rank_gates_quests_and_a_barber_cuts_hair() {
         "the barber's cut is saved"
     );
 }
+
+/// The world the gateway pushed (goals, events, world quests, unique items
+/// taken, early growth) lives through a snapshot and counts in the hash:
+/// a replay from a later segment reads the same world.
+#[test]
+fn a_snapshot_keeps_the_pushed_world() {
+    let mut r = Run::new();
+    r.tick(&[
+        Command::GoalsDone {
+            ids: vec!["first_goal".into()],
+        },
+        Command::Towns {
+            rows: Vec::new(),
+            events: vec!["fair".into()],
+        },
+        Command::WorldQuests {
+            ids: vec!["a_quest".into()],
+        },
+        Command::TakenItems {
+            keys: vec!["item:herb".into()],
+        },
+        Command::Taken {
+            player: PlayerId::new(9),
+            keys: vec!["early".into()],
+        },
+    ]);
+    let state = r.zone.snapshot();
+    let back = Zone::from_snapshot(catalog(), ZoneId::new(0), 42, &state).unwrap();
+    assert_eq!(back.goals_done, r.zone.goals_done);
+    assert_eq!(back.events_now, r.zone.events_now);
+    assert_eq!(back.offered_names, r.zone.offered_names);
+    assert_eq!(back.offered, r.zone.offered);
+    assert_eq!(back.taken_items, r.zone.taken_items);
+    assert_eq!(back.early_taken, r.zone.early_taken);
+    assert_eq!(back.state_hash(), r.zone.state_hash());
+
+    // Each pushed piece changes the hash: a replay that lost one is caught.
+    let mut other = Zone::from_snapshot(catalog(), ZoneId::new(0), 42, &state).unwrap();
+    other.goals_done.clear();
+    assert_ne!(other.state_hash(), r.zone.state_hash());
+    let mut other = Zone::from_snapshot(catalog(), ZoneId::new(0), 42, &state).unwrap();
+    other.run.kills = 1;
+    assert_ne!(other.state_hash(), r.zone.state_hash());
+}

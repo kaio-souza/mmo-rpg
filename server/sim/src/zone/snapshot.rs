@@ -27,6 +27,14 @@ impl Zone {
         z.escrows = postcard::from_bytes(&state.escrows).unwrap_or_default();
         z.now_unix = state.now_unix;
         z.run = state.run;
+        let p = &state.pushed;
+        z.goals_done = p.goals_done.clone();
+        z.towns_now = p.towns_now.clone();
+        z.events_now = p.events_now.clone();
+        z.offered_names = p.offered_names.clone();
+        z.resolve_offered();
+        z.taken_items = p.taken_items.clone();
+        z.early_taken = p.early_taken.clone();
         for e in &state.entities {
             let mut builder = hecs::EntityBuilder::new();
             builder.add(e.body.clone()).add(e.walk.clone());
@@ -164,6 +172,19 @@ impl Zone {
             escrows: postcard::to_stdvec(&self.escrows).unwrap_or_default(),
             now_unix: self.now_unix,
             run: self.run,
+            pushed: self.pushed(),
+        }
+    }
+
+    /// The pushed world state, as a snapshot keeps it.
+    fn pushed(&self) -> crate::replay::Pushed {
+        crate::replay::Pushed {
+            goals_done: self.goals_done.clone(),
+            towns_now: self.towns_now.clone(),
+            events_now: self.events_now.clone(),
+            offered_names: self.offered_names.clone(),
+            taken_items: self.taken_items.clone(),
+            early_taken: self.early_taken.clone(),
         }
     }
 
@@ -187,6 +208,15 @@ impl Zone {
         hash_encoded(&mut h, &mut buf, &self.social);
         hash_encoded(&mut h, &mut buf, &self.ghosts);
         hash_encoded(&mut h, &mut buf, &self.escrows);
+        h.write_u64(self.now_unix);
+        hash_encoded(&mut h, &mut buf, &self.run);
+        // The pushed world, field by field (no copy each tick).
+        hash_encoded(&mut h, &mut buf, &self.goals_done);
+        hash_encoded(&mut h, &mut buf, &self.towns_now);
+        hash_encoded(&mut h, &mut buf, &self.events_now);
+        hash_encoded(&mut h, &mut buf, &self.offered_names);
+        hash_encoded(&mut h, &mut buf, &self.taken_items);
+        hash_encoded(&mut h, &mut buf, &self.early_taken);
         for &handle in self.by_id.values() {
             if let Ok(b) = self.world.get::<&Body>(handle) {
                 h.write_u64(u64::from(b.id.get()));
